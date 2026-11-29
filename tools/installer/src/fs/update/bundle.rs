@@ -160,6 +160,69 @@ fn exchange(left: &Path, right: &Path) -> Result<()> {
 }
 
 #[cfg(unix)]
+fn remove_replaced_files(previous: &Path, installed: &Path, signed_app: bool) -> Result<()> {
+    use crate::source::catalog;
+    use std::collections::BTreeMap;
+    use std::io::ErrorKind;
+
+    let resources = if origin::is_app_bundle(installed) {
+        previous.join("Contents/Resources")
+    } else {
+        previous.to_owned()
+    };
+    let baseline = catalog::read(&resources).ok();
+    let hashes: BTreeMap<_, _> = baseline
+        .iter()
+        .flat_map(|catalog| catalog.items.values())
+        .flat_map(|item| &item.files)
+        .map(|(name, file)| (Path::new(name), &file.sha256))
+        .collect();
+    for entry in walkdir::WalkDir::new(previous).contents_first(true) {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type().is_dir() {
+            if let Err(error) = fs::remove_dir(path)
+                && error.kind() != ErrorKind::DirectoryNotEmpty
+            {
+                return Err(error.into());
+            }
+            continue;
+        }
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let relative = path.strip_prefix(previous)?;
+        let asset = path.strip_prefix(&resources).ok();
+        let owned = relative == Path::new(bundle_executable(installed))
+            || (signed_app
+                && matches!(
+                    relative.to_str(),
+                    Some("Contents/Info.plist" | "Contents/_CodeSignature/CodeResources")
+                ))
+            || asset == Some(Path::new(".hibi-bundle"))
+            || (baseline.is_some() && asset == Some(Path::new(catalog::BASE)));
+        let remove = if owned {
+            true
+        } else if let Some(hash) = asset.and_then(|name| hashes.get(name)) {
+            let mut digest = Sha256::new();
+            std::io::copy(&mut fs::File::open(path)?, &mut digest)?;
+            format!("{:x}", digest.finalize()) == hash.as_str()
+        } else {
+            let other = installed.join(relative);
+            let size = entry.metadata()?.len();
+            other
+                .symlink_metadata()
+                .is_ok_and(|m| m.is_file() && m.len() == size)
+                && fs::read(path)? == fs::read(other)?
+        };
+        if remove {
+            fs::remove_file(path)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
 fn activate(
     root: &Path,
     stage: TempDir,
@@ -181,8 +244,16 @@ fn activate(
         "Installed bundle changed"
     );
     let next = stage.path().join("bundle");
+    let signed_app = origin::is_app_bundle(root)
+        && origin::run(
+            Command::new("/usr/bin/codesign")
+                .args(["--verify", "--strict"])
+                .arg(root),
+            30,
+        )
+        .is_ok();
     exchange(root, &next)?;
-    // Keep the old bundle, including locally added files, even if recovery fails.
+    // A failed recovery must never drop the only copy of the previous installation.
     let backup = stage.keep();
     let exe = root.join(bundle_executable(root));
     if let Err(error) = probe(&exe, version).and_then(|()| launch(&exe)) {
@@ -192,7 +263,17 @@ fn activate(
                 backup.join("bundle").display()
             )
         })?;
+        fs::remove_dir_all(&backup)?;
         return Err(error).context("Update failed; previous installation restored");
+    }
+    remove_replaced_files(&next, root, signed_app).with_context(|| {
+        format!(
+            "Update installed; cleanup incomplete at {}",
+            backup.display()
+        )
+    })?;
+    if !next.try_exists()? {
+        fs::remove_dir(backup)?;
     }
     Ok(())
 }
@@ -200,6 +281,40 @@ fn activate(
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleanup_keeps_custom_files_and_does_not_follow_links() -> Result<()> {
+        let work = tempfile::tempdir()?;
+        let old = work.path().join("old");
+        let new = work.path().join("new");
+        fs::create_dir_all(old.join("skills"))?;
+        fs::create_dir(&new)?;
+        fs::write(old.join("hibi"), "old executable")?;
+        fs::write(new.join("hibi"), "new executable")?;
+        let digest = format!("{:x}", Sha256::digest(b"official"));
+        let item = serde_json::json!({
+            "archive_sha256": "", "sha256": "", "targets": [],
+            "files": {
+                "skills/obsolete": {"sha256": digest, "mode": 420},
+                "skills/edited": {"sha256": digest, "mode": 420}
+            }
+        });
+        let catalog = serde_json::json!({
+            "schema": 1, "generation": 1, "commit": "", "minimum_installer": "2.5.0",
+            "content_sha256": "", "registrations": {}, "items": {"test": item}
+        });
+        fs::write(old.join("catalog-base.json"), catalog.to_string())?;
+        fs::write(old.join("skills/obsolete"), "official")?;
+        fs::write(old.join("skills/edited"), "user edits")?;
+        std::os::unix::fs::symlink(&new, old.join("external"))?;
+        remove_replaced_files(&old, &new, false)?;
+        assert!(!old.join("hibi").exists());
+        assert!(!old.join("skills/obsolete").exists());
+        assert_eq!(fs::read(old.join("skills/edited"))?, b"user edits");
+        assert!(old.join("external").is_symlink());
+        assert_eq!(fs::read(new.join("hibi"))?, b"new executable");
+        Ok(())
+    }
 
     #[test]
     #[ignore = "run with tests/update_smoke.py and two isolated native builds"]
@@ -243,6 +358,21 @@ mod tests {
             fs::read_to_string(root.join("skills/probe"))?,
             version.to_string()
         );
+        let backups = fs::read_dir(&work)?.collect::<std::io::Result<Vec<_>>>()?;
+        let mut backups = backups.iter().filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".hibi-update-")
+        });
+        let preserved = backups
+            .next()
+            .expect("retained custom files")
+            .path()
+            .join("bundle");
+        assert_eq!(fs::read(preserved.join("user-added-file"))?, b"keep");
+        assert!(!preserved.join(executable()).exists());
+        assert!(backups.next().is_none());
         assert!(origin::direct_root(&root, &version.to_string()));
         assert!(activate(&root, staged()?, &version, |_| Ok(())).is_err());
         #[cfg(target_os = "macos")]

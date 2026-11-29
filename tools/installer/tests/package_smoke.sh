@@ -49,6 +49,9 @@ for image in registry.fedoraproject.org/fedora:45 docker.io/library/almalinux:9 
         test "$(hibi --version)" = "hibi v$version (Config Installer)"
         test -f /usr/share/hibi/settings.json
         test -s /usr/share/hibi/catalog-base.json
+        grep -qx "Exec=hibi" /usr/share/applications/hibi.desktop
+        grep -qx "Terminal=false" /usr/share/applications/hibi.desktop
+        test -s /usr/share/icons/hicolor/512x512/apps/hibi.png
     ' package-smoke "$version"
 done
 

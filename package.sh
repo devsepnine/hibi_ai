@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="2.5.0"
+VERSION="2.5.1"
 NAME="hibi-ai"
 
 echo "📦 Packaging ${NAME} v${VERSION}..."
@@ -93,10 +93,23 @@ for PLATFORM in "macos" "linux" "linux-musl" "windows"; do
         cp -R "$DIST_DIR/$item" "$PKG_DIR/"
     done
 
+    case "$PLATFORM" in
+        macos)
+            mkdir "$PKG_DIR/launcher"
+            unzip -p "$DIST_DIR/$mac_app.zip" Hibi.app/Contents/Info.plist > "$PKG_DIR/launcher/Info.plist"
+            unzip -p "$DIST_DIR/$mac_app.zip" Hibi.app/Contents/Resources/Hibi.icns > "$PKG_DIR/launcher/Hibi.icns"
+            ;;
+        linux|linux-musl)
+            mkdir "$PKG_DIR/launcher"
+            cp tools/installer/hibi.desktop tools/installer/assets/hibi.png tools/installer/register-linux-menu.sh "$PKG_DIR/launcher/"
+            ;;
+    esac
+
     # Create archive
     cd "$PROJECT_ROOT/$RELEASE_DIR"
     if [ "$PLATFORM" = "windows" ]; then
         python3 "$PROJECT_ROOT/tools/installer/package-windows.py" "$VERSION" "$PKG_NAME" "Hibi-${VERSION}-windows-x64.msi"
+        cp "$PROJECT_ROOT/tools/installer/scoop-cleanup.ps1" "$PKG_NAME/"
         zip -q -r "${PKG_NAME}.zip" "$PKG_NAME"
         echo "✅ Created: ${PKG_NAME}.zip"
     else

@@ -15,6 +15,12 @@ def fixture(root, version):
     payload.mkdir()
     executable = payload / "hibi"
     executable.write_text(f"#!/bin/sh\nprintf '%s\\n' '{version}'\n")
+    if version == "2.0.0":
+        launcher = payload / "launcher"
+        launcher.mkdir()
+        installer = Path(__file__).resolve().parents[1]
+        for asset in ("hibi.desktop", "register-linux-menu.sh", "assets/hibi.png"):
+            shutil.copy2(installer / asset, launcher)
     release = root / f"v{version}"
     release.mkdir()
     archive = release / f"{name}.tar.gz"
@@ -47,7 +53,7 @@ case "$FIXTURE_FAILURE:$2" in
 esac
 exec "$REAL_MV" "$@"
 ''')
-    env = dict(os.environ, PATH=f"{shims}:{os.environ['PATH']}", CDPATH=".",
+    env = dict(os.environ, PATH=f"{shims}:{os.environ['PATH']}", CDPATH=".", XDG_DATA_HOME=str(root / "menu data"),
                FIXTURE_RELEASES=str(root), REAL_MV=shutil.which("mv"), HIBI_PREFIX="prefix")
     script = Path(__file__).resolve().parents[3] / "install.sh"
     binary = root / "prefix/bin/hibi"
@@ -67,6 +73,14 @@ exec "$REAL_MV" "$@"
     result = install("2.0.0")
     assert result.returncode == 0, result.stderr
     assert subprocess.check_output([binary]).strip() == b"2.0.0"
+
+    entry = root / "menu data/applications/hibi.desktop"
+    assert f'Exec=/usr/bin/env "{binary}"' in entry.read_text()
+    assert "Terminal=false" in entry.read_text()
+    assert not (root / "prefix/lib/.hibi-install-previous").exists()
+    entry.write_text("[Desktop Entry]\nName=Other application\n")
+    assert install("2.0.0").returncode == 0
+    assert "Name=Other application" in entry.read_text()
 
     standalone = root / "standalone/bin/hibi"
     standalone.parent.mkdir(parents=True)

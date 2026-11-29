@@ -167,6 +167,14 @@ main() {
     mv -fT "$staged_link/hibi" "$bin/hibi"
     committed=yes
 
+    if [ -f "$lib/launcher/register-linux-menu.sh" ]; then
+        case "$prefix" in
+            /usr|/usr/local) menu_data="$prefix/share" ;;
+            *) menu_data="${XDG_DATA_HOME:-$HOME/.local/share}" ;;
+        esac
+        sh "$lib/launcher/register-linux-menu.sh" "$bin/hibi" "$lib/launcher" "$menu_data/applications"
+    fi
+
     echo "hibi v${version} installed: $bin/hibi"
 
     case ":$PATH:" in
