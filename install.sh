@@ -158,6 +158,18 @@ main() {
     staged_link="$(mktemp -d "$bin/.hibi-install.XXXXXXXX")"
     mv -T "$tmpdir/$name" "$stage/next"
     chmod +x "$stage/next/hibi"
+    if [ -f "$stage/next/.hibi-bundle" ]; then
+        installed_version=$("$stage/next/hibi" --version) || fail "cannot run the new Hibi binary"
+        [ "$installed_version" = "hibi v${version} (Config Installer)" ] || fail "unexpected Hibi binary version: $installed_version"
+    fi
+    if [ -f "$stage/next/launcher/register-linux-menu.sh" ]; then
+        case "$prefix" in
+            /usr|/usr/local) menu_data="$prefix/share" ;;
+            *) menu_data="${XDG_DATA_HOME:-$HOME/.local/share}" ;;
+        esac
+        sh "$stage/next/launcher/register-linux-menu.sh" "$bin/hibi" "$stage/next/launcher" "$menu_data/applications" "$lib/launcher"
+    fi
+
     ln -s "$lib/hibi" "$staged_link/hibi"
     if path_exists "$lib"; then
         mv -T "$lib" "$previous"
@@ -166,14 +178,6 @@ main() {
     mv -T "$stage/next" "$lib"
     mv -fT "$staged_link/hibi" "$bin/hibi"
     committed=yes
-
-    if [ -f "$lib/launcher/register-linux-menu.sh" ]; then
-        case "$prefix" in
-            /usr|/usr/local) menu_data="$prefix/share" ;;
-            *) menu_data="${XDG_DATA_HOME:-$HOME/.local/share}" ;;
-        esac
-        sh "$lib/launcher/register-linux-menu.sh" "$bin/hibi" "$lib/launcher" "$menu_data/applications"
-    fi
 
     echo "hibi v${version} installed: $bin/hibi"
 
