@@ -1,0 +1,12 @@
+{
+  "shortcuts": [
+    [
+      "hibi.exe",
+      "Hibi"
+    ]
+  ],
+  "post_install": [
+    "$helper = Join-Path (Split-Path -Parent $dir) \"$version\\scoop-cleanup.ps1\"",
+    "Start-Process -WindowStyle Hidden -FilePath \"$env:SystemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File \"{0}\"' -f $helper)"
+  ]
+}

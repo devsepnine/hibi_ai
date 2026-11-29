@@ -1,0 +1,76 @@
+name: Verify Hibi menu registration and cleanup hooks
+on:
+  push:
+    branches: [verify/packages-2.5.1]
+    paths: ["verification/preview*", ".github/workflows/check-launchers.yml"]
+permissions:
+  contents: read
+jobs:
+  brew:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the published formula and upgrade to the candidate
+        run: |
+          brew tap devsepnine/brew
+          old="$(brew --repo devsepnine/brew)/Formula/hibi.rb"
+          git -C "$(brew --repo devsepnine/brew)" show 5b84de8:Formula/hibi.rb > "$old"
+          brew install devsepnine/brew/hibi
+          test "$(hibi --version)" = "hibi v2.4.1 (Config Installer)"
+          python3 verification/preview-mac.py "$RUNNER_TEMP" "$old"
+          brew upgrade devsepnine/brew/hibi
+          brew test devsepnine/brew/hibi
+          test ! -d "$(brew --cellar hibi)/2.4.1"
+          open -Ra Hibi
+          mdutil -s /
+          mdfind 'kMDItemFSName == "Hibi.app"' || true
+          swiftc verification/window.swift -o "$RUNNER_TEMP/query-window"
+          python3 verification/check-mac.py "$(brew --prefix hibi)/bin/hibi" "$RUNNER_TEMP/query-window"
+  scoop:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Scoop and upgrade from the published bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
+          $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-WebRequest https://get.scoop.sh -OutFile $installer
+          & $installer -RunAsAdmin -ScoopDir $env:SCOOP
+          $env:PATH = "$env:SCOOP\shims;$env:PATH"
+          $source = Join-Path $env:RUNNER_TEMP 'candidate-bucket'
+          git clone -q https://github.com/devsepnine/scoop-bucket $source
+          scoop bucket add hibi-review https://github.com/devsepnine/scoop-bucket
+          git -C "$env:SCOOP/buckets/hibi-review" remote set-url origin $source
+          (git -C $source show 8ae3cc5:hibi-ai.json) | Set-Content "$env:SCOOP/buckets/hibi-review/hibi-ai.json"
+          scoop install hibi-review/hibi-ai
+          git -C "$env:SCOOP/buckets/hibi-review" restore hibi-ai.json
+          if ((hibi --version) -ne 'hibi v2.4.1 (Config Installer)') { throw 'Previous version not installed' }
+          $foreign = "$env:SCOOP/apps/hibi-keep/sentinel"
+          $unmanaged = "$env:SCOOP/apps/hibi-ai/0.0.1/user-file"
+          New-Item -ItemType File -Force $foreign, $unmanaged | Out-Null
+          $manifest = Get-Content "$source/hibi-ai.json" -Raw | ConvertFrom-Json
+          $changes = Get-Content verification/preview-scoop.json -Raw | ConvertFrom-Json
+          $manifest | Add-Member -Name shortcuts -Value $changes.shortcuts -MemberType NoteProperty
+          $hook = @('Copy-Item "$env:GITHUB_WORKSPACE/tools/installer/scoop-cleanup.ps1" "$dir/scoop-cleanup.ps1"') + $changes.post_install
+          $manifest | Add-Member -Name post_install -Value $hook -MemberType NoteProperty
+          $manifest | ConvertTo-Json -Depth 9 | Set-Content "$source/hibi-ai.json"
+          git -C $source add hibi-ai.json
+          git -C $source -c user.name=Runner -c user.email=runner@localhost commit -qm candidate
+          git -C "$env:SCOOP/buckets/hibi-review" pull --ff-only
+          scoop update hibi-ai
+          $version = '2.4.2'
+          if ((hibi --version) -ne "hibi v$version (Config Installer)") { throw 'Upgrade failed' }
+          $old = "$env:SCOOP/apps/hibi-ai/2.4.1"
+          $deadline = (Get-Date).AddSeconds(75)
+          while ((Test-Path $old) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 250 }
+          if ((Test-Path $old) -or !(Test-Path $foreign) -or !(Test-Path $unmanaged)) { throw 'Hibi cleanup failed' }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Scoop Apps/Hibi.lnk'
+          if (!(Test-Path $shortcut)) { throw 'Missing Start menu shortcut' }
+          python -u verification/windows.py $shortcut driver desktop
