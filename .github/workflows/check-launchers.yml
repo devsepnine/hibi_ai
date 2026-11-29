@@ -36,6 +36,16 @@ jobs:
           mdfind 'kMDItemFSName == "Hibi.app"' || true
           swiftc verification/window.swift -o "$RUNNER_TEMP/query-window"
           python3 verification/check-mac.py "$(brew --prefix hibi)/libexec/hibi" "$RUNNER_TEMP/query-window"
+          if mdutil -s / | grep -qi 'Indexing enabled'; then
+            for attempt in {1..60}; do
+              hit=$(mdfind -onlyin "$HOME/Applications" 'kMDItemFSName == "Hibi.app"')
+              if [[ "$hit" == *"$HOME/Applications/Hibi.app"* ]]; then break; fi
+              sleep 1
+            done
+            mdls -name kMDItemContentType -name kMDItemDisplayName "$HOME/Applications/Hibi.app"
+            test "$hit" = "$HOME/Applications/Hibi.app"
+            echo "PASS Spotlight found Hibi.app"
+          fi
   scoop:
     runs-on: windows-2025
     timeout-minutes: 15
