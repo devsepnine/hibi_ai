@@ -16,6 +16,66 @@ from unittest.mock import patch
 SKILLS = Path(__file__).resolve().parents[1] / "src" / "skills"
 
 
+class BlenderGuideChecks(unittest.TestCase):
+    def test_both_languages_include_every_pinned_upstream_document(self):
+        fixture = Path(__file__).with_name("fixtures") / "blender-skills-v1.3.0.txt"
+        upstream = {
+            Path(line) for line in fixture.read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#")
+        }
+        self.assertEqual(len(upstream), 269)
+        refs = SKILLS / "blender/references"
+        actual = {path.relative_to(refs) for path in refs.rglob("*.md")}
+        for suffix in (".md", "-ko.md"):
+            with self.subTest(suffix=suffix):
+                expected = {path.with_name(path.stem + suffix) for path in upstream}
+                self.assertEqual(expected - actual, set())
+
+    def test_visual_match_report_has_ten_distinct_categories(self):
+        refs = SKILLS / "blender/references/shared"
+        for name in ("visual-match-checklist.md", "visual-match-checklist-ko.md"):
+            path = refs / name
+            with self.subTest(path=path):
+                report = path.read_text(encoding="utf-8").split("```markdown\n", 1)[1].split("```", 1)[0]
+                rows = [line.split("|")[1].strip() for line in report.splitlines() if line.startswith("|")]
+                categories = rows[2:]
+                self.assertEqual(len(categories), 10)
+                self.assertEqual(len(set(categories)), 10)
+
+    def test_catalog_lists_all_specialists_as_references_to_one_skill(self):
+        skill = SKILLS / "blender"
+        self.assertEqual(list(skill.rglob("SKILL.md")), [skill / "SKILL.md"])
+        refs = skill / "references"
+        for suffix in (".md", "-ko.md"):
+            with self.subTest(suffix=suffix):
+                filename = "guide" + suffix
+                guides = {path.relative_to(refs).as_posix() for path in refs.glob("*/" + filename)}
+                self.assertEqual(len(guides), 94)
+                index = (refs / ("index" + suffix)).read_text(encoding="utf-8")
+                links = re.findall(r"\]\(([^)]+/" + re.escape(filename) + r")\)", index)
+                self.assertCountEqual(links, guides)
+
+    def test_every_document_is_reachable_in_its_own_language(self):
+        skill = SKILLS / "blender"
+        for korean in (False, True):
+            expected = {path for path in skill.rglob("*.md") if path.stem.endswith("-ko") == korean}
+            pending = [skill / ("SKILL-ko.md" if korean else "SKILL.md")]
+            visited = set()
+            while pending:
+                path = pending.pop()
+                if path in visited:
+                    continue
+                visited.add(path)
+                for href in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")):
+                    if href.startswith(("https://", "http://")):
+                        continue
+                    target = (path.parent / href).resolve()
+                    self.assertTrue(target.is_file(), f"{path}: {href}")
+                    if target.suffix == ".md":
+                        pending.append(target)
+            self.assertEqual(visited, expected)
+
+
 class TriggerChecks(unittest.TestCase):
     def test_negative_measurement_requires_clean_exit(self):
         run_query = runpy.run_path(str(SKILLS / "eval-harness/scripts/trigger_eval.py"))["run_query"]

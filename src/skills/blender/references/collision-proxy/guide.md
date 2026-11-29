@@ -1,0 +1,84 @@
+# Collision Proxy
+
+Collision proxy authoring for games including UCX/UBX naming, convex hulls, capsules, and simple collider meshes in Blender via MCP.
+
+Simple, stable colliders. Prefer primitives and convex pieces over render mesh.
+
+## When to Use
+
+- Game physics / blocking volumes
+- Unreal UCX export
+- Unity mesh or primitive colliders
+- Hitboxes for interactables
+
+## Workflow
+
+```
+Identify collision needs → Build proxies → Name correctly
+  → Test overlaps → Export with render mesh
+```
+
+## Collider Types
+
+| Type | Use |
+|------|-----|
+| Box | Crates, walls, simple props |
+| Capsule | Characters, poles |
+| Sphere | Balls, soft approximates |
+| Convex hull | Organic / irregular single body |
+| Multiple convex, UCX | Vehicles, complex props |
+
+## Unreal Naming
+
+```
+UCX_SM_Asset_01
+UCX_SM_Asset_02
+```
+
+- Export the render mesh `SM_Crate` and its convex proxy `UCX_SM_Crate_01` in the same FBX.
+- Use one closed convex mesh per UCX piece.
+
+## Unity Notes
+
+- Prefer engine primitives when possible
+- Mesh colliders: convex toggle for dynamic rigidbodies
+- Keep proxy collection exportable
+
+## Authoring Rules
+
+1. Slightly smaller than visual mesh to reduce snagging, project-dependent
+2. No holes; watertight convex pieces
+3. Apply scale
+4. Origin aligned with render mesh
+5. Collection: `COL_Collision_[Asset]`
+
+## Validation
+
+- [ ] Player cannot fall through intended blockers
+- [ ] No huge invisible walls beyond mesh
+- [ ] Wheel/character capsules oriented correctly
+- [ ] Named for target engine
+
+## Constraints
+
+### MUST DO
+- Prefer few simple shapes over one complex mesh
+- Match engine naming conventions
+- Keep proxies in dedicated collection
+
+### MUST NOT DO
+- Use render LOD0 as physics mesh by default
+- Non-convex UCX for Unreal auto-convex workflows
+
+## Reference Guide
+
+| Topic | Reference | Load When |
+|-------|-----------|----------|
+| Collider Recipes | [Collider Recipes](collider-recipes.md) | When needed |
+| Engine Naming | [Engine Collision Naming](engine-naming.md) | When needed |
+
+## Related guides
+
+[lod-pipeline](../lod-pipeline/guide.md), [unity-export](../unity-export/guide.md), [unreal-export](../unreal-export/guide.md), [asset-optimization](../asset-optimization/guide.md), [physics-sim](../physics-sim/guide.md)
+
+Search terms: `collision`, `collider`, `UCX`, `UBX`, `convex hull`, `physics proxy`, `hitbox`, `blocking volume`.
