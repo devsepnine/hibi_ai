@@ -24,11 +24,12 @@ jobs:
           brew upgrade devsepnine/brew/hibi
           brew test devsepnine/brew/hibi
           test ! -d "$(brew --cellar hibi)/2.4.1"
+          hibi --version
           open -Ra Hibi
-          mdutil -s /
+          mdutil -s / || true
           mdfind 'kMDItemFSName == "Hibi.app"' || true
           swiftc verification/window.swift -o "$RUNNER_TEMP/query-window"
-          python3 verification/check-mac.py "$(brew --prefix hibi)/bin/hibi" "$RUNNER_TEMP/query-window"
+          python3 verification/check-mac.py "$(brew --prefix hibi)/libexec/hibi" "$RUNNER_TEMP/query-window"
   scoop:
     runs-on: windows-2025
     timeout-minutes: 15

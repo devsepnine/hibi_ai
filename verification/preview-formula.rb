@@ -35,7 +35,17 @@ class Hibi < Formula
         exec #{(opt_libexec/"hibi").to_s.shellescape} "$@"
       SH
     else
-      bin.install "hibi"
+      libexec.install "hibi"
+      (bin/"hibi").write <<~SH
+        #!/bin/sh
+        app="$HOME/Applications/Hibi.app"
+        if [ ! -e /Applications/Hibi.app ] && [ ! -e "$app" ] && [ ! -L "$app" ]; then
+          if mkdir -p "$HOME/Applications" && ln -s #{(opt_libexec/"Hibi.app").to_s.shellescape} "$app"; then
+            /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" >/dev/null 2>&1 || true
+          fi
+        fi
+        exec #{(opt_libexec/"hibi").to_s.shellescape} "$@"
+      SH
     end
 
     share_dir = share/"hibi"
@@ -59,31 +69,14 @@ class Hibi < Formula
       (contents/"Resources").install share_dir/"launcher/Hibi.icns"
       (contents/"MacOS/hibi").write <<~SH
         #!/bin/sh
-        exec #{(opt_bin/"hibi").to_s.shellescape} "$@"
+        exec #{(opt_libexec/"hibi").to_s.shellescape} "$@"
       SH
       chmod 0755, contents/"MacOS/hibi"
     end
   end
 
-  on_macos do
-    if respond_to?(:post_install_steps)
-      post_install_steps do
-        run "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
-            args: ["-f", "{{opt_prefix}}/libexec/Hibi.app"]
-        run "/usr/bin/mdimport", args: ["{{opt_prefix}}/libexec/Hibi.app"], must_succeed: false
-      end
-    else
-      def post_install
-        system "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
-               "-f", opt_libexec/"Hibi.app"
-      end
-    end
-  end
-
   def caveats
-    if OS.linux?
-      "If your desktop does not index Homebrew, running hibi once adds it to your application menu."
-    end
+    "Run hibi once to register it in your user account's application menu."
   end
 
   test do
