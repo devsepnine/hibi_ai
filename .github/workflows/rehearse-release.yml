@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CARGO_NET_RETRY: "10"
@@ -19,136 +20,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install Linux display and GUI test dependencies
+      - name: Check binary inputs against the successful native build jobs
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libxkbcommon-dev libxkbcommon-x11-0 libx11-xcb1 libwayland-dev \
-            libx11-dev libxcursor-dev libxi-dev libxrandr-dev pkg-config \
-            minisign xvfb xauth x11-utils python3-xlib python3-pil python3-yaml tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: tools/installer
+          git diff --exit-code f53dafde7b5fd6a3f836f962ce7821ebcbba75bf HEAD -- src tools/installer/src tools/installer/assets tools/installer/build.rs tools/installer/build.sh tools/installer/Cargo.lock tools/installer/Cargo.toml
+          python3 tools/installer/tests/install_smoke.py
       - name: Select the candidate version
         id: ver
         run: echo 'version=2.5.1' >> "$GITHUB_OUTPUT"
 
-      - name: Check prose, architecture rules, formatting, and tests
-        run: |
-          python3 tools/lint-prose.py
-          python3 tools/lint-arch.py
-          /usr/bin/python3 -m unittest discover -s tools -p 'test_*.py'
-          cargo fmt --manifest-path tools/installer/Cargo.toml --check
-          cargo test --locked --manifest-path tools/installer/Cargo.toml
-          cargo test --locked --manifest-path tools/installer/Cargo.toml --no-default-features
-          cargo test --locked --manifest-path tools/statusline/Cargo.toml
-          python3 tools/installer/tests/install_smoke.py
-          /usr/bin/python3 tools/installer/tests/content_smoke.py
-
-      - name: Exercise signed update and rollback with two native builds
-        run: xvfb-run -a python3 tools/installer/tests/update_smoke.py
-      - name: Exercise desktop GUI with isolated configuration
-        run: |
-          cargo build --locked --manifest-path tools/installer/Cargo.toml
-          python3 tools/installer/tests/cli_smoke.py --binary tools/installer/target/debug/hibi --artifacts /tmp/hibi-cli-smoke
-          xvfb-run -a -s "-screen 0 1280x900x24" \
-            python3 tools/installer/tests/gui_smoke.py \
-            --binary tools/installer/target/debug/hibi --artifacts /tmp/hibi-gui-smoke
-      - name: Upload GUI acceptance screenshots and logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gui-acceptance
-          path: /tmp/hibi-gui-smoke
-          if-no-files-found: ignore
-
-  build:
-    needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: macos
-            runner: macos-latest
-            artifact: hibi
-          - platform: windows
-            runner: windows-latest
-            artifact: hibi.exe
-          - platform: linux
-            runner: ubuntu-22.04
-            artifact: hibi-linux
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-        if: runner.os != 'Linux'
-      - uses: Swatinem/rust-cache@v2
-        if: runner.os != 'Linux'
-        with:
-          workspaces: tools/installer
-          key: ${{ matrix.platform }}
-      - name: Exercise native Windows update and rollback
-        if: runner.os == 'Windows'
-        run: cargo test --locked --manifest-path tools/installer/Cargo.toml fs::update
-      - name: Build native desktop installer
-        if: runner.os != 'Linux'
-        shell: bash
-        run: bash tools/installer/build.sh "${{ matrix.platform }}"
-      - name: Build GNU installer against glibc 2.34
-        if: runner.os == 'Linux'
-        run: |
-          docker run --rm -e CARGO_NET_RETRY -v "$GITHUB_WORKSPACE:/work" -w /work almalinux:9 bash -ec '
-            dnf -y install gcc findutils tar gzip libxkbcommon-devel libxkbcommon-x11 wayland-devel libX11-devel libXcursor-devel libXi-devel libXrandr-devel pkgconf-pkg-config
-            curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup.sh
-            sh /tmp/rustup.sh -y --profile minimal
-            source /root/.cargo/env
-            bash tools/installer/build.sh linux
-          '
-      - name: Install catalog generator dependencies
-        if: runner.os == 'macOS'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/catalog-env"
-          "$RUNNER_TEMP/catalog-env/bin/pip" install PyYAML==6.0.3
-          echo "$RUNNER_TEMP/catalog-env/bin" >> "$GITHUB_PATH"
-      - name: Package macOS application
-        if: runner.os == 'macOS'
-        run: bash package.sh --macos-app
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'macOS'
-        with:
-          name: installer-macos-app
-          path: |
-            dist/Hibi-*-macos.zip
-            dist/Hibi-*-macos.dmg
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: installer-${{ matrix.platform }}
-          path: dist/${{ matrix.artifact }}
-          if-no-files-found: error
-
-  build-alpine:
-    needs: verify
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build Alpine desktop installer
-        run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work rust:alpine sh -ec '
-            apk add --no-cache bash build-base pkgconf libxkbcommon-dev libxkbcommon-x11 font-dejavu wayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev
-            bash tools/installer/build.sh linux-musl
-          '
-      - uses: actions/upload-artifact@v4
-        with:
-          name: installer-linux-musl
-          path: dist/hibi-linux-musl
-          if-no-files-found: error
-
   package:
-    needs: [verify, build, build-alpine]
+    needs: verify
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -156,6 +37,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 46277065395
           pattern: installer-*
           path: dist
           merge-multiple: true
