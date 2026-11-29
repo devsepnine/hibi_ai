@@ -42,7 +42,7 @@ class Hibi < Formula
         if [ ! -e /Applications/Hibi.app ] && [ ! -e "$app" ] && [ ! -L "$app" ]; then
           if mkdir -p "$HOME/Applications" && mkdir "$app" && cp -R #{(opt_libexec/"Hibi.app/Contents").to_s.shellescape} "$app/"; then
             /usr/bin/mdimport "$app" >/dev/null 2>&1 || true
-            /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" >/dev/null 2>&1 || true
+            /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" || true
           fi
         fi
         exec #{(opt_libexec/"hibi").to_s.shellescape} "$@"
@@ -66,12 +66,22 @@ class Hibi < Formula
       contents = libexec/"Hibi.app/Contents"
       (contents/"MacOS").mkpath
       (contents/"Resources").mkpath
-      File.symlink(opt_pkgshare/"launcher/Info.plist", contents/"Info.plist")
-      File.symlink(opt_libexec/"hibi", contents/"MacOS/hibi")
-      File.symlink(opt_pkgshare/"launcher/Hibi.icns", contents/"Resources/Hibi.icns")
-      share_dir.children.each do |asset|
-        File.symlink(opt_pkgshare/asset.basename, contents/"Resources"/asset.basename)
-      end
+      (contents/"Info.plist").write (share_dir/"launcher/Info.plist").read
+      system "/usr/bin/plutil", "-replace", "CFBundleVersion", "-string", "1", contents/"Info.plist"
+      system "/usr/bin/plutil", "-remove", "CFBundleShortVersionString", contents/"Info.plist"
+      (contents/"Resources").install share_dir/"launcher/Hibi.icns"
+      (buildpath/"launcher.c").write <<~C
+        #include <stdio.h>
+        #include <unistd.h>
+        int main(int argc, char **argv) {
+          const char *program = #{(opt_libexec/"hibi").to_s.dump};
+          execv(program, argv);
+          perror(program);
+          return 1;
+        }
+      C
+      system ENV.cc, "launcher.c", "-o", contents/"MacOS/hibi"
+      system "/usr/bin/codesign", "--force", "--sign", "-", contents.parent
     end
   end
 

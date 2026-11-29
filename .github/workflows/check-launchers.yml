@@ -29,6 +29,8 @@ jobs:
           brew list --versions hibi
           test ! -d "$(brew --cellar hibi)/2.4.1"
           hibi --version
+          ls -lR "$HOME/Applications/Hibi.app/Contents"
+          codesign --verify --strict "$HOME/Applications/Hibi.app"
           open -Ra Hibi
           mdutil -s / || true
           mdfind 'kMDItemFSName == "Hibi.app"' || true
