@@ -23,7 +23,7 @@ import time
 
 try:
     from PIL import Image, ImageChops, ImageOps
-    from Xlib import X, XK, display, protocol
+    from Xlib import X, XK, display, error, protocol
     from Xlib.ext import xtest
 except ImportError as error:
     sys.exit(f"GUI smoke dependencies missing: {error}. Install python-xlib and Pillow.")
@@ -699,9 +699,21 @@ esac
             data=(32, [self.d.intern_atom("WM_DELETE_WINDOW"), X.CurrentTime, 0, 0, 0]),
         ))
         self.d.sync()
-        time.sleep(.2)
-        if self.process.poll() is None:
-            self.click_text("Close application")
+        deadline = time.monotonic() + 8
+        while self.process.poll() is None and time.monotonic() < deadline:
+            if self.window not in self.root.query_tree().children:
+                break
+            try:
+                frame = self.capture(park_pointer=False)
+            except (error.BadWindow, error.BadDrawable, error.BadMatch):
+                # X11 can destroy or unmap the window before the process exits.
+                break
+            bounds = self.label_bounds(self.words(frame), "Close application", None)
+            if bounds:
+                x, y, width, height = bounds
+                self.click(x + width / 2, y + height / 2)
+                break
+            time.sleep(.1)
         self.process.wait(timeout=8)
         assert self.process.returncode == 0
         self.log.close()
