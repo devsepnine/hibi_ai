@@ -1,0 +1,24 @@
+name: Verify macOS direct upgrade and rollback
+on:
+  push:
+    branches: [verify/packages-2.5.1]
+    paths: [".github/workflows/check-mac-update.yml"]
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tools/installer
+          key: macos
+      - name: Install the signing tool
+        run: command -v minisign || brew install minisign
+      - name: Upgrade and roll back native signed bundles
+        run: python3 tools/installer/tests/update_smoke.py
