@@ -40,7 +40,8 @@ class Hibi < Formula
         #!/bin/sh
         app="$HOME/Applications/Hibi.app"
         if [ ! -e /Applications/Hibi.app ] && [ ! -e "$app" ] && [ ! -L "$app" ]; then
-          if mkdir -p "$HOME/Applications" && ln -s #{(opt_libexec/"Hibi.app").to_s.shellescape} "$app"; then
+          if mkdir -p "$HOME/Applications" && mkdir "$app" && cp -R #{(opt_libexec/"Hibi.app/Contents").to_s.shellescape} "$app/"; then
+            /usr/bin/mdimport "$app" >/dev/null 2>&1 || true
             /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" >/dev/null 2>&1 || true
           fi
         fi
@@ -65,13 +66,12 @@ class Hibi < Formula
       contents = libexec/"Hibi.app/Contents"
       (contents/"MacOS").mkpath
       (contents/"Resources").mkpath
-      (contents/"Info.plist").write (share_dir/"launcher/Info.plist").read
-      (contents/"Resources").install share_dir/"launcher/Hibi.icns"
-      (contents/"MacOS/hibi").write <<~SH
-        #!/bin/sh
-        exec #{(opt_libexec/"hibi").to_s.shellescape} "$@"
-      SH
-      chmod 0755, contents/"MacOS/hibi"
+      File.symlink(opt_pkgshare/"launcher/Info.plist", contents/"Info.plist")
+      File.symlink(opt_libexec/"hibi", contents/"MacOS/hibi")
+      File.symlink(opt_pkgshare/"launcher/Hibi.icns", contents/"Resources/Hibi.icns")
+      share_dir.children.each do |asset|
+        File.symlink(opt_pkgshare/asset.basename, contents/"Resources"/asset.basename)
+      end
     end
   end
 

@@ -6,10 +6,14 @@ let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopEl
 for w in windows {
     guard let pid = w[kCGWindowOwnerPID as String] as? Int32,
           let app = NSRunningApplication(processIdentifier: pid),
-          app.executableURL?.standardizedFileURL == bundle,
           w[kCGWindowLayer as String] as? Int == 0,
           let bounds = w[kCGWindowBounds as String] as? [String: Any],
           let width = bounds["Width"] as? Double, width >= 500 else { continue }
+    if CommandLine.arguments[1] == "--diagnose" {
+        print(pid, app.executableURL?.path ?? "", app.bundleURL?.path ?? "")
+        continue
+    }
+    guard app.executableURL?.resolvingSymlinksInPath().standardizedFileURL == bundle.resolvingSymlinksInPath() else { continue }
     print(pid)
     break
 }

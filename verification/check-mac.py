@@ -18,6 +18,20 @@ def start(*args):
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/installer/tests"))
 from cli_smoke import terminal
 
+subprocess.run(["open", "-a", "Hibi"], check=True)
+for _ in range(150):
+    result = subprocess.check_output([probe, str(exe)], text=True).strip()
+    if result:
+        os.kill(int(result), signal.SIGTERM)
+        break
+    time.sleep(.15)
+else:
+    subprocess.run(["ps", "-Ao", "pid,comm"], check=False)
+    subprocess.run([probe, "--diagnose"], check=False)
+    raise RuntimeError("Launch Services did not open the installed Hibi GUI")
+print("PASS macOS application name lookup and GUI launch")
+
+time.sleep(1)
 with tempfile.TemporaryDirectory() as home:
     terminal(exe, Path(home), dict(os.environ, HOME=home, TERM="xterm-256color"), quit_at_picker=True)
 pid, master = start()
@@ -37,14 +51,3 @@ finally:
     if gui:
         os.kill(gui, signal.SIGTERM)
 print("PASS Homebrew TUI, GUI window and survival after terminal closure")
-
-subprocess.run(["open", "-a", "Hibi"], check=True)
-for _ in range(150):
-    result = subprocess.check_output([probe, str(exe)], text=True).strip()
-    if result:
-        os.kill(int(result), signal.SIGTERM)
-        break
-    time.sleep(.15)
-else:
-    raise RuntimeError("Launch Services did not open the installed Hibi GUI")
-print("PASS macOS application name lookup and GUI launch")
