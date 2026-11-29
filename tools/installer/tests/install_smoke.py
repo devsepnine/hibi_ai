@@ -15,7 +15,14 @@ def fixture(root, version):
     payload.mkdir()
     executable = payload / "hibi"
     executable.write_text(f"#!/bin/sh\nprintf '%s\\n' '{version}'\n")
-    if version == "2.0.0":
+    if version != "1.0.0":
+        (payload / ".hibi-bundle").write_text(version)
+        executable.write_text(
+            f"#!/bin/sh\nif [ \"${{1:-}}\" = --version ]; then "
+            f"echo 'hibi v{version} (Config Installer)'; else echo '{version}'; fi\n"
+        )
+        if version == "2.0.1":
+            executable.write_text("#!/bin/sh\nexit 42\n")
         launcher = payload / "launcher"
         launcher.mkdir()
         installer = Path(__file__).resolve().parents[1]
@@ -36,7 +43,7 @@ def executable(path, body):
 
 
 def smoke(root):
-    for version in ("1.0.0", "2.0.0"):
+    for version in ("1.0.0", "2.0.0", "2.0.1"):
         fixture(root, version)
     shims = root / "commands"
     shims.mkdir()
@@ -65,6 +72,15 @@ exec "$REAL_MV" "$@"
     result = install("1.0.0")
     assert result.returncode == 0, result.stderr
     assert binary.readlink().is_absolute()
+    result = install("2.0.1")
+    assert result.returncode != 0, "An unusable binary replaced the old installation"
+    assert subprocess.check_output([binary]).strip() == b"1.0.0"
+    menu_data = root / "menu data"
+    menu_data.touch()
+    result = install("2.0.0")
+    assert result.returncode != 0
+    assert subprocess.check_output([binary]).strip() == b"1.0.0"
+    menu_data.unlink()
     for failure in ("prepare", "activate", "publish"):
         result = install("2.0.0", failure)
         assert result.returncode != 0 and b"Injected" in result.stderr, result

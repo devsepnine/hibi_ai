@@ -93,10 +93,10 @@ contents:
     file_info: *data_file
   - src: dist/contexts
     dst: /usr/share/hibi/contexts
-    file_info: *data_file
+    type: tree
   - src: dist/rules
     dst: /usr/share/hibi/rules
-    file_info: *data_file
+    type: tree
   # Preserve tracked executable helpers when the checkout has normal Git modes.
   - src: dist/skills
     dst: /usr/share/hibi/skills
