@@ -1,0 +1,34 @@
+{
+    "version": "2.5.1",
+    "description": "Graphical and terminal installer for Claude Code and Codex CLI configurations",
+    "homepage": "https://github.com/devsepnine/hibi_ai",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+          "url": "https://github.com/devsepnine/hibi_ai/releases/download/v2.5.1/hibi-ai-2.5.1-windows.zip",
+          "hash": "ff174a15b26892b1f0e554a1104f9dc1d95ab21bbed42e5af22994163a8d95dd",
+          "extract_dir": "hibi-ai-2.5.1-windows"
+        }
+    },
+    "bin": [
+        ["hibi.exe", "hibi"]
+    ],
+    "shortcuts": [
+        ["hibi.exe", "Hibi"]
+    ],
+    "post_install": [
+        "$helper = Join-Path (Split-Path -Parent $dir) \"$version\\scoop-cleanup.ps1\"",
+        "Start-Process -WindowStyle Hidden -FilePath \"$env:SystemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File \"{0}\"' -f $helper)"
+    ],
+    "checkver": {
+        "github": "https://github.com/devsepnine/hibi_ai"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/devsepnine/hibi_ai/releases/download/v$version/hibi-ai-$version-windows.zip",
+                "extract_dir": "hibi-ai-$version-windows"
+            }
+        }
+    }
+}

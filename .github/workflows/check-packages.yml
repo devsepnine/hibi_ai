@@ -1,0 +1,125 @@
+name: Verify v2.5.1 package manager upgrades
+on:
+  push:
+    branches: [verify/packages-2.5.1]
+    paths: ["verification/hibi.rb", "verification/hibi-ai.json", ".github/workflows/check-packages.yml"]
+permissions:
+  contents: read
+jobs:
+  brew:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the published formula and upgrade to the candidate
+        run: |
+          set -x
+          echo "Runner cleanup override: ${HOMEBREW_NO_INSTALL_CLEANUP:-unset}"
+          unset HOMEBREW_NO_INSTALL_CLEANUP
+          brew install devsepnine/brew/hibi
+          test "$(hibi --version)" = "hibi v2.4.2 (Config Installer)"
+          cp verification/hibi.rb "$(brew --repo devsepnine/brew)/Formula/hibi.rb"
+          brew upgrade devsepnine/brew/hibi
+          brew test devsepnine/brew/hibi
+          brew list --versions hibi
+          test ! -d "$(brew --cellar hibi)/2.4.2"
+          hibi --version
+          ls -lR "$HOME/Applications/Hibi.app/Contents"
+          codesign --verify --strict "$HOME/Applications/Hibi.app"
+          open -Ra Hibi
+          test -f "$(brew --prefix hibi)/share/hibi/skills/skill-audit/SKILL.md"
+          test -f "$(brew --prefix hibi)/share/hibi/skills/ui-style-direction/SKILL.md"
+          base="$(brew --prefix hibi)/share/hibi"
+          test -f "$base/skills/blender/SKILL.md"
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["minimum_installer"] == "2.5.0"' "$base/catalog-base.json"
+          hibi --font-licenses > "$RUNNER_TEMP/font-licenses.txt"
+          cmp "$RUNNER_TEMP/font-licenses.txt" tools/installer/assets/fonts/FONT-LICENSES.txt
+          swiftc verification/window.swift -o "$RUNNER_TEMP/query-window"
+          python3 verification/check-mac.py "$(brew --prefix hibi)/libexec/hibi" "$RUNNER_TEMP/query-window"
+          if mdutil -s / | grep -qi 'Indexing enabled'; then
+            for attempt in {1..120}; do
+              hit=$(mdfind -onlyin "$HOME/Applications" 'kMDItemFSName == "Hibi.app"')
+              if [[ "$hit" == *"$HOME/Applications/Hibi.app"* ]]; then break; fi
+              sleep 1
+            done
+            test "$hit" = "$HOME/Applications/Hibi.app"
+            echo "PASS Spotlight found Hibi.app"
+          fi
+  scoop:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Scoop and upgrade from the published bucket
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
+          $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-WebRequest https://get.scoop.sh -OutFile $installer
+          & $installer -RunAsAdmin -ScoopDir $env:SCOOP
+          $env:PATH = "$env:SCOOP\shims;$env:PATH"
+          $source = Join-Path $env:RUNNER_TEMP 'candidate-bucket'
+          git clone -q https://github.com/devsepnine/scoop-bucket $source
+          scoop bucket add hibi-review https://github.com/devsepnine/scoop-bucket
+          git -C "$env:SCOOP/buckets/hibi-review" remote set-url origin $source
+          scoop install hibi-review/hibi-ai
+          if ((hibi --version) -ne 'hibi v2.4.2 (Config Installer)') { throw 'Previous version not installed' }
+          $foreign = "$env:SCOOP/apps/hibi-keep/sentinel"
+          $unmanaged = "$env:SCOOP/apps/hibi-ai/0.0.1/user-file"
+          New-Item -ItemType File -Force $foreign, $unmanaged | Out-Null
+          Copy-Item verification/hibi-ai.json "$source/hibi-ai.json" -Force
+          git -C $source add hibi-ai.json
+          git -C $source -c user.name=Runner -c user.email=runner@localhost commit -qm candidate
+          git -C "$env:SCOOP/buckets/hibi-review" pull --ff-only
+          scoop update hibi-ai
+          $version = (Get-Content verification/hibi-ai.json -Raw | ConvertFrom-Json).version
+          if ((hibi --version) -ne "hibi v$version (Config Installer)") { throw 'Upgrade failed' }
+          $old = "$env:SCOOP/apps/hibi-ai/2.4.2"
+          $deadline = (Get-Date).AddSeconds(75)
+          while ((Test-Path $old) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 250 }
+          if ((Test-Path $old) -or !(Test-Path $foreign) -or !(Test-Path $unmanaged)) { throw 'Hibi cleanup failed' }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Scoop Apps/Hibi.lnk'
+          if (!(Test-Path $shortcut)) { throw 'Missing Start menu shortcut' }
+          python -u verification/windows.py $shortcut driver desktop
+          $exe = "$env:SCOOP/apps/hibi-ai/current/hibi.exe"
+          if (!(Test-Path "$env:SCOOP/apps/hibi-ai/current/skills/ui-style-direction/SKILL.md")) { throw 'Missing bundled skills' }
+          $base = Join-Path $env:SCOOP 'apps/hibi-ai/current'
+          if ((Get-Content "$base/catalog-base.json" -Raw | ConvertFrom-Json).minimum_installer -ne '2.5.0') { throw 'Unexpected bundled content catalog' }
+          if (!(Test-Path "$base/skills/blender/SKILL.md")) { throw 'Missing Blender skill' }
+          python -u verification/windows.py $exe driver cli
+          python -u verification/windows.py $exe driver terminal
+          python -u verification/windows.py $exe driver desktop
+          python -u verification/windows.py $exe driver tui
+  windows-compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Launch the Windows archive referenced by Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $manifest = Get-Content verification/hibi-ai.json -Raw | ConvertFrom-Json
+          $windows = $manifest.architecture.'64bit'
+          $zip = Join-Path $env:RUNNER_TEMP 'hibi.zip'
+          Invoke-WebRequest $windows.url -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne $windows.hash) { throw 'Download hash mismatch' }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          $exe = Join-Path $env:RUNNER_TEMP "$($windows.extract_dir)/hibi.exe"
+          if ((& $exe --version) -ne "hibi v$($manifest.version) (Config Installer)") { throw 'Unexpected binary version' }
+          $base = Split-Path -Parent $exe
+          if ((Get-Content "$base/catalog-base.json" -Raw | ConvertFrom-Json).minimum_installer -ne '2.5.0') { throw 'Unexpected bundled content catalog' }
+          if (!(Test-Path "$base/skills/blender/SKILL.md")) { throw 'Missing Blender skill' }
+          python -u verification/windows.py $exe driver cli
+          python -u verification/windows.py $exe driver terminal
+          python -u verification/windows.py $exe driver desktop
+          python -u verification/windows.py $exe driver tui
