@@ -40,6 +40,13 @@ pub fn view(
         row![
             heading,
             Space::new().width(Fill),
+            app.source_dir
+                .join(crate::source::catalog::BASE)
+                .is_file()
+                .then(
+                    || key_button(lang.text("Check content updates"), KeyCode::Char('R'))
+                        .style(styles::subtle)
+                ),
             container(text(lang.result_count(total, !app.search_query.trim().is_empty())).size(12))
                 .padding([5, 9])
                 .style(styles::badge),

@@ -32,6 +32,9 @@ if (!(Test-Path -LiteralPath $hibi) -or (Get-Content -LiteralPath $marker) -ne '
 }
 
 Install-TestPackage upgrade 0
+if (!(Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Hibi/catalog-base.json') -PathType Leaf)) {
+    throw 'The upgraded package is missing the official content catalog.'
+}
 if (Test-Path -LiteralPath $marker) {
     throw 'The successful upgrade left a file from the previous package.'
 }

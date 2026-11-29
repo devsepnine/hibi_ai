@@ -65,6 +65,14 @@ hibi --tui
 
 Press `?` in the terminal component list to see the keyboard shortcuts. Use `hibi --help` or `hibi --version` to inspect the command without opening a window.
 
+## Official content updates
+
+Starting with Hibi 2.5.0, the installer checks a signed catalog at startup. It lists updates for content installed for the selected CLI. Choose **Check content updates**, press `R` in the terminal list, or run `hibi --sync` to fetch changed items. Then select the items to install. Changes to several files in one skill count as one update.
+
+Review local edits in the diff before selecting those files. Use the External filter to review and remove skill files retired from the catalog. For an updated MCP definition, review the existing registration, remove it, then register the new definition. Set `auto_update` to `false` in source settings to check manually. Offline, Hibi uses the last verified snapshot or the embedded content.
+
+Changes to `src/` merged into `main` are validated and published to the `catalog` branch. For content that needs a new installer feature, set `tools/content-min-version` to the required version. Publication waits for that stable release. The installer itself ships from a `vX.Y.Z` tag.
+
 ## Configuration sources
 
 Open **Manage sources** to add HTTPS Git repositories or local folders. A source can provide a directory such as `skills/` or a catalog such as `mcps/mcps.yaml`. You can also edit `~/.hibi/sources.yaml`:

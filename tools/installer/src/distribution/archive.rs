@@ -7,7 +7,7 @@ use std::{
 
 const LIMIT: u64 = 512 << 20;
 
-fn relative(name: &Path, prefix: &str) -> Result<PathBuf> {
+pub(crate) fn relative(name: &Path, prefix: &str) -> Result<PathBuf> {
     ensure!(
         name.components()
             .all(|part| matches!(part, Component::Normal(_))),
@@ -76,7 +76,7 @@ fn write_entry(
     Ok(())
 }
 
-pub(super) fn extract(bytes: &[u8], prefix: &str, out: &Path, zip: bool) -> Result<()> {
+pub(crate) fn extract(bytes: &[u8], prefix: &str, out: &Path, zip: bool) -> Result<()> {
     let mut left = LIMIT;
     if zip {
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;

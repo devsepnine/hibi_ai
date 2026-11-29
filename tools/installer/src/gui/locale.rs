@@ -258,6 +258,9 @@ catalog! {
     "Bundled library" => "기본 제공 라이브러리", "同梱ライブラリ";
     "Included with HIBI AI · Read only" => "HIBI AI에 포함됨 · 읽기 전용", "HIBI AI に同梱 · 読み取り専用";
     "Add source" => "소스 추가", "ソースを追加";
+    "Check content updates" => "콘텐츠 업데이트 확인", "コンテンツ更新を確認";
+    "Check content updates to load changes" => "콘텐츠 업데이트 확인을 눌러 변경분을 받으세요", "コンテンツ更新を確認して変更分を取得してください";
+    "Content is up to date" => "콘텐츠가 최신 상태입니다", "コンテンツは最新です";
     "Sync all" => "모두 동기화", "すべて同期";
     "Connected libraries" => "연결된 라이브러리", "接続済みライブラリ";
     "Edit source" => "소스 편집", "ソースを編集";

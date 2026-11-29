@@ -203,7 +203,8 @@ impl App {
         self.current_view = View::SourceConfirmRemove;
     }
 
-    fn source_start_sync(&mut self) {
+    pub(crate) fn source_start_sync(&mut self) {
+        self.sync_from_list = self.current_view == View::List;
         let source_dir = self.source_dir.clone();
         let dest_dir = self.dest_dir.clone();
         let target_cli = self.target_cli;
@@ -215,25 +216,34 @@ impl App {
         self.current_view = View::SourceSyncing;
 
         thread::spawn(move || {
-            let report = source::sync_all_sources(&source_dir, &cancel_rx);
+            let mut report = source::sync_all_sources(&source_dir, &cancel_rx);
 
             // Rescan component inventory so freshly pulled files appear in the
             // UI. Skip when no CLI target is selected yet (nothing to scan for).
-            let rescan = target_cli.and_then(|cli| {
-                let components =
-                    scanner::scan_all_sources(&report.resolved, &dest_dir, cli).ok()?;
-                let mcp_servers =
-                    scanner::scan_all_mcp_sources(&report.resolved, cli, project.as_deref())
-                        .map(|(servers, _)| servers)
-                        .unwrap_or_default();
-                let plugins =
-                    scanner::scan_all_plugin_sources(&report.resolved).unwrap_or_default();
-                Some(RescanResult {
-                    components,
-                    mcp_servers,
-                    plugins,
+            let rescan = target_cli
+                .map(|cli| -> Result<RescanResult> {
+                    let components = scanner::scan_all_sources(&report.resolved, &dest_dir, cli)?;
+                    let (mcp_servers, warning) =
+                        scanner::scan_all_mcp_sources(&report.resolved, cli, project.as_deref())?;
+                    if let Some(warning) = warning {
+                        report.summaries.push(warning);
+                        report.had_error = true;
+                    }
+                    let plugins = scanner::scan_all_plugin_sources(&report.resolved)?;
+                    Ok(RescanResult {
+                        components,
+                        mcp_servers,
+                        plugins,
+                    })
                 })
-            });
+                .transpose()
+                .unwrap_or_else(|error| {
+                    report
+                        .summaries
+                        .push(format!("Cannot refresh installed content: {error:#}"));
+                    report.had_error = true;
+                    None
+                });
 
             let _ = result_tx.send(SyncPayload {
                 resolved: report.resolved,
@@ -300,7 +310,9 @@ impl App {
 
         match rx.try_recv() {
             Ok(payload) => {
-                self.sources = payload.resolved;
+                if !self.sync_from_list || payload.rescan.is_some() {
+                    self.sources = payload.resolved;
+                }
                 self.source_sync_cancel_tx = None;
                 self.source_sync_status = Some(if payload.summaries.is_empty() {
                     SyncStatus::Success("Resolved sources".to_string())
@@ -312,14 +324,36 @@ impl App {
 
                 // Apply rescan so the component list and tree views reflect
                 // whatever the sync pulled (new files, deletions, edits).
-                if let Some(rescan) = payload.rescan {
+                let notice = if let Some(rescan) = payload.rescan {
                     self.components = rescan.components;
                     self.mcp_servers = rescan.mcp_servers;
                     self.plugins = rescan.plugins;
+                    let notice = self.content_summary();
+                    if let Some(text) = &notice {
+                        self.status_message = Some(text.clone());
+                        if let Some(SyncStatus::Success(message)) = &mut self.source_sync_status {
+                            message.push_str("; ");
+                            message.push_str(text);
+                        }
+                    }
                     self.rebuild_tree_views();
-                }
+                    notice
+                } else {
+                    None
+                };
 
-                self.current_view = View::Sources;
+                if std::mem::take(&mut self.sync_from_list) {
+                    self.current_view = View::List;
+                    self.status_message = Some(match (&self.source_sync_status, notice) {
+                        (Some(SyncStatus::Error(message)), Some(notice)) => {
+                            format!("{notice}; {message}")
+                        }
+                        (Some(SyncStatus::Error(message)), None) => message.clone(),
+                        (_, notice) => notice.unwrap_or_else(|| "Content is up to date".into()),
+                    });
+                } else {
+                    self.current_view = View::Sources;
+                }
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 self.source_sync_rx = Some(rx);

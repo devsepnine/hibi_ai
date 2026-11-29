@@ -65,11 +65,18 @@ fn mcp_list_output(command: &mut Command, invocation: &str) -> Result<Vec<u8>> {
     Ok(output.stdout)
 }
 
-/// Strip `\r` bytes so that CRLF and LF files compare as equal.
-/// This avoids false "Modified" status when the same content is checked out
-/// with different git `autocrlf` settings.
+/// Normalize CRLF in text while keeping binary payloads byte-exact.
 pub(crate) fn normalize_line_endings(content: &[u8]) -> Vec<u8> {
-    content.iter().copied().filter(|&b| b != b'\r').collect()
+    if content.contains(&0) || std::str::from_utf8(content).is_err() {
+        return content.to_vec();
+    }
+    content
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &byte)| {
+            (byte != b'\r' || content.get(i + 1) != Some(&b'\n')).then_some(byte)
+        })
+        .collect()
 }
 
 /// Application version string, derived from Cargo.toml at compile time.

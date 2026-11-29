@@ -1,5 +1,5 @@
 //! Updates the installer and its bundled sources as one release.
-mod archive;
+use crate::distribution::{PUBLIC_KEY, REPO, archive, fetch};
 mod bundle;
 mod origin;
 mod releases;
@@ -11,10 +11,7 @@ pub(crate) use releases::Offer;
 use anyhow::{Context, Result, ensure};
 use reqwest::blocking::Client;
 use semver::Version;
-use std::{io::Read, time::Duration};
-
-const REPO: &str = "devsepnine/hibi_ai";
-const PUBLIC_KEY: &str = include_str!("../../../assets/update.pub");
+use std::time::Duration;
 
 fn client() -> Result<Client> {
     Ok(Client::builder()
@@ -23,18 +20,6 @@ fn client() -> Result<Client> {
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(180))
         .build()?)
-}
-
-fn fetch(client: &Client, url: &str, limit: u64) -> Result<Vec<u8>> {
-    let mut response = client.get(url).send()?.error_for_status()?;
-    ensure!(
-        response.content_length().unwrap_or(0) <= limit,
-        "Download exceeds size limit"
-    );
-    let mut bytes = Vec::new();
-    (&mut response).take(limit + 1).read_to_end(&mut bytes)?;
-    ensure!(bytes.len() as u64 <= limit, "Download exceeds size limit");
-    Ok(bytes)
 }
 
 pub(crate) fn check() -> Result<Option<Offer>> {

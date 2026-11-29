@@ -147,6 +147,12 @@ pub struct SettingEntry {
 }
 
 #[derive(Clone, Debug)]
+pub(crate) enum ListedFile {
+    Missing,
+    Hash(String),
+}
+
+#[derive(Clone, Debug)]
 pub struct Component {
     pub component_type: ComponentType,
     pub name: String,
@@ -157,6 +163,7 @@ pub struct Component {
     pub hook_config: Option<HookConfig>,
     pub setting_entry: Option<SettingEntry>,
     pub source_name: String,
+    pub(crate) listed_file: Option<ListedFile>,
 }
 
 impl Component {
@@ -181,6 +188,7 @@ impl Component {
             hook_config: None,
             setting_entry: None,
             source_name: "bundled".to_string(),
+            listed_file: None,
         }
     }
 

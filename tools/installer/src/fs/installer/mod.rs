@@ -137,6 +137,20 @@ pub fn install_component(component: &Component, _source_dir: &Path, dest_dir: &P
     if let Some(reason) = component.status.blocking_reason() {
         anyhow::bail!("{reason}");
     }
+    if let Some(expected) = &component.listed_file {
+        use crate::component::ListedFile;
+        let matches = match (expected, std::fs::read(&component.dest_path)) {
+            (ListedFile::Hash(hash), Ok(data)) => super::manifest::content_hash(&data) == *hash,
+            (ListedFile::Missing, Err(e)) if e.kind() == std::io::ErrorKind::NotFound => true,
+            (_, Err(e)) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+            _ => false,
+        };
+        anyhow::ensure!(
+            matches,
+            "{} changed since it was listed. Review it and try again",
+            component.dest_path.display()
+        );
+    }
     if let Some(setting) = &component.setting_entry {
         return entries::install_setting(component, setting);
     }
@@ -356,8 +370,17 @@ fn component_parent(path: &Path) -> Result<&Path> {
 }
 
 fn copy_file(component: &Component) -> Result<()> {
-    std::fs::create_dir_all(component_parent(&component.dest_path)?)?;
-    copy_component_to(component, &component.dest_path)
+    let target = resolve_write_target(&component.dest_path)?;
+    std::fs::create_dir_all(component_parent(&target)?)?;
+    if let Ok(meta) = std::fs::metadata(&target) {
+        anyhow::ensure!(meta.is_file(), "Expected a file at {}", target.display());
+        std::fs::OpenOptions::new().write(true).open(&target)?;
+    }
+    let staged = tempfile::NamedTempFile::new_in(component_parent(&target)?)?;
+    copy_component_to(component, staged.path())?;
+    staged.as_file().sync_all()?;
+    staged.persist(&target)?;
+    Ok(())
 }
 
 fn copy_component_to(component: &Component, destination: &Path) -> Result<()> {
@@ -387,6 +410,33 @@ mod tests {
     use super::*;
     use crate::component::{HookConfig, InstallStatus};
     use serde_json::{Value, json};
+
+    #[test]
+    fn official_update_preserves_edits_made_after_selection() -> Result<()> {
+        use crate::component::ListedFile;
+        let home = tempfile::tempdir()?;
+        let root = home.path();
+        let dest = root.join("installed");
+        let source = root.join("source");
+        std::fs::write(&source, "published")?;
+        let mut row = Component::new(
+            ComponentType::Skills,
+            "demo".into(),
+            source,
+            dest.clone(),
+            InstallStatus::New,
+        );
+        row.listed_file = Some(ListedFile::Missing);
+        std::fs::write(&dest, "user created")?;
+        assert!(install_component(&row, root, root).is_err());
+        row.listed_file = Some(ListedFile::Hash(crate::fs::manifest::content_hash(
+            b"user created",
+        )));
+        std::fs::write(&dest, "user edited")?;
+        assert!(install_component(&row, root, root).is_err());
+        assert_eq!(std::fs::read_to_string(dest)?, "user edited");
+        Ok(())
+    }
 
     #[test]
     fn failed_statusline_registration_preserves_existing_file_and_absence() -> Result<()> {

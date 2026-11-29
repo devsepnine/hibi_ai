@@ -91,6 +91,12 @@ contents:
   - src: dist/commands
     dst: /usr/share/hibi/commands
     file_info: *data_file
+  - src: dist/contexts
+    dst: /usr/share/hibi/contexts
+    file_info: *data_file
+  - src: dist/rules
+    dst: /usr/share/hibi/rules
+    file_info: *data_file
   # Preserve tracked executable helpers when the checkout has normal Git modes.
   - src: dist/skills
     dst: /usr/share/hibi/skills
@@ -117,4 +123,7 @@ contents:
     file_info: *data_file
   - src: dist/AGENTS.md
     dst: /usr/share/hibi/AGENTS.md
+    file_info: *data_file
+  - src: dist/catalog-base.json
+    dst: /usr/share/hibi/catalog-base.json
     file_info: *data_file

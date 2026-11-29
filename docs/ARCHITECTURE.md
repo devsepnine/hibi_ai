@@ -21,10 +21,11 @@ Premises: `tools/installer`와 `tools/statusline`은 Cargo workspace를 공유�
 | `app` | `tools/installer/src/app/` | 공유 상태 `App`, 탐색, 필터와 검색, 설치·제거 대상 판정, 소스 위저드 | `component`, `fs`, `mcp`, `paths`, `plugin`, `source`, `target`, `theme`, `tree` |
 | `ui` | `tools/installer/src/ui/` | ratatui 렌더링 | `app`, `tree`, `component`, `source`, `mcp`, `plugin`, `theme`, `fs` 상수 |
 | `cli` | `tools/installer/src/cli/` | 키 입력 분기와 비대화형 `run_sync` | `app`, `fs`, `loading`, `source`, `ui` |
-| `fs` | `tools/installer/src/fs/` | 스캔, 설치·제거, 파일 비교, 설정과 매니페스트 기록, GUI 업데이트 | `component`, `mcp`, `plugin`, `source`, `target`, `paths`, `exec` |
+| `fs` | `tools/installer/src/fs/` | 스캔, 설치·제거, 파일 비교, 설정과 매니페스트 기록, GUI 업데이트 | `component`, `mcp`, `plugin`, `source`, `target`, `paths`, `exec`, `distribution` |
 | `loading` | `tools/installer/src/loading/` | 백그라운드 스레드 채널과 대기 화면 상태 | `app`, `fs`, `component`, `mcp`, `plugin`, `process_exec` |
 | `process_exec` | `tools/installer/src/process_exec.rs` | 백그라운드 설치·제거의 `ProcessData` 조정 | `app`, `component`, `fs`, `mcp`, `plugin` |
-| `source` | `tools/installer/src/source/` | 소스 탐색, git clone과 캐시, `sources.yaml` | `paths`, `exec` |
+| `source` | `tools/installer/src/source/` | 소스 탐색, 공식 콘텐츠 서명 검증과 캐시, Git 소스와 `sources.yaml` | `paths`, `exec`, `distribution` |
+| `distribution` | `tools/installer/src/distribution/` | 배포 공개 키, 다운로드 크기 제한, 압축 해제와 경로 검증 | 외부 크레이트만 |
 | `tree` | `tools/installer/src/tree/` | 컴포넌트 목록을 접는 트리 모델 | `component` |
 | leaf 타입 | `tools/installer/src/component.rs`, `tools/installer/src/mcp.rs`, `tools/installer/src/plugin.rs`, `tools/installer/src/theme.rs` | 컴포넌트·MCP·플러그인 타입과 색 테마 | 없음 |
 | `paths` | `tools/installer/src/paths.rs` | 홈 디렉터리를 얻는 유일한 지점 | 없음 |

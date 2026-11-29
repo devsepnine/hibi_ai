@@ -24,7 +24,7 @@
 
 - **위치**: `tools/installer/build.sh` 로 바이너리를 만든 뒤 루트 `package.sh`, 리눅스 패키지는 `nfpm.yaml`
 - **별칭**: 패키징, dist, deb, rpm, apk, nfpm, 빌드, 체크섬
-- **UI 문구**: `"Installer binaries not found in dist/"`, `"Stripping -ko reference files..."`, `"nfpm not found"`, `"Generating checksums..."`, `"Missing $mac_app.$ext. Build it on macOS with bash package.sh --macos-app."`
+- **UI 문구**: `"Installer binaries not found in dist/"`, `"nfpm not found"`, `"Generating checksums..."`, `"Missing $mac_app.$ext. Build it on macOS with bash package.sh --macos-app."`
 - **컨트롤**: 없음
 - **코드 경로**:
   - 상태 / 핸들러: `tools/installer/build.sh`는 플랫폼별 네이티브 러너에서 macOS 유니버설, Windows, Linux GNU, Alpine musl을 빌드한다. 인수는 `native`, `macos`, `windows`, `linux`, `linux-musl`이다.
@@ -35,7 +35,7 @@
 - **Windows 검사**: 릴리즈 워크플로는 Windows Installer에서 MSI 설치와 업그레이드를 실행한다. 업그레이드 실패 뒤 이전 설치가 복구되는지도 확인한다.
 - **테스트**: `tools/installer/tests/package_smoke.sh`는 CI에서 Linux 패키지 설치와 업그레이드를 실행한다. `tools/installer/tests/windows_msi_smoke.ps1`는 설치와 성공 및 실패한 업그레이드를 검사한다.
 - **함정**: src 에서 지운 파일이 릴리즈 압축에 남아 있음 → `cp -r` 은 덮기만 하고 지우지 않아서 dist 를 먼저 비우도록 고쳤다, 근거: `13e146d`
-- **함정**: 새 최상위 컴포넌트 디렉터리를 만들었는데 deb · rpm 에 없음 → `package.sh` 의 두 복사 목록과 `nfpm.yaml` 의 contents 가 디렉터리를 하나씩 나열한다, 근거: `nfpm.yaml` → `contents`
+- **함정**: 새 최상위 컴포넌트 디렉터리를 만들었는데 deb · rpm 에 없음 → `tools/content_catalog.py`에 배포 규칙을 추가하고 `package.sh`와 `nfpm.yaml`의 패키지 목록에도 추가한다, 근거: `nfpm.yaml` → `contents`
 - **함정**: 로컬에서 deb · rpm 이 안 생김 → nfpm 이 없으면 경고만 하고 건너뛴다, 근거: `package.sh` → `nfpm`
 - **공유 의존**: `src/` 전체
 - **관련**: `release-workflow`, `component-lookup`

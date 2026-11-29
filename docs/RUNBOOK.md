@@ -2,6 +2,14 @@
 
 이 문서는 릴리스 준비, 플랫폼별 검증, 게시, 배포 문제 대응을 다룬다. 사용자 설치 절차는 [루트 README](../README.ko.md), 앱에서 업데이트 방식을 고르는 기준은 [배포 기능맵](features/distribution.md)을 참고한다.
 
+## 공식 콘텐츠 게시
+
+`src/`만 바꾸면 변경을 `main`에 병합한다. **Publish official content**가 배포 대상 파일을 검사하고 서명한 목록과 압축 파일을 `catalog` 브랜치에 게시한다. 콘텐츠 버전은 Git 커밋으로 기록한다. 한국어 대조 문서만 바뀌면 기존 목록을 유지한다.
+
+설치기를 함께 바꾸고 콘텐츠가 새 기능에 의존하면 `tools/content-min-version`에 필요한 버전을 기록한다. 해당 버전의 안정 릴리스가 게시되면 콘텐츠 게시를 다시 실행한다. 설치 화면에서 업데이트를 확인하거나 `hibi --sync`를 실행해 공개된 콘텐츠를 검증할 수 있다.
+
+사용자가 적용한 항목의 커밋과 해시는 `~/.hibi/content.codex.json` 또는 `~/.hibi/content.claude.json`에서 확인한다. `~/.hibi/install.json`의 `version`은 설치기 버전이다.
+
 ## 릴리스 준비
 
 ### 버전과 태그 준비
@@ -22,13 +30,14 @@ cargo update -w --manifest-path tools/installer/Cargo.toml
 
 ## 빌드 전 검사
 
-저장소 루트에서 실행한다. 릴리스 작업은 상태줄 소스와 바이너리의 변경 이력을 확인하므로 전체 Git 이력을 가져온다.
+저장소 루트에서 실행한다. 카탈로그 생성에는 전체 Git 이력과 Python 환경의 `PyYAML`이 필요하다. 서명 검증 테스트에는 `minisign`을 설치한다.
 
 ```bash
 python3 tools/lint-prose.py
 python3 tools/lint-prose.py README.ko.md README.ja.md
 python3 tools/lint-arch.py
-python3 tools/test_skill_budget.py
+python3 -m unittest discover -s tools -p 'test_*.py'
+python3 tools/installer/tests/content_smoke.py
 cargo fmt --manifest-path tools/installer/Cargo.toml --check
 cargo test --locked --manifest-path tools/installer/Cargo.toml
 cargo test --locked --manifest-path tools/installer/Cargo.toml --no-default-features
@@ -99,7 +108,7 @@ sha256sum -c checksums.txt
 
 ### Homebrew와 Scoop 갱신
 
-정식판이 게시되면 Homebrew `Formula/hibi.rb`의 macOS 및 Linux GNU 아카이브 URL, 버전과 체크섬을 갱신한다. Linux Formula가 배포 바이너리의 데스크톱 라이브러리를 찾도록 기존 의존성과 RPATH 설정을 유지한다. 테스트용 Tap에서 설치와 업그레이드를 검증하고 나서 게시한다. [Homebrew Formula](https://github.com/devsepnine/homebrew-brew/blob/main/Formula/hibi.rb)
+정식판이 게시되면 Homebrew `Formula/hibi.rb`의 macOS 및 Linux GNU 아카이브 URL, 버전과 체크섬을 갱신한다. 2.5.0 Formula의 `install`에 `share_dir.install "catalog-base.json"`을 추가한다. 테스트에서는 `share/"hibi/catalog-base.json"`이 존재하는지 확인한다. Linux Formula의 데스크톱 라이브러리 의존성과 RPATH 설정을 유지한다. 테스트용 Tap에서 설치와 업그레이드를 검증하고 게시한다. [Homebrew Formula](https://github.com/devsepnine/homebrew-brew/blob/main/Formula/hibi.rb)
 
 Scoop의 저장소 루트 `hibi-ai.json`에서 버전, Windows ZIP URL, 해시, 압축 경로를 갱신한다. 테스트용 Bucket에서 이전 버전을 올린 뒤 새 버전을 검증한다. [Scoop Manifest](https://github.com/devsepnine/scoop-bucket/blob/master/hibi-ai.json)
 

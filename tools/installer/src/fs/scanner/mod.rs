@@ -1,8 +1,11 @@
 mod components;
+pub(crate) use components::scan_special;
 mod external;
 mod mcp;
 mod plugin;
+mod retired;
 mod validation;
+pub(crate) use retired::RETIRED;
 
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
@@ -194,25 +197,32 @@ pub fn scan_all_mcp_sources(
         .err()
         .map(|error| format!("{} MCP scan failed: {error}", target_cli.display_name()));
 
-    let servers = merge_scanned(
+    let mut servers = merge_scanned(
         sources,
         |source| mcp::scan_with_installed(&source.path, registrations.as_deref().ok()),
         |s| s.def.name.clone(),
         |s, label| s.source_name = label.to_string(),
     )?;
 
+    if let Ok(names) = registrations {
+        retired::servers(&mut servers, &names, sources, target_cli, project)?;
+    }
     Ok((servers, warning))
 }
 
 /// Scan plugins from all sources. Later sources override earlier ones.
 pub fn scan_all_plugin_sources(sources: &[ResolvedSource]) -> Result<Vec<Plugin>> {
     let installed = plugin::get_installed_plugins();
-    merge_scanned(
+    let mut plugins = merge_scanned(
         sources,
         |source| plugin::scan_plugins(&source.path, installed.as_ref()),
         |p| p.def.id(),
         |p, label| p.source_name = label.to_string(),
-    )
+    )?;
+    if let Some(names) = installed {
+        retired::plugins(&mut plugins, &names, sources)?;
+    }
+    Ok(plugins)
 }
 
 #[cfg(test)]

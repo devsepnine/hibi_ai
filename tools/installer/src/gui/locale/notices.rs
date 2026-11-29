@@ -12,6 +12,34 @@ impl Language {
         if translated != message {
             return translated.into();
         }
+        if message.contains("; ")
+            && [
+                "Content updates (",
+                "Review local edits: ",
+                "Removed from catalog: ",
+                "New in catalog: ",
+                "Check content updates to load changes",
+            ]
+            .iter()
+            .any(|prefix| message.contains(prefix))
+        {
+            return message
+                .split("; ")
+                .map(|part| self.notice(part))
+                .collect::<Vec<_>>()
+                .join(" · ")
+                .into();
+        }
+        if let Some((count, names)) = message
+            .strip_prefix("Content updates (")
+            .and_then(|rest| rest.split_once("): "))
+        {
+            return match self {
+                Self::Korean => format!("콘텐츠 업데이트 {count}건 · {names}"),
+                _ => format!("コンテンツ更新 {count}件 · {names}"),
+            }
+            .into();
+        }
 
         if let Some((action, counts)) = message.split_once(": ")
             && let Some((attempted, rest)) = counts.split_once(" of ")
@@ -57,6 +85,17 @@ impl Language {
 }
 
 const NOTICES: &[(&str, &str, &str)] = &[
+    (
+        "Removed from catalog: {}",
+        "배포에서 빠진 설치 항목 · {}",
+        "配布終了したインストール済み項目 · {}",
+    ),
+    (
+        "Review local edits: {}",
+        "로컬 수정 내용 확인 · {}",
+        "ローカルの変更を確認 · {}",
+    ),
+    ("New in catalog: {}", "새 항목 {}개", "新規項目 {}件"),
     (
         "Invalid branch name: {}",
         "잘못된 브랜치 이름: {}",

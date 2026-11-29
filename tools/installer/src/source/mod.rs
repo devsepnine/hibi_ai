@@ -1,3 +1,4 @@
+pub(crate) mod catalog;
 pub mod config;
 pub mod git;
 
@@ -77,8 +78,7 @@ pub(crate) struct SyncReport {
     pub had_error: bool,
 }
 
-/// Resolve all user-configured sources. The bundled source is package-embedded
-/// (`source_dir`) and is never fetched from a remote.
+/// Refresh the official content snapshot and all user-configured sources.
 /// Checks `cancel_rx` before resolving for cooperative cancellation.
 pub(crate) fn sync_all_sources(
     source_dir: &Path,
@@ -86,7 +86,6 @@ pub(crate) fn sync_all_sources(
 ) -> SyncReport {
     let mut summaries = Vec::new();
 
-    // Bundled source is package-embedded; nothing to fetch.
     summaries.push("  bundled: local".to_string());
 
     // Cooperative cancel check before resolving user sources
@@ -113,6 +112,11 @@ fn report_resolution(
 ) -> SyncReport {
     match result {
         Ok(r) => {
+            if let Some(source) = r.sources.first().filter(|s| s.path != source_dir) {
+                if let Some(index) = source.path.parent().and_then(|p| catalog::read(p).ok()) {
+                    summaries.push(format!("  official content: {}", index.commit));
+                }
+            }
             for s in &r.sources {
                 if s.kind == SourceKind::Git {
                     if s.is_stale {
@@ -161,11 +165,20 @@ fn resolve_sources(bundled_dir: &Path, refresh: Refresh) -> Result<ResolveResult
         Ok(result) => result,
         Err(e) => {
             warnings.push(format!("Failed to load sources.yaml: {}", e));
-            return Ok(ResolveResult { sources, warnings });
+            (Vec::new(), false)
         }
     };
 
     let fetch = auto_update || matches!(refresh, Refresh::Manual);
+    match catalog::resolve(
+        bundled_dir,
+        fetch,
+        matches!(refresh, Refresh::Manual),
+        &mut warnings,
+    ) {
+        Ok(path) => sources[0] = ResolvedSource::bundled(&path),
+        Err(error) => warnings.push(format!("Official content: {error:#}")),
+    }
     for entry in entries {
         match resolve_entry(&entry, fetch, &mut warnings) {
             Ok(resolved) => retain_source(resolved, &mut sources, &mut warnings),

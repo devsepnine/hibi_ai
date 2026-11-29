@@ -189,6 +189,7 @@ impl App {
     pub fn apply_components_refresh(&mut self, components: Vec<Component>) {
         self.components = components;
         self.refresh_settings_defaults();
+        self.content_summary();
         self.rebuild_tree_views();
         self.reset_visible_list_cursors();
         self.finish_refresh_status(Ok(()));
@@ -280,6 +281,9 @@ impl App {
         self.needs_refresh = false;
         self.refreshing = false;
         self.processing_complete = false;
+        if let Some(notice) = self.content_summary() {
+            self.status_message = Some(notice);
+        }
     }
 
     pub fn tick(&mut self) {

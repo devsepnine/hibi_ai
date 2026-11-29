@@ -44,15 +44,16 @@ impl App {
                 self.visible_mcp_servers(),
                 |server| server.selected,
                 |server| {
-                    self.target_cli != Some(TargetCli::Codex)
-                        || server.status != McpStatus::Installed
+                    server.source_name != crate::fs::scanner::RETIRED
+                        && (self.target_cli != Some(TargetCli::Codex)
+                            || server.status != McpStatus::Installed)
                 },
                 |server| server.status == McpStatus::Installed,
             ),
             Tab::Plugins => WorkSelection::from_visible(
                 self.visible_plugins(),
                 |plugin| plugin.selected,
-                |_| true,
+                |plugin| plugin.source_name != crate::fs::scanner::RETIRED,
                 |plugin| plugin.status == PluginStatus::Installed,
             ),
             _ => WorkSelection::from_visible(

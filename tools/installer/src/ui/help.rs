@@ -59,6 +59,7 @@ const SECTIONS: [(&str, &[Binding]); 4] = [
         "Global",
         &[
             ("/", "search this list"),
+            ("R", "check content updates"),
             ("?", "this help"),
             ("t", "switch theme"),
             ("q", "quit"),

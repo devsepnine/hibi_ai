@@ -21,22 +21,29 @@ pub(crate) fn start_loading_thread(app: &App, refresh_tx: &Sender<Result<Refresh
 
     thread::spawn(move || {
         let result = super::worker_result(|| {
-            let record = fs::manifest::recorded_install(&dest_dir);
-            let mut cleaned = fs::installer::auto_cleanup_deprecated_hooks(&source_dir, &dest_dir);
-            cleaned.extend(fs::installer::auto_cleanup_renamed_skills(
-                &source_dir,
-                &dest_dir,
-                &record.ids,
-            ));
-            let unshipped =
-                fs::installer::auto_cleanup_unshipped_files(&source_dir, &dest_dir, &record);
-            cleaned.extend(unshipped.report);
-            if !unshipped.settled.is_empty() {
-                // A failure here only means the same IDs are judged again on the
-                // next launch, where a file already removed counts as gone.
-                let _ = fs::manifest::forget(&dest_dir, &unshipped.settled);
+            let mut cleaned = Vec::new();
+            // Catalog removals stay visible for explicit review. Scanning a
+            // stale embedded source must never delete a newer installed file.
+            if !source_dir.join(crate::source::catalog::BASE).is_file() {
+                let record = fs::manifest::recorded_install(&dest_dir);
+                cleaned.extend(fs::installer::auto_cleanup_deprecated_hooks(
+                    &source_dir,
+                    &dest_dir,
+                ));
+                cleaned.extend(fs::installer::auto_cleanup_renamed_skills(
+                    &source_dir,
+                    &dest_dir,
+                    &record.ids,
+                ));
+                let unshipped =
+                    fs::installer::auto_cleanup_unshipped_files(&source_dir, &dest_dir, &record);
+                cleaned.extend(unshipped.report);
+                if !unshipped.settled.is_empty() {
+                    // A failure here only means the same IDs are judged again on the
+                    // next launch, where a file already removed counts as gone.
+                    let _ = fs::manifest::forget(&dest_dir, &unshipped.settled);
+                }
             }
-
             let components = fs::scanner::scan_all_sources(&sources, &dest_dir, target_cli);
             let mcp_result =
                 fs::scanner::scan_all_mcp_sources(&sources, target_cli, project.as_deref());

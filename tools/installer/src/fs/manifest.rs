@@ -31,7 +31,7 @@ pub struct InstallManifest {
     /// Repository the bundled config came from — where improvements go back.
     pub source: String,
     /// Installer version that wrote this file, e.g. `v1.14.1`. Matches a
-    /// release tag, so the exact source tree is recoverable from it.
+    /// release tag. Per-target content receipts identify later catalog updates.
     pub version: String,
     /// Destination directory name (`.claude` or `.codex`) — the same installer
     /// serves both.
@@ -498,6 +498,8 @@ mod tests {
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
         assert_eq!(content_hash(b"a\r\nb\r\n"), content_hash(b"a\nb\n"));
+        assert_ne!(content_hash(b"\0a\r\nb"), content_hash(b"\0a\nb"));
+        assert_ne!(content_hash(b"a\rb"), content_hash(b"ab"));
     }
 
     #[test]

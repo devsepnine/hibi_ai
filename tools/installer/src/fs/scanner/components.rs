@@ -42,12 +42,22 @@ pub(super) fn scan_components(
             &mut components,
         )?;
     }
-    if target_cli == TargetCli::Claude {
-        scan_statusline(source_dir, dest_dir, &mut components)?;
-        scan_hooks(source_dir, dest_dir, &mut components)?;
-    }
-    add_config_files(source_dir, dest_dir, target_cli, &mut components)?;
+    components.extend(scan_special(source_dir, dest_dir, target_cli)?);
     Ok(components)
+}
+
+pub(crate) fn scan_special(
+    source_dir: &Path,
+    dest_dir: &Path,
+    target: TargetCli,
+) -> Result<Vec<Component>> {
+    let mut rows = Vec::new();
+    if target == TargetCli::Claude {
+        scan_statusline(source_dir, dest_dir, &mut rows)?;
+        scan_hooks(source_dir, dest_dir, &mut rows)?;
+    }
+    add_config_files(source_dir, dest_dir, target, &mut rows)?;
+    Ok(rows)
 }
 
 fn scan_directory(

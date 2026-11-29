@@ -158,7 +158,12 @@ pub(crate) fn handle_source_syncing(app: &mut App) -> Result<()> {
                 }
                 app.source_sync_rx = None;
                 app.source_sync_status = Some(app::SyncStatus::Error("Cancelled".to_string()));
-                app.current_view = app::View::Sources;
+                app.current_view = if std::mem::take(&mut app.sync_from_list) {
+                    app.status_message = Some("Cancelled".into());
+                    app::View::List
+                } else {
+                    app::View::Sources
+                };
             }
         }
     }
@@ -170,6 +175,10 @@ pub(crate) fn handle_source_syncing(app: &mut App) -> Result<()> {
 fn handle_list_input(app: &mut App, key: KeyCode) -> Result<()> {
     // Global keys (always active regardless of which pane has focus).
     match key {
+        KeyCode::Char('R') if app.source_dir.join(crate::source::catalog::BASE).is_file() => {
+            app.source_start_sync();
+            return Ok(());
+        }
         KeyCode::Char('q') => {
             app.should_quit = true;
             return Ok(());

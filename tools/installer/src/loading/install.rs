@@ -84,13 +84,20 @@ fn dispatch_next_process(app: &mut App, channels: &mut ProcessingChannels) {
         }
     };
 
+    let receipt = app.content_receipt(idx);
     // Update current_cancel_tx BEFORE spawning the thread
     channels.current_cancel_tx = channels.cancel_tx.clone();
     let cancel_rx_for_thread = channels.take_cancel_rx();
 
     thread::spawn(move || {
         let result = super::worker_result(|| {
-            process_exec::execute(data, is_removing, target_cli, cancel_rx_for_thread)
+            let receipt = receipt?;
+            let execute =
+                || process_exec::execute(data, is_removing, target_cli, cancel_rx_for_thread);
+            match receipt {
+                Some(change) => change.apply(is_removing, execute),
+                None => execute(),
+            }
         });
         let _ = tx_clone.send(result);
     });

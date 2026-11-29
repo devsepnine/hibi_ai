@@ -188,7 +188,12 @@ fn poll_cancelled_sync(app: &mut App) -> bool {
             app.source_sync_rx = None;
             app.source_sync_cancel_tx = None;
             app.source_sync_status = Some(crate::app::SyncStatus::Error("Cancelled".into()));
-            app.current_view = View::Sources;
+            app.current_view = if std::mem::take(&mut app.sync_from_list) {
+                app.status_message = Some("Cancelled".into());
+                View::List
+            } else {
+                View::Sources
+            };
             true
         }
     }

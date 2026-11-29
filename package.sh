@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="2.4.2"
+VERSION="2.5.0"
 NAME="hibi-ai"
 
 echo "📦 Packaging ${NAME} v${VERSION}..."
@@ -28,23 +28,20 @@ for binary in "${binaries[@]}"; do
     fi
 done
 
-bundle_dirs=(agents commands skills hooks mcps plugins output-styles statusline)
+bundle_dirs=(agents commands contexts rules skills hooks mcps plugins output-styles statusline)
 bundle_files=(settings.json CLAUDE.md AGENTS.md)
 echo "  - Copying bundled configuration..."
 for dir in "${bundle_dirs[@]}"; do
-    # Start with an empty destination so deleted components stay out of the release.
     rm -rf "$DIST_DIR/$dir"
-    cp -R "src/$dir" "$DIST_DIR/"
+    mkdir -p "$DIST_DIR/$dir"
 done
 for file in "${bundle_files[@]}"; do
-    cp "src/$file" "$DIST_DIR/"
+    rm -f "$DIST_DIR/$file"
 done
 
-# Strip Korean reference files (-ko) from the bundle. The installer scanner
-# skips them at install time (stem ends with "-ko"), so they are never
-# installed; removing them here keeps release archives lean.
-echo "  - Stripping -ko reference files..."
-find "$DIST_DIR" -type f -name '*-ko.md' -delete
+# The embedded baseline and the installed files must describe the same Git tree.
+python3 tools/content_catalog.py --base-only --bundle "$DIST_DIR" "$DIST_DIR"
+bundle_files+=(catalog-base.json)
 
 echo "✅ dist directory ready"
 

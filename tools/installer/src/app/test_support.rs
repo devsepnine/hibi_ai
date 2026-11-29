@@ -100,6 +100,7 @@ pub(crate) fn fresh_app() -> App {
         source_add_kind: None,
         source_input_buffer: String::new(),
         source_edit_index: None,
+        sync_from_list: false,
         source_sync_status: None,
         source_sync_cancel_tx: None,
         source_input_error: None,

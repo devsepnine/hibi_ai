@@ -1,3 +1,4 @@
+mod content;
 mod filter;
 mod input;
 mod navigation;
@@ -110,6 +111,7 @@ pub struct App {
     pub source_add_kind: Option<SourceKind>, // Git or Local (wizard selection)
     pub source_input_buffer: String,      // Text input buffer (URL/path/branch)
     pub source_edit_index: Option<usize>, // Some(idx) when editing existing source
+    pub(crate) sync_from_list: bool,
     pub source_sync_status: Option<SyncStatus>, // Typed status after sync
     pub source_sync_cancel_tx: Option<std::sync::mpsc::Sender<()>>,
     pub source_input_error: Option<String>, // Validation error for current input
@@ -241,6 +243,7 @@ impl App {
             source_add_kind: None,
             source_input_buffer: String::new(),
             source_edit_index: None,
+            sync_from_list: false,
             source_sync_status: None,
             source_sync_cancel_tx: None,
             source_input_error: None,
@@ -291,6 +294,11 @@ impl App {
         plugins: Vec<Plugin>,
         cleaned_items: Vec<String>,
     ) {
+        let startup_warning = self
+            .status_message
+            .as_ref()
+            .filter(|m| m.contains("Official content:"))
+            .cloned();
         self.components = components;
         self.mcp_servers = mcp_servers;
         self.plugins = plugins;
@@ -313,7 +321,10 @@ impl App {
         } else if let Some(cli) = self.target_cli {
             self.status_message = Some(format!("Selected {}", cli.display_name()));
         }
-        if let Some(warning) = visibility_warning {
+        for warning in [startup_warning, visibility_warning, self.content_summary()]
+            .into_iter()
+            .flatten()
+        {
             let message = self.status_message.get_or_insert_with(String::new);
             if !message.is_empty() {
                 message.push_str("; ");

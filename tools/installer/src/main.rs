@@ -1,6 +1,7 @@
 mod app;
 mod cli;
 mod component;
+mod distribution;
 mod exec;
 mod fs;
 #[cfg(feature = "gui")]
