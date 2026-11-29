@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install the published formula and upgrade to the candidate
         run: |
+          set -x
+          echo "Runner cleanup override: ${HOMEBREW_NO_INSTALL_CLEANUP:-unset}"
+          unset HOMEBREW_NO_INSTALL_CLEANUP
           brew tap devsepnine/brew
           old="$(brew --repo devsepnine/brew)/Formula/hibi.rb"
           git -C "$(brew --repo devsepnine/brew)" show 5b84de8:Formula/hibi.rb > "$old"
@@ -23,6 +26,7 @@ jobs:
           python3 verification/preview-mac.py "$RUNNER_TEMP" "$old"
           brew upgrade devsepnine/brew/hibi
           brew test devsepnine/brew/hibi
+          brew list --versions hibi
           test ! -d "$(brew --cellar hibi)/2.4.1"
           hibi --version
           open -Ra Hibi
