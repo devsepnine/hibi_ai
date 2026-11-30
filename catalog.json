@@ -1,7 +1,7 @@
 {
- "commit": "4b145d9e89244045570fd150aca0ad90e850d9a1",
- "content_sha256": "fe2a48b476fe2cebec0f858f5cb8fdd8ea636c63ffd9ef3ea007d4efbe298b4c",
- "generation": 251,
+ "commit": "04f0baf6f6843df6610f39466b5ebcc7fb8f2a98",
+ "content_sha256": "ceef1021b613ae5e119a942b19bfac27e64bb23bfefc42200194d33e809b003f",
+ "generation": 252,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -1850,11 +1850,11 @@
    ]
   },
   "skills/coding-standards": {
-   "archive_sha256": "f27a7fcd0eb9796c9b9c5325641f6dc77a19bce481de1adbdc31496465c87fc9",
+   "archive_sha256": "d1641b7bd20c209a3ee612eaacf41fa778f55a81d2e1420f0b1d8b0682f53187",
    "files": {
     "skills/coding-standards/SKILL.md": {
      "mode": 420,
-     "sha256": "d1ea3cc0e7465efa2204acb026782901321eb43cfebd83204c22af6eca2b9631"
+     "sha256": "2132569bfa9374e754bd1e9c78cde050c7fa75a8e11cbd894a8b824330b6db2b"
     },
     "skills/coding-standards/evals/evals.json": {
      "mode": 420,
@@ -1877,7 +1877,7 @@
      "sha256": "ac97fff645b6628c6b41b933fd0542785bc772b094ccfbaa4c24666b399c3c45"
     }
    },
-   "sha256": "5eb05434b7c2ea072442144ae0dcc3d71ef870150b6bc4d3b5530fd37bed1c5d",
+   "sha256": "86485d26bf2ed074ff6715a2126371fc5279639eac446d59b349a52e737a6931",
    "targets": [
     "claude",
     "codex"
