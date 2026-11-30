@@ -21,7 +21,9 @@
 #### Changes
 > 주요 변경. 자명하지 않은 부분에는 리뷰어 노트를 붙인다.
 
-**Major files:** `path/file.ext`: 요약
+> 권한 검사를 함수로 추출하는 PR이라면 실제 변경 경로를 읽을 순서대로 적는다. 예시는 다음과 같다.
+> - [ ] `src/settings/save.ts`에서 추출한 권한 검사를 저장 전에 호출하는가?
+> - [ ] `tests/settings/save.test.ts`에서 권한 거부 시 기존 저장값이 유지되는지 확인하는가?
 
 **Compatibility:** 없음 / breaking API (무엇이 깨지고 누가 마이그레이션하는지) / 스키마 마이그레이션 / 데이터 마이그레이션
 

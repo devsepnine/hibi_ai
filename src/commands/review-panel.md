@@ -27,7 +27,7 @@ An independent review for a diff whose tier in `CLAUDE.md` §9 is A or B. `$ARGU
    - Keep a finding that two lenses raised independently.
    - Re-verify a single-lens finding by tracing the code yourself before you keep it.
    - Apply the filters in `code-reviewer` under "Filter Before Reporting": actual, not hypothetical; a concrete problem, not a preference; no premature abstraction; caused or exposed by this change; no nits inflated into warnings.
-   - Never drop a security or correctness finding without tracing its path.
+   - Never drop a security or correctness finding without tracing its path. Each reviewer also passes on any unresolved condition that could change the merge decision, even with an empty findings list. Check that condition before assigning the panel verdict.
 5. **For tier A**, end by asking for human review; the panel does not replace it.
 
 ## Reply
@@ -37,4 +37,4 @@ An independent review for a diff whose tier in `CLAUDE.md` §9 is A or B. `$ARGU
 - **Act on**: about 5 at most. Each with location, the lenses that raised it, and why it blocks a merge. A longer list means the filter was too loose.
 - **Consider**: real points whose cost may outweigh fixing them now, each with its tradeoff.
 - **Dismissed**: one line each on why, so the user can overrule you.
-- **Verdict**: `[APPROVE]`, `[WARN]`, or `[BLOCK]` per the `code-reviewer` approval criteria, plus the human review call for tier A.
+- **Verdict**: Apply the `code-reviewer` criteria in order and report `[BLOCK]`, `[HOLD]`, `[WARN]`, or `[APPROVE]`. For `[HOLD]`, name the evidence needed for the merge decision. Request human review for tier A.

@@ -5,6 +5,8 @@
 
 Give SOLID, Clean Code, functionality, and consistency equal weight. Rate each finding by the contract affected and the impact of the defect.
 
+Establish why the author made the change, the expected outcome, and the behavior to preserve from the request, issue, or PR description. Ask the author when competing interpretations would change a finding. Trace each requirement to the result its caller receives on success and on relevant failures.
+
 ## Severity Legend
 
 Use the labels below for findings that warrant a change. For suspected runtime defects, establish reachability and the expected behavior before recommending a fix.
@@ -18,7 +20,7 @@ Use the labels below for findings that warrant a change. For suspected runtime d
 Before assigning severity to a suspected runtime defect, identify the expected behavior and trace a supported entry point to the result the caller receives or the state the system saves. If a test fixture triggers the failure, verify that its input, stored state and configuration can occur together in the release under review. Check whether validation prevents the trigger or documented recovery changes the outcome.
 
 - **Confirmed defect**. Show a reproducible execution or cite the code and configuration that establish the full path. State the expected and actual outcomes and distinguish what you observed from what you traced. This evidence can justify a release hold when the impact warrants it, even before a production incident.
-- **Conditional risk**. Investigate the unresolved condition using the available evidence before reporting. If it remains open, state what was reproduced and what evidence would settle the question. Defer the severity rating and code change request until the condition is established.
+- **Conditional risk**. Investigate the unresolved condition using the available evidence before reporting. If it remains open, state what was reproduced and what evidence would settle the question. Defer the severity rating and code change request until the condition is established. Withhold final approval only when resolving that condition could change whether the change can merge.
 - **Ruled out for this path**. If a guard prevents the failure or recovery fulfills the contract, cite that evidence and close the finding for this path.
 
 Check the proposed fix against the documented recovery path. Submitting the wrong selection and allowing the user to choose again after a selection disappears are separate behaviors. Preserve supported recovery when fixing the submission. Treat removing that recovery as a policy decision.
@@ -43,6 +45,7 @@ Check project limits and exceptions before applying the defaults below. [Code th
 - [ ] **D**ependency Inversion: high-level modules depend on abstractions such as a trait or interface, not concretions
 
 ### Clean Code
+- [ ] Where existing code implements the same rule, compare its inputs, results, and error contract to decide whether it can be reused.
 - [ ] Intention-revealing names; avoid `data`, `tmp`, and single-letter loops except indices
 - [ ] Each function does one thing at one level of abstraction
 - [ ] Side effects such as I/O, network, and mutation of shared state isolated to boundary layers
@@ -123,13 +126,14 @@ Identify supported environments from the project's release configuration and doc
 
 - [ ] New code has tests
 - [ ] Bug fixes have regression tests
+- [ ] Identify the environment and entry point exercised. If reproduction relies on a mock or test configuration, establish how its conditions can arise in a supported deployment and record any unresolved conditions.
 - [ ] Tests are deterministic
 - [ ] E2E has success and failure paths
 - [ ] See the `tdd-workflow` skill for the full checklist
 
 ## Performance Review
 
-- [ ] No obvious performance issues
+- [ ] Assess cost at supported data volumes and call rates. Support performance findings with measurements or evidence of how cost grows
 - [ ] Database queries optimized
 - [ ] No N+1 query problems
 - [ ] Appropriate caching considered
@@ -142,6 +146,12 @@ Identify supported environments from the project's release configuration and doc
 - [ ] Breaking changes noted
 
 ## Reviewer Actions
+
+Apply the same scope, checklist, and severity criteria to additional and follow-up reviews. If the user explicitly requests verification of a particular fix only, state that scope. Otherwise review the full current change against its requirements and affected paths, and also record which earlier findings were resolved. When behavior or a decision rule changes, trace a representative case from its entry point to its final outcome, including unchanged code or instructions that consume that outcome. Explain the evidence for any revised verdict.
+
+Build the review checklist from the changed behaviors. When several files implement one behavior, summarize how the entry point, implementation, and tests fit together and what result you verified. Follow callers or dependencies outside the diff when they explain its impact. Name any verification still open.
+
+Address the author respectfully. Anchor feedback in a specific change, its observable effect, and a concrete next step. When two designs meet the requirement, explain the tradeoff and invite the author to share the constraint behind their choice. For a confirmed defect, state what must be fixed and leave room to discuss the remedy. When the author provides new evidence, revisit the finding and record the agreed reasoning or test so the next reader can use it.
 
 1. **Read**: Understand the context and purpose
 2. **Verify**: Check against requirements

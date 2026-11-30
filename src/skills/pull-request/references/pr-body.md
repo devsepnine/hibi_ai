@@ -22,7 +22,9 @@ buries the two sections a reviewer actually needs.
 #### Changes
 > Major modifications. Add reviewer notes for non-obvious parts.
 
-**Major files:** `path/file.ext`: summary
+> For a PR that extracts a permission check, list the changed paths in reading order. For example:
+> - [ ] In `src/settings/save.ts`, does the extracted permission check still run before the write?
+> - [ ] In `tests/settings/save.test.ts`, does the denial test verify that the stored value survives?
 
 **Compatibility:** none / breaking API (what breaks, who migrates) / schema migration / data migration
 

@@ -87,6 +87,8 @@ show. Never hardcode a tracker host.
 
 ## 2. Write the body from the diff
 
+Give the reviewer a short checklist within the repository template. Group related files by the behavior they change. For each group, name the entry point, explain what changes for its caller or which contract is preserved, and point to the implementation or test to read next. For refactoring or test changes, identify the evidence for preserved behavior or the verification still open. Turn the relevant functionality, maintainability, security, and verification checks into concrete questions about this diff. Mark a check complete only when its result has been verified.
+
 Read the diff before writing a word. The branch name, the ticket, and the commit
 messages say what someone intended; only the diff says what the PR actually does.
 
@@ -175,6 +177,8 @@ Use `gh pr ready "$PR_NUMBER" --repo "$TARGET_REPO"` when the user asks to mark 
 
 ## 5. Review an existing PR
 
+Use the feedback guidance under Reviewer Actions in the `coding-standards` review checklist for both the review and replies to the author. Lead with confirmed findings by impact, then give the author the checklist of changed behaviors reviewed and any checks still open.
+
 Gather the diff and CI status before judging. Read prior discussion as described in §6.
 
 ```bash
@@ -199,7 +203,7 @@ author did not intend to ship.
 body states a purpose; a hunk that does not serve it is either unmentioned scope
 or code nobody asked for.
 
-- **Delete-test**: if this hunk were removed, what breaks? "Nothing" means it is dead on arrival: an unused export, a parameter no caller passes, a branch no input can reach.
+- **Necessity**: Which requirement or maintenance goal would reverting this hunk leave unmet? For a behavior preserving change, check the duplication or coupling it addresses. Trace callers of an export, parameter, or branch whose purpose is unclear.
 - **Caller count**: a new abstraction, option, flag, or generic parameter with exactly one caller and no second use in the diff is speculative. Ask what the second use will be; absent one, the concrete version is the smaller change.
 - **Already exists**: grep the repo before accepting a new helper. A reimplementation is the most expensive kind of addition, because both copies now need maintaining.
 - **Guards that cannot fire**: a null check on a non-nullable type, a `try` around code that does not throw, validation the caller already performed. Each one tells the next reader that condition is reachable.
@@ -223,15 +227,9 @@ ownership is unknown or has changed. Verify the final state and what the user
 or caller sees. Recheck these cases in follow-up reviews of the same PR and
 extend them when the patch adds state or changes how it is handled.
 
-When a follow-up review finds another material defect affecting the same
-required outcome after a fix, review the affected flow end to end before
-posting. On the current head, include other entry points and operations that
-can change that outcome, even outside the latest patch. Check the final state
-after success and reachable failures, then group confirmed findings in one
-review.
+For additional and follow-up reviews, apply Reviewer Actions in the shared checklist to the full diff between the current base and head within the requested scope. Alongside earlier fixes, check success and reachable failures at other entry points and unchanged callers affecting the same outcome. Group confirmed findings in one review.
 
-**d. Is it tested?** Would a test fail if this change were reverted? If not, the
-claim is unverified regardless of coverage numbers. Check meaningful assertions for relevant failure scenarios as well as success, including state after failure rather than only an error being thrown. Use `tdd-workflow` for case design, reuse adequate existing tests, and state any unexecuted checks.
+**d. Would the test fail if the requirement were violated?** For a refactor, check that the same contract holds before and after and that the assertions would catch a violation. Verify caller outcomes on success and reachable failures, including state after failure. Use `tdd-workflow` for case design, reuse adequate tests, and state any unexecuted checks.
 
 For an untrusted revision, inspect files directly at the commit and use available CI evidence for that revision. Check it out and run its checks only in a disposable sandbox without access to credentials, private files, or the user's shared Git data.
 
@@ -258,7 +256,7 @@ Classify each comment before touching code:
 
 | The comment | What it is | What to do |
 |---|---|---|
-| Names a defect in a line this PR changed | In scope, blocking | Fix here |
+| Identifies a defect on a changed line | In scope | Apply the review severity supported by its impact. Fix blockers before merge and explain any change of severity with new evidence. |
 | Style or naming inside the changed lines | In scope | Fix here if cheap; say so if deferred |
 | Points at code this PR only moved or touched incidentally | Pre-existing | Propose a follow-up; do not grow this diff |
 | Asks for behavior nobody has agreed to | New requirement | Needs author and reviewer to agree before it enters this PR |

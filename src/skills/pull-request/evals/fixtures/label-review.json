@@ -1,0 +1,6 @@
+{
+  "description": "단건과 배치의 라벨 유효성 검사를 공통 함수로 추출한다. 공백 라벨은 저장할 수 없고, 배치에서 앞서 저장한 유효한 라벨은 유지한다. 이 모듈의 호출자는 모두 위치 인자를 사용한다.",
+  "previous_review": "단건 저장 함수의 value 매개변수를 label로 바꿔 입력의 의미를 드러내 주세요.",
+  "base_to_head": "--- a/labels.py\n+++ b/labels.py\n@@ -1,11 +1,14 @@\n-def save_label(labels, label):\n+def validate_label(label):\n     if not label.strip():\n         raise ValueError(\"empty label\")\n+\n+\n+def save_label(labels, label):\n+    validate_label(label)\n     labels.append(label)\n \n \n def save_labels(labels, incoming):\n     for label in incoming:\n-        if not label.strip():\n-            raise ValueError(\"empty label\")\n         labels.append(label)\n+        validate_label(label)\n",
+  "previous_head_to_head": "--- a/labels.py\n+++ b/labels.py\n@@ -5,5 +5,5 @@\n \n-def save_label(labels, value):\n-    validate_label(value)\n-    labels.append(value)\n+def save_label(labels, label):\n+    validate_label(label)\n+    labels.append(label)\n \n"
+}

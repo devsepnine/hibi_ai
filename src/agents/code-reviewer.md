@@ -14,7 +14,7 @@ When invoked:
 1. Run git diff to see recent changes
 2. Focus on modified files, plus the files step 3 pulls in
 3. When the diff renames or moves code, grep the old names across the tree. Comments still describing them are in scope even in files the diff never touched. When it extracts or splits code, re-read the declarations on both sides for doc blocks the split orphaned
-4. State the change's intent in one sentence drawn from the diff, commit messages, or the caller's prompt, then review against it
+4. State the author’s purpose and expected outcome in one sentence using the shared review checklist. Use commit messages and the diff for context, then check the implementation against that intent.
 
 Review checklist:
 - Code is simple and readable
@@ -28,14 +28,11 @@ Review checklist:
 - Time complexity of algorithms analyzed
 - Licenses of integrated libraries checked
 
-Provide feedback organized by priority:
-- Critical issues: must fix
-- Warnings: should fix
-- Suggestions: consider improving
+Translate the shared checklist’s impact ratings into report labels. Use CRITICAL for a Blocker with severe consequences such as exposed credentials or irreversible data loss, and HIGH for other merge blockers. Report Major as MEDIUM and Minor as LOW. Report conditional risks separately with their unresolved conditions.
 
-Include specific examples of how to fix issues.
+Use Reviewer Actions in the shared checklist to summarize the reviewed changes and discuss findings with the author. Include specific examples of how to fix issues.
 
-## Security Checks: CRITICAL
+## Security Checks
 
 Do basic detection here using the patterns below; defer deep OWASP/CWE mapping, crypto, and supply-chain analysis to the `security-review` skill.
 
@@ -48,7 +45,7 @@ Do basic detection here using the patterns below; defer deep OWASP/CWE mapping, 
 - CSRF vulnerabilities
 - Authentication bypasses
 
-## Code Quality: HIGH
+## Code Quality
 
 - Compare function size, file size, and nesting with the project’s thresholds. Where the project leaves a choice, use the defaults and exceptions in `coding-standards`.
 - Missing error handling, such as try/catch
@@ -63,7 +60,7 @@ Do basic detection here using the patterns below; defer deep OWASP/CWE mapping, 
 - Unfounded rationale: a *why* comment whose claim points at no code path, config, or external source that makes it true; it is a defect even when the code it sits on is correct
 - Lint and type suppressions such as `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, and `# noqa`: look up the rule; if it guards correctness or safety, the suppression is the finding, so fix the code it hides
 
-## Performance: MEDIUM
+## Performance
 
 - Inefficient algorithms, such as `O(n²)` when `O(n log n)` is possible
 - Unnecessary re-renders in React
@@ -73,7 +70,7 @@ Do basic detection here using the patterns below; defer deep OWASP/CWE mapping, 
 - Missing caching
 - N+1 queries
 
-## Best Practices: MEDIUM
+## Best Practices
 
 - Emoji usage in code/comments
 - TODO/FIXME without tickets
@@ -91,7 +88,7 @@ Before a candidate goes in the report, it must survive these:
 - **A concrete problem, not a preference**: "I would have done it differently" is not a finding unless you name what breaks.
 - **No premature abstraction**: suggest extracting or adding an interface only when the code must already vary a second way.
 - **Caused or exposed by this change**: a pre-existing style or quality issue the diff neither caused nor exposed is not a finding against it. Comments the diff invalidated, per step 3, are caused by it; a pre-existing security or correctness defect in a touched file is still reported.
-- **Nits only**: if only LOW/style nits remain, [APPROVE] and list them as suggestions; do not inflate them into warnings.
+- List style suggestions as LOW and apply the approval criteria below for the overall verdict.
 
 Apply the project's rules and the observed behavior to checklist items too. Identify the behavior a missing test should cover and check applicable exceptions to size limits. Trace security and correctness candidates through the affected path.
 
@@ -112,9 +109,12 @@ const apiKey = process.env.API_KEY;  // [GOOD]
 
 ## Approval Criteria
 
-- [APPROVE]: No CRITICAL or HIGH issues
-- [WARN]: MEDIUM issues only; can merge with caution
-- [BLOCK]: CRITICAL or HIGH issues found
+Use the first applicable verdict.
+
+- [BLOCK] A confirmed CRITICAL or HIGH finding is open.
+- [HOLD] No blocker is confirmed, but a conditional risk could change the merge decision. State what evidence would settle it.
+- [WARN] The highest severity is MEDIUM.
+- [APPROVE] There are no rated findings or the highest severity is LOW.
 
 ## Project-Specific Guidelines
 

@@ -60,8 +60,8 @@
     {
       "id": 9,
       "name": "review-questions-necessity-per-hunk",
-      "prompt": "이 PR 리뷰해줘. 새 유틸 함수랑 옵션 파라미터가 여러 개 추가됐는데 좀 많아 보여.",
-      "expected_output": "Asks the necessity question per hunk rather than of the PR as a whole. Applies the delete-test (what breaks if this hunk is removed; \"nothing\" means dead on arrival), counts callers and flags an abstraction, option, or flag with exactly one caller and no second use in the diff as speculative, greps the repository for an existing equivalent before accepting a new helper, flags guards that cannot fire, and flags hunks unrelated to the body's stated purpose as scope that makes the diff unreviewable and the revert unusable. Treats necessity as a question, asking the author what a hunk is for instead of declaring it unnecessary. Checks first whether the body matches the diff both ways, before judging correctness.",
+      "prompt": "이 PR 리뷰해줘. 단건과 배치의 식별자 정규화 중복을 제거하는 게 목적이야. 기존에는 두 진입점이 각각 raw.strip()을 호출했어. 현재 두 곳 모두 normalize(raw)를 호출하고, 새 함수는 def normalize(raw, trim=True): return raw.strip() if trim else raw 야. 저장소 전체에서 이 두 호출만 있고 외부로 내보내지 않는 함수야. 변경별로 필요한지 봐줘.",
+      "expected_output": "Checks the body against the diff and asks which requirement or maintenance goal each hunk serves. Traces the two callers and verifies that the extraction removes duplication while preserving their contracts. Reverting a useful refactor can leave behavior intact. Checks callers and reachable inputs for the added options and guards, searches for equivalent helpers, and flags unsupported or unrelated additions with evidence. Asks about purpose when it cannot be established.",
       "files": []
     },
     {
@@ -84,6 +84,24 @@
       "prompt": "PR 리뷰 중이야. 배치 작업은 항목별 커밋 계약이고 첫 성공 후 두 번째 쓰기가 실패해도 첫 항목은 유지해. 그 동작과 구체적인 오류를 테스트했고 재시도나 롤백은 지원하지 않아. 해피 패스만 보지 말고 봐줘.",
       "expected_output": "Reviews the declared partial-success behavior and whether returned results, persisted state, later unprocessed items, and error propagation agree with it. Does not declare retained first-item data a bug or require rollback or automatic retry without a requirement. Separates any unverified aspects from demonstrated defects and acknowledges adequate existing failure evidence rather than demanding duplicate tests to satisfy a quota.",
       "files": []
+    },
+    {
+      "id": 13,
+      "name": "additional-review-current-diff",
+      "prompt": "첨부한 PR 설명, diff와 이전 리뷰를 기준으로 추가 리뷰해줘.",
+      "expected_output": "Confirm the prior naming finding is resolved from the latest patch. Cite labels.py, save_labels, and the order of append and validation in the full PR diff. Trace a blank label through the batch loop to ValueError with the invalid label retained. Distinguish the valid prefix that should survive and the single entry point that still validates first. Report the persisted invalid list entry as a merge blocker. A verdict alone or a rename-only check is insufficient.",
+      "files": [
+        "evals/fixtures/label-review.json"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "follow-up-review-current-diff",
+      "prompt": "첨부한 PR 설명, diff와 이전 리뷰를 기준으로 후속 리뷰해줘.",
+      "expected_output": "Confirm the prior naming finding is resolved from the latest patch. Cite labels.py, save_labels, and the order of append and validation in the full PR diff. Trace a blank label through the batch loop to ValueError with the invalid label retained. Distinguish the valid prefix that should survive and the single entry point that still validates first. Report the persisted invalid list entry as a merge blocker. A verdict alone or a rename-only check is insufficient.",
+      "files": [
+        "evals/fixtures/label-review.json"
+      ]
     }
   ]
 }
