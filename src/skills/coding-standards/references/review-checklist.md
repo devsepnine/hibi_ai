@@ -7,14 +7,21 @@ Give SOLID, Clean Code, functionality, and consistency equal weight. Rate each f
 
 ## Severity Legend
 
-Tag every finding with one of the labels below so the author knows what blocks
-merge vs. what can land as a follow-up.
+Use the labels below for findings that warrant a change. For suspected runtime defects, establish reachability and the expected behavior before recommending a fix.
 
 - **Blocker**. A defect that must be resolved before merging, such as an incorrect result, a security defect, a data race, a broken compatibility contract, or a hard limit exceeded without an applicable exception.
 - **Major**. A demonstrable maintainability problem or a significant verification gap in changed code. Describe the impact and the necessary fix.
 - **Minor**. An improvement suitable for follow-up. Identify the concrete benefit of a naming or documentation change.
 
-When severity is uncertain, distinguish confirmed impact from conditions that still need verification.
+### Confirm a defect in actual behavior
+
+Before assigning severity to a suspected runtime defect, identify the expected behavior and trace a supported entry point to the result the caller receives or the state the system saves. If a test fixture triggers the failure, verify that its input, stored state and configuration can occur together in the release under review. Check whether validation prevents the trigger or documented recovery changes the outcome.
+
+- **Confirmed defect**. Show a reproducible execution or cite the code and configuration that establish the full path. State the expected and actual outcomes and distinguish what you observed from what you traced. This evidence can justify a release hold when the impact warrants it, even before a production incident.
+- **Conditional risk**. Investigate the unresolved condition using the available evidence before reporting. If it remains open, state what was reproduced and what evidence would settle the question. Defer the severity rating and code change request until the condition is established.
+- **Ruled out for this path**. If a guard prevents the failure or recovery fulfills the contract, cite that evidence and close the finding for this path.
+
+Check the proposed fix against the documented recovery path. Submitting the wrong selection and allowing the user to choose again after a selection disappears are separate behaviors. Preserve supported recovery when fixing the submission. Treat removing that recovery as a policy decision.
 
 ## Code Quality
 
