@@ -218,6 +218,10 @@ Name tests after the behavior they demonstrate. Use `tdd-workflow` for tests and
 
 ## Self-review after code changes
 
+If the user asks to recheck only one fix, trace the affected path. Otherwise review the full current change. For each changed behavior, follow the caller and the inputs it actually supplies through to the result the check asserts. Report which earlier findings are resolved and which paths still need verification. See [Reviewer Actions](references/review-checklist.md#reviewer-actions).
+
+Report a local run with its observed result. To say a check runs automatically for this change, verify that the trigger applies and its command selects the check. To report that it passed in CI, confirm the check ran and passed for the revision under review.
+
 Before reporting completion, reread the diff as a reviewer and apply [Failure paths in self-review and PR review](references/review-checklist.md#failure-paths-in-self-review-and-pr-review). For each changed behavior, challenge the assumptions that make it succeed and trace a reachable failure through the caller, state changes, error handling, and cleanup. Explain when no failure scenario applies. A green success test or coverage percentage does not establish failure behavior.
 
 Use `tdd-workflow` to design the cases and `verification-loop` to record executed checks and limits. Separate a demonstrated defect from a missing test or an unverified risk.
