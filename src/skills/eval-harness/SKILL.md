@@ -86,7 +86,7 @@ variables are removed from its environment, for example
 `env -u CLAUDECODE -u CLAUDE_CODE_CHILD_SESSION -u CLAUDE_CODE_SESSION_ID -u CLAUDE_PID -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_MESSAGING_SOCKET -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_SESSION_ATTENDED -u CLAUDE_CODE_EXECPATH python3 "$skills_dir/eval-harness/scripts/trigger_eval.py" ...`.
 That switches off a guard on purpose, so do it only when the user agrees.
 
-Do not substitute the `skill-creator` plugin's `run_eval` for this: it matches
+**Measure actual runtime triggering.** Do not substitute the `skill-creator` plugin's `run_eval` for this: it matches
 a `<name>-skill-<uuid>` string the runtime never emits, gives up when the
 first tool call is not Skill/Read, and discards nested stderr, so it returns
 a stable, plausible, meaningless number. All three are already open upstream

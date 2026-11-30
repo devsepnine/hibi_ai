@@ -27,6 +27,9 @@ Use this skill when the user asks to review multiple PRs or work through a revie
 
 ## Publish when requested
 
-1. Show the drafts and publish only the PRs, review actions, and comments the user explicitly requests. Treat an approval and a request for changes as distinct actions.
-2. Immediately before posting each review, re-read the PR state, draft status, base ref and commit, and head commit. If any changed, or the revisions are unavailable, hold that draft. Refresh the affected review before publishing it. Bind the review to the recorded head when the posting tool supports `commit_id` or an equivalent field. Check the path, line, and side of inline findings against the GitHub PR diff. Keep approvals, change requests, and inline findings as drafts if they cannot be tied to the reviewed commit.
-3. Record the review link or confirmed status for each result. If posting has an uncertain outcome, look for the newly submitted review before retrying. Report uncertainty if you cannot confirm it.
+1. **Publish only requested review actions.** Show the drafts and publish only the PRs, review actions, and comments the user explicitly requests. Treat an approval and a request for changes as distinct actions.
+2. **Recheck the PR before posting.** Immediately before posting each review, re-read the PR state, draft status, base ref and commit, and head commit. If any changed, or the revisions are unavailable, hold that draft. Refresh the affected review before publishing it.
+3. **Verify inline finding locations.** Before posting, check the path, line, and side of inline findings against the GitHub PR diff.
+4. **Bind publication to the reviewed revision.** Bind the review to the recorded head when the posting tool supports `commit_id` or an equivalent field. Keep approvals, change requests, and inline findings as drafts if they cannot be tied to the reviewed commit.
+5. **Check publication before retrying.** If posting has an uncertain outcome, look for the newly submitted review before retrying. Report uncertainty if you cannot confirm it.
+6. **Record each publication result.** Record the review link or confirmed status for each result.

@@ -110,7 +110,7 @@ try {
   throw new Error('Failed to fetch data')  // user-facing, no leak
 }
 ```
-Never silently swallow with empty `catch {}`. Re-throw with context or handle explicitly.
+**Explicit handling for caught errors.** Never silently swallow with empty `catch {}`. Re-throw with context or handle explicitly.
 
 ## Code smells
 
@@ -258,4 +258,4 @@ src/
 | Build/type/test verification | `verification-loop` |
 | Commit & PR conventions | `commit-rules`, `pull-request` |
 
-**Rule**: do not duplicate framework-specific guidance here. If a topic has a dedicated skill, link to it.
+**Framework guidance belongs in its own skill.** Do not duplicate framework-specific guidance here. If a topic has a dedicated skill, link to it.

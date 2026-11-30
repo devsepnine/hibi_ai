@@ -15,7 +15,7 @@ T2: your loop checks cancel FIRST, sees the signal, kills the (already-dead) chi
     rolls back the work the user just successfully completed
 ```
 
-**Rule**: 각 루프 반복에서 **completion first, cancel second**를 확인한다. 성공적인 종료가 늦은 cancel을 이긴다.
+**취소보다 완료를 먼저 확인.** 각 루프 반복에서 **completion first, cancel second**를 확인한다. 성공적인 종료가 늦은 cancel을 이긴다.
 
 ## Reference Implementation
 

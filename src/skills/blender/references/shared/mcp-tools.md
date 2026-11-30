@@ -2,7 +2,7 @@
 
 Reference for agents when Blender MCP `blender-mcp` by ahujasid is connected.
 
-**Always read tool schemas from MCP before calling**, tool names may vary by version.
+**Read Blender tool schemas before calling.** **Always read tool schemas from MCP before calling**, tool names may vary by version.
 
 ## Core Capabilities
 
@@ -49,7 +49,7 @@ Use `execute_blender_code` for:
 - Batch rename/cleanup
 - Export operations not covered by dedicated tools
 
-**Always save `.blend` before code execution.**
+**Save the blend file before running code.** **Always save `.blend` before code execution.**
 
 ## Common bpy Patterns, Fallback
 

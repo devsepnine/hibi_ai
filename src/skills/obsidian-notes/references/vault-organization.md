@@ -151,7 +151,7 @@ Obsidian setting → **Files & Links → Default location for new
 attachments** → `In subfolder under current folder` + folder name
 `Attachments/` gives consistent placement.
 
-Never commit large binaries, such as video or PDFs over 10 MB, to the vault's git
+**Keep large binaries out of vault Git history.** Never commit large binaries, such as video or PDFs over 10 MB, to the vault's git
 repo. Use a link to cloud storage instead.
 
 ## Search patterns that rely on this layout

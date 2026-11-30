@@ -118,7 +118,7 @@ discarded fleeting을 삭제하지 마라. "didn't work" 기록은 audit 가치�
 
 Obsidian 설정 → **Files & Links → Default location for new attachments** → `In subfolder under current folder` + 폴더 이름 `Attachments/`는 일관된 배치를 제공한다.
 
-비디오나 10 MB 초과 PDF 같은 큰 바이너리를 vault의 git repo에 절대 commit하지 마라. 클라우드 스토리지 link를 대신 사용한다.
+**볼트 Git 이력에서 대용량 바이너리 제외.** 비디오나 10 MB 초과 PDF 같은 큰 바이너리를 vault의 git repo에 절대 commit하지 마라. 클라우드 스토리지 link를 대신 사용한다.
 
 ## Search patterns that rely on this layout
 

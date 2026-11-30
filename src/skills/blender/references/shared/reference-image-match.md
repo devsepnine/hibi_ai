@@ -109,7 +109,7 @@ Extract palette from reference analysis. Limit unique materials, 8 to 12 hero as
 
 See [PBR Value Reference](../realistic-style/pbr-values.md) and [Surface Material Recipes](../materials/surface-recipes.md).
 
-**Never:** animate `Emission Strength` on `MAT_Hull_*` or other multi-user structural materials.
+**Keep `Emission Strength` animation off shared structural materials.** Never animate `Emission Strength` on `MAT_Hull_*` or other multi-user structural materials.
 
 ## Phase 4, Lighting Match
 

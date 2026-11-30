@@ -24,7 +24,7 @@ src/
 └── fs/              // File-system effects (install, scan)
 ```
 
-**Rule of thumb**: a file in `ui/` should never spawn a thread, write to disk, or mutate `App`. It only reads `&App` and renders. This makes UI testable with `TestBackend` and lets you swap renderers later if needed.
+**Keep rendering read only.** A file in `ui/` should never spawn a thread, write to disk, or mutate `App`. It only reads `&App` and renders. This makes UI testable with `TestBackend` and lets you swap renderers later if needed.
 
 ## State: One App Struct, One View Enum
 

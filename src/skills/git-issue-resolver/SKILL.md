@@ -12,7 +12,8 @@ Use this skill when the user wants changes for a batch of GitHub issues. Use the
 1. Resolve issue URLs or numbers to their repository and local checkout. Use an available GitHub integration or `gh` to read the selected issues. If the request gives a filter, list matching issues and confirm the selection only when the request leaves it unclear. Work within the selected scope.
    For a complete filtered batch, follow pagination until the source shows there are no more results. The default `gh issue list` limit caps the whole result at 30 issues. Deduplicate by repository and issue number. If access or an API cap prevents a complete list, report the coverage and identify the issues you can process independently.
 2. For each issue, check its current state, relevant discussion, and any linked fix already in progress. Record the change requested and the observable result that would satisfy it. For an issue that is inaccessible, closed, already fixed, or too vague for a sound change, report the reason and identify what would justify further work.
-3. Plan one branch and worktree per issue that needs a code change. Group issues only when the user agrees and the same change in the same repository and base can satisfy all of them. If one issue depends on another, identify the dependency before choosing the work order and base.
+3. **One worktree per issue.** Plan one branch and worktree per issue that needs a code change. Group issues only when the user agrees and the same change in the same repository and base can satisfy all of them.
+4. **Identify dependencies before sequencing issues.** If one issue depends on another, identify the dependency before choosing the work order and base.
 
 ## Implement and verify each worktree
 
@@ -24,5 +25,5 @@ Use this skill when the user wants changes for a batch of GitHub issues. Use the
 ## Report results and handle requested publication
 
 - Give each issue its own result. Include the issue link, branch and worktree if created, the verification result, and any blocker or published link.
-- A local fix request ends with the changes and evidence. Run a commit, push, PR creation, or issue update only when the user has explicitly requested that action. For those actions, use `commit-rules` or `pull-request` where applicable and confirm the worktree and destination.
+- **Explicit authorization for each follow-up action.** A local fix request ends with the changes and evidence. Run a commit, push, PR creation, or issue update only when the user has explicitly requested that action. For those actions, use `commit-rules` or `pull-request` where applicable and confirm the worktree and destination.
 - Put an issue in a PR closing reference only when the verified change satisfies it and the requested PR is intended to close it. Link related or partially addressed issues without a closing reference.

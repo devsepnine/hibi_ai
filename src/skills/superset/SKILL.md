@@ -16,7 +16,9 @@ Use immediately when the MCP tools are connected and the task is one of:
 - Running queries directly in SQL Lab or doing bulk SQL find-and-replace
 - Attaching/detaching charts to dashboards or editing dashboard config
 
-**Always go through MCP** for anything that requires precise IDs or schemas. Do not reproduce the Superset web UI from memory or guess from screenshots.
+**Resolve IDs and schemas through MCP.** Always use MCP for anything that requires precise IDs or schemas.
+
+**Use verified Superset UI information.** Do not reproduce the Superset web UI from memory or guess from screenshots.
 
 ## Required call order: Discovery → Read → Write
 

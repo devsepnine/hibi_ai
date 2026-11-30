@@ -8,7 +8,7 @@ metadata:
 
 # Deploy to Vercel
 
-Deploy any project to Vercel. **Always deploy as preview**, not production, unless the user explicitly asks for production.
+**Preview deployment by default.** Deploy any project to Vercel. **Always deploy as preview**, not production, unless the user explicitly asks for production.
 
 Use the project and deployment environment the user requested. In the CLI examples, `.` refers to the requested project directory. Pass its path when running elsewhere.
 
@@ -50,7 +50,7 @@ If the project is already linked, `.vercel/project.json` or `.vercel/repo.json` 
 
 Either file means the project is linked. Check for both.
 
-**Do NOT** use `vercel project inspect`, `vercel ls`, or `vercel link` to detect state in an unlinked directory, without a `.vercel/` config, they will interactively prompt, or with `--yes`, silently link as a side-effect. Only `vercel whoami` is safe to run anywhere.
+**Probe project state without linking.** **Do NOT** use `vercel project inspect`, `vercel ls`, or `vercel link` to detect state in an unlinked directory, without a `.vercel/` config, they will interactively prompt, or with `--yes`, silently link as a side-effect. Only `vercel whoami` is safe to run anywhere.
 
 ## Step 2: Choose a Deploy Method
 

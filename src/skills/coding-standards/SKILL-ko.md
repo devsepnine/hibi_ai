@@ -110,7 +110,7 @@ try {
   throw new Error('Failed to fetch data')  // user-facing, no leak
 }
 ```
-빈 `catch {}`로 조용히 삼키지 말 것. 컨텍스트와 함께 다시 throw하거나 명시적으로 처리한다.
+**잡은 오류 명시적 처리.** 빈 `catch {}`로 조용히 삼키지 말 것. 컨텍스트와 함께 다시 throw하거나 명시적으로 처리한다.
 
 ## 코드 스멜
 
@@ -258,4 +258,4 @@ src/
 | 빌드/타입/테스트 검증 | `verification-loop` |
 | 커밋 & PR 컨벤션 | `commit-rules`, `pull-request` |
 
-**규칙**: 여기에 프레임워크 특화 가이드를 중복하지 말 것. 전용 skill이 있는 주제면 링크한다.
+**프레임워크 지침은 전용 스킬에서 관리.** 여기에 프레임워크 특화 가이드를 중복하지 말 것. 전용 skill이 있는 주제면 링크한다.

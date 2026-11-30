@@ -15,7 +15,7 @@ T2: your loop checks cancel FIRST, sees the signal, kills the (already-dead) chi
     rolls back the work the user just successfully completed
 ```
 
-**Rule**: in each loop iteration, check **completion first, cancel second**. A successful exit wins over a late cancel.
+**Check completion before cancellation.** In each loop iteration, check **completion first, cancel second**. A successful exit wins over a late cancel.
 
 ## Reference Implementation
 

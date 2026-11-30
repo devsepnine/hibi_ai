@@ -4,15 +4,19 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import stat
 import sys
 from collections import defaultdict
+from itertools import groupby
 from pathlib import Path
 
 
 try:
     import yaml
     from markdown_it import MarkdownIt
+    from markdown_it.rules_inline import emphasis
+    from markdown_it.token import Token
 except ModuleNotFoundError as error:
     if error.name not in {"markdown_it", "yaml"}:
         raise
@@ -21,6 +25,24 @@ except ModuleNotFoundError as error:
 
 
 MARKDOWN = MarkdownIt("commonmark").enable("table")
+TASK_MARKER = re.compile(r"^\[[ xX]\]\s+")
+RULE_LABEL_END = re.compile(r"\.\*\*(?:\\(?=\n)|(?=\s))")
+INLINE_WHITESPACE = re.compile(r"[ \t\r\n\f]+")
+
+
+def track_emphasis_offsets(state, silent):
+    start = state.pos
+    if not emphasis.tokenize(state, silent):
+        return False
+
+    # Each marker has its own token before Markdown resolves the emphasis pairs.
+    count = state.pos - start
+    for offset, token in enumerate(state.tokens[-count:], start):
+        token.meta["source_offset"] = offset
+    return True
+
+
+MARKDOWN.inline.ruler.at("emphasis", track_emphasis_offsets)
 
 
 def fail_walk(error):
@@ -65,18 +87,78 @@ def instruction_body(path):
     return text
 
 
-def prose_paragraphs(body):
-    tokens = MARKDOWN.parse(body)
-    for opening, content in zip(tokens, tokens[1:]):
+def prose_paragraphs(body, env):
+    tokens = MARKDOWN.parse(body, env)
+    for index, (opening, content) in enumerate(zip(tokens, tokens[1:])):
         if opening.type == "paragraph_open" and content.type == "inline":
-            yield " ".join(line.strip() for line in content.content.splitlines())
+            first_in_item = index > 0 and tokens[index - 1].type == "list_item_open"
+            yield content, first_in_item
+
+
+def normalize_paragraph(text):
+    return " ".join(line.strip() for line in text.splitlines())
+
+
+def normalize_inline(tokens):
+    # Inline HTML can set its own whitespace rules, including literal text.
+    if any(token.type == "html_inline" for token in tokens):
+        return tokens
+
+    normalized = []
+    for is_prose, group in groupby(tokens, key=lambda token: token.type in {"text", "softbreak"}):
+        if is_prose:
+            text = "".join(token.content if token.type == "text" else " " for token in group)
+            normalized.append(Token("text", "", 0, content=INLINE_WHITESPACE.sub(" ", text)))
+        else:
+            normalized.extend(group)
+    return normalized
+
+
+def render_rule_text(tokens, env):
+    return MARKDOWN.renderer.renderInline(normalize_inline(tokens), MARKDOWN.options, env)
+
+
+def labeled_rule_body(inline, start):
+    source = inline.content
+    if not source.startswith("**", start):
+        return None
+
+    label_level = None
+    for token in inline.children:
+        if token.type == "strong_open" and token.meta["source_offset"] == start + 1:
+            label_level = token.level
+        elif token.type == "strong_close" and token.level == label_level:
+            delimiter = RULE_LABEL_END.match(source, token.meta["source_offset"] - 1)
+            if delimiter:
+                return source[delimiter.end():].lstrip()
+            break
+    return None
+
+
+def matching_rule_bodies(rule_variants, labeled_bodies):
+    comparisons_by_display = defaultdict(list)
+    for key, paragraphs in labeled_bodies.items():
+        variants = rule_variants[key]
+        if len(variants) > 1:
+            files = tuple(sorted({path for variant in variants.values() for path in variant}))
+            if len(files) > 1:
+                paragraph = min(paragraphs, key=lambda text: (text.count("\n"), text))
+                comparisons_by_display[paragraph, files].append(key)
+    for (paragraph, files), comparisons in sorted(comparisons_by_display.items()):
+        for rendered_body in sorted(comparisons):
+            match = {"paragraph": paragraph, "files": list(files)}
+            if len(comparisons) > 1:
+                match["rendered_body"] = rendered_body
+            yield match
 
 
 def inventory(root):
     skills = []
     missing = []
     matches = defaultdict(list)
-    paragraph_files = defaultdict(list)
+    paragraph_files = defaultdict(set)
+    rule_variants = defaultdict(lambda: defaultdict(set))
+    labeled_bodies = defaultdict(set)
     for folder in sorted(root.iterdir()):
         if folder.name.startswith(".") or not folder.is_dir():
             continue
@@ -95,8 +177,22 @@ def inventory(root):
             if body.strip():
                 digest = hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
                 matches[digest].append(relative)
-                for paragraph in set(prose_paragraphs(body)):
-                    paragraph_files[paragraph].append(relative)
+                env = {}
+                for inline, first_in_item in prose_paragraphs(body, env):
+                    source = inline.content
+                    paragraph = normalize_paragraph(source)
+                    paragraph_files[paragraph].add(relative)
+                    text, task = TASK_MARKER.subn("", source, count=1) if first_in_item else (source, 0)
+                    rule_text = normalize_paragraph(text)
+                    variant = (rule_text, bool(task))
+                    tokens = MARKDOWN.parseInline(text, env)[0].children if task else inline.children
+                    key = render_rule_text(tokens, env)
+                    rule_variants[key][variant].add(relative)
+                    rule_body = labeled_rule_body(inline, len(source) - len(text))
+                    if rule_body:
+                        key = render_rule_text(MARKDOWN.parseInline(rule_body, env)[0].children, env)
+                        labeled_bodies[key].add(rule_body)
+                        rule_variants[key][variant].add(relative)
         skills.append({"folder": folder.name, "instruction_files": files})
 
     return {
@@ -108,6 +204,7 @@ def inventory(root):
             for paragraph, paths in sorted(paragraph_files.items())
             if len(paths) > 1
         ],
+        "matching_rule_bodies": list(matching_rule_bodies(rule_variants, labeled_bodies)),
     }
 
 

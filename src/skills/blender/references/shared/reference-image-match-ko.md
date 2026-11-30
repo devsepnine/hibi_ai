@@ -109,7 +109,7 @@ MCP 검증: Numpad 0 카메라 뷰의 `get_viewport_screenshot`. 피사체의 �
 
 [PBR 값 참조](../realistic-style/pbr-values-ko.md) 및 [Surface 재질 레시피](../materials/surface-recipes-ko.md)를 참조하세요.
 
-안 함: `MAT_Hull_*` 또는 기타 다중 사용자 구조 재료에서 `Emission Strength`를 애니메이션하지 않습니다.
+**공유 구조 재질의 `Emission Strength` 애니메이션 금지.** `MAT_Hull_*` 또는 기타 다중 사용자 구조 재료에서 `Emission Strength`를 애니메이션하지 않습니다.
 
 ## 4단계, 조명 매치
 

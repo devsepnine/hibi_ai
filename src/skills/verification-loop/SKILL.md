@@ -7,7 +7,11 @@ description: Build, type, test, and security verification loop. Use before repor
 
 A comprehensive verification system for Claude Code sessions.
 
-Phases 1 to 6 check the code and its tests. Run Phase 7 once at completion to check the actual artifact. Report `Overall: NOT READY` if a required check within the requested scope fails or remains inconclusive. When all required checks pass, report `Overall: PARTIAL` for a limited run such as `/verify quick`, `pre-commit`, or Continuous Mode. Report `Overall: READY` when full verification passes, including Phase 7.
+Phases 1 to 6 check the code and its tests.
+
+**Check the actual artifact at completion.** Run Phase 7 once at completion to check the actual artifact.
+
+**Readiness requires evidence within scope.** Report `Overall: NOT READY` if a required check within the requested scope fails or remains inconclusive. When all required checks pass, report `Overall: PARTIAL` for a limited run such as `/verify quick`, `pre-commit`, or Continuous Mode. Report `Overall: READY` when full verification passes, including Phase 7.
 
 ## When to Use
 

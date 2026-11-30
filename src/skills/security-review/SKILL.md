@@ -13,13 +13,13 @@ Auth/authz changes, user input handling, file uploads, new API endpoints, secret
 
 ## Core Safety Guards: NEVER violate
 
-- **NEVER** hardcode secrets such as API keys, passwords, tokens, and DB strings in source/logs/commit history.
-- **NEVER** concatenate user input into SQL, shell, or HTML.
-- **NEVER** log sensitive data: passwords, tokens, full card numbers, PII, or stack traces to clients.
-- **NEVER** trust client-side validation alone. Always re-validate server-side.
-- **NEVER** sign blockchain transactions without verifying recipient + amount + balance.
-- **ALWAYS** validate, normalize, encode every input crossing a trust boundary.
-- **ALWAYS** authenticate AND authorize before any state change.
+- **Keep secrets out of source and logs.** **NEVER** hardcode secrets such as API keys, passwords, tokens, and DB strings in source/logs/commit history.
+- **Keep user input separate from executable syntax.** **NEVER** concatenate user input into SQL, shell, or HTML.
+- **Keep sensitive data out of logs.** **NEVER** log sensitive data: passwords, tokens, full card numbers, PII, or stack traces to clients.
+- **Validate inputs on the server.** **NEVER** trust client-side validation alone. Always re-validate server-side.
+- **Verify blockchain transaction details before signing.** **NEVER** sign blockchain transactions without verifying recipient + amount + balance.
+- **Validate inputs at trust boundaries.** **ALWAYS** validate, normalize, encode every input crossing a trust boundary.
+- **Authenticate and authorize before state changes.** **ALWAYS** authenticate AND authorize before any state change.
 
 ## Security Checklist: 10 Categories
 

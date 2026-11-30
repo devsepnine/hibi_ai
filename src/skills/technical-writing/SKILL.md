@@ -25,6 +25,20 @@ Before sharing, scan the headings and opening sentences for the answer and its b
 
 When you save the document, link to it in a short reply. Give the main takeaway and any verification the user needs. Leave the detailed findings in the document.
 
+## Name new rules
+
+When you add or propose a rule meant to guide future work, give it a short, distinct name that describes the decision or behavior it governs. Use the name as the rule’s heading or label, with its condition and action nearby. Follow the document’s existing format, including rule IDs where used.
+
+**Preserve names when revising existing rules.** Keep the existing name when revising the same rule.
+
+For example, **Review the full requested scope** identifies a rule about what each review pass covers. Use that name when discussing whether the rule was applied.
+
+**Identify each rule before naming it.** Read to the end of each affected paragraph and list item. Identify each condition and the decision it controls. If two decisions can apply independently, give each its own heading, paragraph or list item with a distinct name. Keep the rationale and exceptions with the decision they qualify.
+
+**Use a recognizable rule name format.** For skill instructions, use a Markdown heading or start the paragraph or list item with `**Rule name.** Rule text.` so the inventory can compare the rule text across different names.
+
+**Check the sentence after the name.** When changing a label that ended with a colon, read the new first sentence on its own and fix capitalization, grammar and punctuation around any preserved literals.
+
 ## Check the document before sharing
 
 - If the document includes tables, fenced code, or diagrams, preview it in the format the reader will receive. Use the project's Markdown or diagram checker when available. Check that tables render with the expected columns, fences end where intended, and diagrams render. If you can check only the source, say which rendering remains unverified.

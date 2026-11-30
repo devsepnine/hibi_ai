@@ -82,7 +82,7 @@ INCONCLUSIVE로 끝난다. 하네스는 Claude Code 밖의 터미널에서 실�
 `env -u CLAUDECODE -u CLAUDE_CODE_CHILD_SESSION -u CLAUDE_CODE_SESSION_ID -u CLAUDE_PID -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_MESSAGING_SOCKET -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_SESSION_ATTENDED -u CLAUDE_CODE_EXECPATH python3 "$skills_dir/eval-harness/scripts/trigger_eval.py" ...`.
 이는 안전장치를 일부러 끄는 것이므로 사용자가 동의할 때만 한다.
 
-`skill-creator` 플러그인의 `run_eval` 로 대체하지 말 것: 런타임이 절대 내보내지
+**실제 런타임 발동 측정.** `skill-creator` 플러그인의 `run_eval` 로 대체하지 말 것: 런타임이 절대 내보내지
 않는 `<name>-skill-<uuid>` 문자열을 매칭하고, 첫 tool call 이 Skill/Read 가
 아니면 즉시 포기하며, nested stderr 를 버린다. 그래서 안정적이고 그럴듯하며
 무의미한 숫자를 돌려준다. 세 결함 모두 이미 upstream 에 패치까지 붙어 각각

@@ -98,7 +98,9 @@ p.primary.base.text         // readable text on primary.base background
 p.danger.weak.color         // subtle danger tint
 ```
 
-**Rule of thumb**: pair a background color with its `.text` sibling. `p.primary.base.color` as background + `p.primary.base.text` as foreground uses the pair chosen by the theme. Verify contrast when overriding the palette.
+**Use the theme’s foreground and background pair.** Pair a background color with its `.text` sibling. `p.primary.base.color` as background + `p.primary.base.text` as foreground uses the pair chosen by the theme.
+
+**Verify contrast for palette overrides.** Verify contrast when overriding the palette.
 
 ## Container Custom Style
 

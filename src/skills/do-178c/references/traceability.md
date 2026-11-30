@@ -15,7 +15,7 @@ Run only the forward check and you ship gold-plated code that passes every test.
 
 ## The Trace Key
 
-Do not invent a parallel identifier scheme. Traceability reuses the identifiers the harness already produces; the matrix is just a join over them.
+**Reuse existing traceability identifiers.** Do not invent a parallel identifier scheme. Traceability reuses the identifiers the harness already produces; the matrix is just a join over them.
 
 | Identifier | Origin | SSOT |
 |---|---|---|

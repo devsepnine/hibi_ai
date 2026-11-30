@@ -21,5 +21,7 @@ Use this skill when the user wants a GitHub issue drafted or filed. Carry forwar
 ## Check for duplicates and publish
 
 1. Before creating an issue, search the target repository for similar open and closed issues. If a likely match exists, show its link and what overlaps. Ask whether to file a new issue, add evidence to the existing one, or stop when the user has yet to choose the action. If search fails, say that the duplicate check is incomplete.
-2. Before posting either an issue or a comment, show the exact destination and the full redacted content, including the title and labels when creating an issue. Post only the action and content the user explicitly approves. If the repository requires an issue form that the available tool cannot submit, return the completed draft and the link to the form.
-3. Publish the approved content as structured fields or pass the body with `gh` and `--body-file`. Return the URL on success. If the result is uncertain, check the destination for the issue or comment before any retry. If it still cannot be confirmed, report the uncertainty and retain the draft.
+2. **Approve the exact content and destination.** Before posting either an issue or a comment, show the exact destination and the full redacted content, including the title and labels when creating an issue. Post only the action and content the user explicitly approves.
+3. **Return a draft when a required issue form is unavailable.** If the repository requires an issue form that the available tool cannot submit, return the completed draft and the link to the form.
+4. **Submit approved content without rewriting it.** Publish the approved content as structured fields or pass the body with `gh` and `--body-file`. Return the URL on success.
+5. **Check the destination before retrying.** If the result is uncertain, check the destination for the issue or comment before any retry. If it still cannot be confirmed, report the uncertainty and retain the draft.

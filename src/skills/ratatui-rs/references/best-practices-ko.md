@@ -24,7 +24,7 @@ src/
 └── fs/              // File-system effects (install, scan)
 ```
 
-**Rule of thumb**: `ui/`의 파일은 절대 thread를 spawn하거나, 디스크에 쓰거나, `App`을 mutate하지 않는다. `&App`만 읽고 렌더링한다. 이는 UI를 `TestBackend`로 테스트 가능하게 만들고 필요하면 나중에 renderer를 swap할 수 있게 한다.
+**렌더링은 읽기 전용으로 유지.** `ui/`의 파일은 절대 thread를 spawn하거나, 디스크에 쓰거나, `App`을 mutate하지 않는다. `&App`만 읽고 렌더링한다. 이는 UI를 `TestBackend`로 테스트 가능하게 만들고 필요하면 나중에 renderer를 swap할 수 있게 한다.
 
 ## State: One App Struct, One View Enum
 

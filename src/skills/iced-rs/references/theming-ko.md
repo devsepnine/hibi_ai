@@ -98,7 +98,9 @@ p.primary.base.text         // readable text on primary.base background
 p.danger.weak.color         // subtle danger tint
 ```
 
-**Rule of thumb**: 배경색을 `.text` 형제와 짝짓는다. 배경으로 `p.primary.base.color` + 전경으로 `p.primary.base.text`를 쓰면 테마가 지정한 조합을 사용한다. 팔레트를 덮어쓰면 대비를 확인한다.
+**테마의 전경색과 배경색 조합 사용.** 배경색을 `.text` 형제와 짝짓는다. 배경으로 `p.primary.base.color` + 전경으로 `p.primary.base.text`를 쓰면 테마가 지정한 조합을 사용한다.
+
+**팔레트 변경 시 대비 확인.** 팔레트를 덮어쓰면 대비를 확인한다.
 
 ## Container Custom Style
 

@@ -39,7 +39,7 @@ Extract it, do not invent it:
 
 ### Mandatory Rules
 
-**CRITICAL: Create a commit ONLY when the user explicitly asks for that commit, and the same bar governs `push`. Never commit or push because work finished, because a gate went green, or because it is the obvious next step. There is no standing authorization: an earlier "just handle it", an approval that covered a previous commit or push, an accepted plan, and a permission mode that would auto-approve the command are each not the request. Without one, leave the tree as it is, report what is ready, and ask.**
+**Explicit authorization for each commit or push.** Create a commit ONLY when the user explicitly asks for that commit, and the same bar governs `push`. Never commit or push because work finished, because a gate went green, or because it is the obvious next step. There is no standing authorization: an earlier "just handle it", an approval that covered a previous commit or push, an accepted plan, and a permission mode that would auto-approve the command are each not the request. Without one, leave the tree as it is, report what is ready, and ask.
 
 **Pre-commit Checklist:**
 - Keep work, commits, and PRs small.
@@ -48,9 +48,9 @@ Extract it, do not invent it:
 - Record assumptions in Issues/PRs/ADRs.
 
 **ABSOLUTE Security Check:**
-- NEVER: Commit secrets such as passwords, API keys, or tokens in code, logs, environment variables, or .env files.
-- NEVER: Commit sensitive data such as PII, credit cards, or SSN.
-- Stop commit immediately and specify location if secrets are found.
+- **Keep credentials out of commits.** NEVER: Commit secrets such as passwords, API keys, or tokens in code, logs, environment variables, or .env files.
+- **Keep sensitive data out of commits.** NEVER: Commit sensitive data such as PII, credit cards, or SSN.
+- **Stop the commit when a secret is found.** Stop commit immediately and specify location if secrets are found.
 
 **Commit Message Rules:**
 - Keep title under 50 characters and concise

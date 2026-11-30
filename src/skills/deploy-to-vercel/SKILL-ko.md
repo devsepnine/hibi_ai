@@ -8,7 +8,7 @@ metadata:
 
 # Vercel 배포
 
-어떤 프로젝트든 Vercel에 배포한다. **사용자가 production을 명시적으로 요청하지 않는 한 항상 preview로 배포한다**, production이 아님.
+**기본 배포 대상은 프리뷰.** 어떤 프로젝트든 Vercel에 배포한다. **사용자가 production을 명시적으로 요청하지 않는 한 항상 preview로 배포한다**, production이 아님.
 
 사용자가 지정한 프로젝트와 배포 환경을 사용한다. 아래 CLI 예시에서 `.`는 요청받은 프로젝트 디렉터리다. 다른 디렉터리에서 실행하면 대상 경로를 전달한다.
 
@@ -50,7 +50,7 @@ vercel deploy . --environment=preview -y --no-wait --scope <team-slug>
 
 둘 중 하나라도 있으면 프로젝트가 연결된 것이다. 둘 다 확인한다.
 
-**금지:** 연결되지 않은 디렉토리에서 상태 감지를 위해 `vercel project inspect`, `vercel ls`, `vercel link`를 사용하지 말 것, `.vercel/` config가 없으면, 인터랙티브하게 프롬프트를 띄우거나, `--yes` 사용 시, 부수 효과로 조용히 링크해 버린다. 어디서나 안전하게 실행할 수 있는 것은 `vercel whoami`뿐이다.
+**링크 없이 프로젝트 상태 확인.** **금지:** 연결되지 않은 디렉토리에서 상태 감지를 위해 `vercel project inspect`, `vercel ls`, `vercel link`를 사용하지 말 것, `.vercel/` config가 없으면, 인터랙티브하게 프롬프트를 띄우거나, `--yes` 사용 시, 부수 효과로 조용히 링크해 버린다. 어디서나 안전하게 실행할 수 있는 것은 `vercel whoami`뿐이다.
 
 ## Step 2: 배포 방법 선택
 

@@ -148,6 +148,124 @@ class DocumentChecks(unittest.TestCase):
             {"paragraph": "Review affected paths.", "files": ["one/SKILL.md", "two/SKILL.md"]},
         ])
 
+    def test_audit_inventory_matches_shared_rule_body_across_names_and_formats(self):
+        catalog = self.repo / "catalog"
+        documents = {
+            "plain": "**Always** review all affected paths.\n\n**Never** publish a draft.\n",
+            "heading": "## Scope for each pass\n\n**Always** review all affected paths.\n\n"
+                       "## Publication errors\n\n**If publishing fails, retain the draft.** Report the failure.\n",
+            "named": "**Review `src/*` scope.** **Always** review all affected\npaths.\n\n"
+                     "**Check the files.** Check the proof path.\n\n"
+                     "**Preserve drafts.** **If publishing fails, retain the draft.** Report the failure.\n",
+            "listed": "- [ ] **Check the change and its callers.**\n  **Always** review all affected paths.\n"
+                      "- [ ] **Check the files.** Check the proof path.\n",
+            "literal": "**Check `literal.** text` before review.** **Always** review all affected paths.\n",
+            "reference": "**Review [src/**] first.** **Always** review all affected paths.\n\n"
+                         "[src/**]: guide.md\n",
+            "hard-break": "**Scope after a hard break.**\\\n**Always** review all affected paths.\n",
+            "unnamed-task": "- [x] **Always** review all affected paths.\n",
+            "other": "**Only today** publish a draft.\n\n"
+                     "**Different scope.** Review changed files only.\n\n"
+                     "[x] **Ordinary prose.** **Always** review all affected paths.\n",
+            "same-file": "**First label.** Check the owner.\n\n**Second label.** Check the owner.\n",
+            "unchecked": "- [ ] **Check delivery.** Verify the file is present.\n",
+            "checked": "- [x] **Check delivery.** Verify the file is present.\n",
+        }
+        for name, body in documents.items():
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["matching_rule_bodies"], [{
+            "paragraph": "**Always** review all affected paths.",
+            "files": [
+                f"{name}/SKILL.md"
+                for name in ("hard-break", "heading", "listed", "literal", "named", "plain", "reference", "unnamed-task")
+            ],
+        }, {
+            "paragraph": "**If publishing fails, retain the draft.** Report the failure.",
+            "files": ["heading/SKILL.md", "named/SKILL.md"],
+        }, {
+            "paragraph": "Check the proof path.",
+            "files": ["listed/SKILL.md", "named/SKILL.md"],
+        }])
+        self.assertEqual(report["matching_paragraphs"], [{
+            "paragraph": "**Always** review all affected paths.",
+            "files": ["heading/SKILL.md", "plain/SKILL.md"],
+        }])
+
+    def test_audit_inventory_compares_rendered_rule_bodies(self):
+        catalog = self.repo / "catalog"
+        documents = {
+            "spaces": "**Check the export.** Verify the file.  \n"
+                      "__Always__ keep the record in `output.csv`. See [policy](guide.md).\n",
+            "backslash": "**Verify before handoff.** Verify the file.\\\n"
+                         "**Always** keep the record in `output.csv`. See [policy][guide].\n\n"
+                         "[guide]: guide.md\n",
+            "other-code": "**Other file.** Verify the file.\\\n"
+                          "**Always** keep the record in `private.csv`. See [policy](guide.md).\n",
+            "other-link": "**Other policy.** Verify the file.\\\n"
+                          "**Always** keep the record in `output.csv`. See [policy](old.md).\n",
+            "other-break": "**One line.** Verify the file. "
+                           "**Always** keep the record in `output.csv`. See [policy](guide.md).\n",
+        }
+        for name, body in documents.items():
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(
+            [match["files"] for match in report["matching_rule_bodies"]],
+            [["backslash/SKILL.md", "spaces/SKILL.md"]],
+        )
+        self.assertEqual(report["matching_paragraphs"], [])
+
+    def test_audit_inventory_preserves_matched_body_spelling(self):
+        catalog = self.repo / "catalog"
+        for name, soft, literal in [
+            ("one", "Inspect the  references.", "output record"),
+            ("two", "Inspect the\t\nreferences.", "output  record"),
+            ("three", "Inspect the&#32;\nreferences.", "output   record"),
+        ]:
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            body = (
+                f"**{name} hard break.** Inspect the  \nreferences.\n\n"
+                f"**{name} soft wrap.** {soft}\n\n"
+                f"**{name} literal.** Read <code>{literal}</code>.\n"
+            )
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["matching_rule_bodies"], [
+            {"paragraph": "Inspect the  \nreferences.", "files": ["one/SKILL.md", "three/SKILL.md", "two/SKILL.md"]},
+            {"paragraph": "Inspect the  references.", "files": ["one/SKILL.md", "three/SKILL.md", "two/SKILL.md"]},
+        ])
+
+    def test_audit_inventory_distinguishes_groups_with_the_same_source_spelling(self):
+        catalog = self.repo / "catalog"
+        urls = ["https://example.com/one", "https://example.com/two"]
+        for name, url, other in [("one", *urls), ("two", *reversed(urls))]:
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            body = (
+                f"**{name} policy.** Follow [this policy][ref].\n\n"
+                f"Follow [this policy]({other}).\n\n[ref]: {url}\n"
+            )
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        matches = json.loads(result.stdout)["matching_rule_bodies"]
+        self.assertEqual(len(matches), 2)
+        for match, url in zip(matches, urls):
+            self.assertEqual(match["paragraph"], "Follow [this policy][ref].")
+            self.assertEqual(match["files"], ["one/SKILL.md", "two/SKILL.md"])
+            self.assertIn(f'href="{url}"', match["rendered_body"])
+
     def test_audit_inventory_handles_quoted_lists_and_fences(self):
         catalog = self.repo / "catalog"
         for name in ("one", "two"):

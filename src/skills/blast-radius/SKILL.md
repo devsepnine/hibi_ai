@@ -50,7 +50,11 @@ Before you merge:
   <the cheapest test or repro that catches the real bug, including the script you wrote>
 ```
 
-If the safety fact stops above step 4 for an A/B change, the verdict is `UNPROVEN`, not safe. Strip anything private before the writeup goes anywhere public. Do not commit the proof script unless asked. Leave it in the working tree and name its path.
+**Evidence floor for tiers A and B.** For an A or B change, report `UNPROVEN` when the safety claim has evidence below step 4.
+
+**Remove private information before publishing.** Strip private information before sharing the writeup publicly.
+
+**Commit proof scripts only on request.** Keep the proof script in the working tree and report its path. Commit it only when the user asks.
 
 ## Related
 

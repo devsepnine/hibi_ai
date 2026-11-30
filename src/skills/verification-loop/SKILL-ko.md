@@ -7,7 +7,11 @@ description: Build, type, test, and security verification loop. Use before repor
 
 Claude Code 세션을 위한 종합 검증 시스템.
 
-Phase 1부터 6까지는 코드와 테스트를 점검한다. 완료 시점에 Phase 7을 한 번 실행해 실제 결과물을 확인한다. 요청 범위 안의 필수 검사가 실패하거나 결과를 확인할 수 없으면 `Overall: NOT READY`로 보고한다. 필수 검사를 모두 통과하면 `/verify quick`, `pre-commit`, 지속 모드처럼 범위가 제한된 실행은 `Overall: PARTIAL`로 보고한다. Phase 7을 포함한 전체 검증을 통과하면 `Overall: READY`로 보고한다.
+Phase 1부터 6까지는 코드와 테스트를 점검한다.
+
+**완료 시 실제 결과물 확인.** 완료 시점에 Phase 7을 한 번 실행해 실제 결과물을 확인한다.
+
+**검증 범위와 근거에 따른 완료 판정.** 요청 범위 안의 필수 검사가 실패하거나 결과를 확인할 수 없으면 `Overall: NOT READY`로 보고한다. 필수 검사를 모두 통과하면 `/verify quick`, `pre-commit`, 지속 모드처럼 범위가 제한된 실행은 `Overall: PARTIAL`로 보고한다. Phase 7을 포함한 전체 검증을 통과하면 `Overall: READY`로 보고한다.
 
 ## 사용 시점
 

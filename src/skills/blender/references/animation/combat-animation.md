@@ -9,7 +9,7 @@
 | Follow-through | 4 to 8 | Momentum continuation |
 | Recovery | 8 to 16 | Return to idle |
 
-**Rule:** Action phase is shortest; anticipation sells the hit.
+**Keep the action phase shortest.** Action phase is shortest; anticipation sells the hit.
 
 ## Hit Reaction
 

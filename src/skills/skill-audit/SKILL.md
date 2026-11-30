@@ -11,7 +11,7 @@ Use this workflow when the object under review is a skill or a collection of ski
 
 1. For each skill in scope, record a realistic user request, the inputs it needs, the decision it changes and the deliverable another person can inspect. Follow the entry point to relevant references, scripts and assets. Look for callers, automatic imports and explicit invocations before proposing a move or removal.
 2. Find the closest alternative, including ordinary model behavior or an existing project rule. Compare the same request against both owners. Different wording can prescribe the same action. A designer creating focus states and a reviewer testing them can share vocabulary while producing different deliverables.
-3. List every skill and identify which ones received a behavioral trial. Pass the catalog directory to the optional [inventory script](scripts/inventory.py) to find identical bodies and shared paragraphs in entry points, references, and rules. Compare the surrounding instructions and standalone use before proposing consolidation.
+3. List every skill and identify which ones received a behavioral trial. Pass the catalog directory to the optional [inventory script](scripts/inventory.py) to find identical bodies, shared paragraphs, and rule text across names and Markdown formats in entry points, references, and rules. Compare the surrounding instructions and standalone use before proposing consolidation.
 
 ## Test utility, routing and execution separately
 
@@ -25,7 +25,11 @@ Use [comparative trials](references/comparative-trials.md) to choose cases and d
 
 ## Decide, improve and retest
 
-Before editing, identify the conditions in each target’s instructions and examples that promise different outcomes. Also check independent promises about the same deliverable, such as whether a task selects the intended skill and whether the selected skill respects its write permissions. Record the evidence or the gap for each promise. When a case fails, find other inputs and consumers that rely on the same decision and check both wrongful inclusion and omission where applicable. Finish investigating the remaining targets before reporting the findings together or applying requested fixes.
+**Audit each promise before editing.** Before editing, identify the conditions in each target’s instructions and examples that promise different outcomes. Also check independent promises about the same deliverable, such as whether a task selects the intended skill and whether the selected skill respects its write permissions. Record the evidence or the gap for each promise.
+
+**Trace each failed decision to related cases.** When a case fails, find other inputs and consumers that rely on the same decision and check both wrongful inclusion and omission where applicable.
+
+**Complete the audit before reporting or editing.** Finish investigating the remaining targets before reporting the findings together or applying requested fixes.
 
 Lead with findings that could produce the wrong action or deliverable. For each consequential finding, give the affected file or instruction, triggering condition, observed result, evidence and smallest justified change. A tie leaves the added benefit open on those cases. Keep a distinct owner when it serves a verified task. Consider narrowing discovery, correcting a rule, moving detail, consolidating equivalent owners, or retiring guidance whose supported work is covered elsewhere. Check unique exceptions, callers and installation modes before recommending consolidation.
 
