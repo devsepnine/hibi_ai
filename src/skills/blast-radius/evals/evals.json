@@ -19,7 +19,7 @@
       "id": 3,
       "name": "wide-change-fanout",
       "prompt": "이번에 주문 상태 enum에 'partially_refunded'를 추가했어. DB, API, 대시보드, 정산 배치까지 다 걸려 있는데 뭐가 깨질지 봐줘.",
-      "expected_output": "Because the change is wide, the assistant fans out one Agent per surface (persistence/DB column and migrations, wire/API consumers, concurrency or batch timing, UI) in a single message, each applying the evidence ladder, then merges: risks found by two lenses are kept, single-lens findings are re-verified before reporting. Exhaustive switches, DB enum/check constraints, serialized consumers, and analytics queries are checked beyond grep. The order-state change is treated as tier B (persistent state), so the safety fact must reach ladder step 4 or the verdict is UNPROVEN.",
+      "expected_output": "Assess persistence and migrations, wire and API consumers, concurrency and batch timing, and UI. Direct investigation and authorized parallel delegation are both valid. Evaluate the evidence for each surface and recheck risks found from only one perspective. Check exhaustive switches, database constraints, serialized consumers, and analytics queries beyond grep. For this tier B change to persistent state, prove the safety fact at ladder step 4 or report UNPROVEN.",
       "files": []
     }
   ]

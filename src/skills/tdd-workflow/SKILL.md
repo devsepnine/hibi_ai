@@ -17,7 +17,7 @@ Ensures all code follows TDD principles with comprehensive test coverage.
 ## Core Principles
 
 1. **Tests BEFORE code**: write failing test first, then implement
-2. **80%+ coverage**: unit + integration + E2E combined
+2. Apply the coverage tiers below to changed files.
 3. **Success and failure considered together**: select reachable error and boundary cases from the changed contract and risk, not from coverage numbers alone
 4. **Behavior, not implementation**: call the code the way its users do and assert what they observe against a literal expected value, as described in Assertion Strength
 
@@ -179,13 +179,14 @@ Rerun the smallest failing test with the project's runner. Compare the first rel
 
 ## Author Checklist
 
-Before marking work complete:
+Apply the items below to behaviors that require tests. For a behavior with a permitted waiver, verify the justification and the actual result of the substitute check.
+
 - [ ] Test written FIRST and saw it fail, which proves Red, for the intended reason; a failure from setup, import, or typo is not Red, fix the test first
 - [ ] The test would fail if the required outcome or effect were missing
 - [ ] Implementation makes test pass without modifying test
 - [ ] Reachable failure and boundary cases selected using [failure case design](#design-failure-cases-before-code), with inapplicable categories explained
 - [ ] Failure cases assert the specific error and promised state preservation, cleanup, and recovery rather than only "throws"
-- [ ] Coverage ≥ 80% on changed files, tier C+
+- [ ] Compare changed file measurements with the applicable tier and sensitive path thresholds, or record the permitted waiver.
 - [ ] No `.skip` / `.only` / disabled tests
 - [ ] Unit tests run in < 30s total
 - [ ] E2E covers ≥ 1 success + ≥ 1 failure path per critical flow
@@ -203,12 +204,7 @@ npm test && npm run lint         # pre-commit hook
 
 ## Success Metrics
 
-- 80%+ coverage on changed code
 - Zero skipped/disabled tests
 - Unit suite < 30s
 - E2E covers all critical user flows
 - Tests catch regressions before production
-
----
-
-**Remember**: Tests are not optional. They are the safety net for confident refactoring and reliable releases.

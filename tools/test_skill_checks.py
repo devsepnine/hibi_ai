@@ -120,6 +120,135 @@ class DocumentChecks(unittest.TestCase):
             "dispatch-export/references/status.md", "dispatch-review/references/status.md",
         ]])
 
+    def test_audit_inventory_finds_shared_prose_in_distinct_bodies(self):
+        catalog = self.repo / "catalog"
+        for name, paragraph in [("one", "Review all paths."), ("two", "Review all\npaths.")]:
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            body = f"# {name}\n{paragraph}\n\n~~~~text\nExample only.\n~~~\n~~~~\n"
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["matching_bodies"], [])
+        self.assertEqual(report["matching_paragraphs"], [
+            {"paragraph": "Review all paths.", "files": ["one/SKILL.md", "two/SKILL.md"]},
+        ])
+
+    def test_audit_inventory_matches_individual_list_items(self):
+        catalog = self.repo / "catalog"
+        for name, marker, text in [("one", "-", "Review affected\n  paths."), ("two", "2)", "Review affected paths.")]:
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            body = f"# {name}\n\n1. Check {name}.\n{marker} {text}\n- Finish {name}.\n"
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["matching_paragraphs"], [
+            {"paragraph": "Review affected paths.", "files": ["one/SKILL.md", "two/SKILL.md"]},
+        ])
+
+    def test_audit_inventory_handles_quoted_lists_and_fences(self):
+        catalog = self.repo / "catalog"
+        for name in ("one", "two"):
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            body = (
+                f"# {name}\n\n```{name}``` is inline code.\n\n"
+                f"> > - Shared instruction.\n> > - Finish {name}.\n\n"
+                "> ~~~text\n> example only\n> ~~~\n"
+            )
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["matching_paragraphs"], [
+            {"paragraph": "Shared instruction.", "files": ["one/SKILL.md", "two/SKILL.md"]},
+        ])
+
+    def test_audit_inventory_preserves_fence_indentation(self):
+        catalog = self.repo / "catalog"
+        for name in ("one", "two"):
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            body = (
+                f"# {name}\n\n    ```example\n\nInspect the result.\n\n"
+                ">     ~~~example\n\nRead the output.\n\n"
+                "   ```text\n    ```\nExample only.\n   ```\n"
+            )
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        paragraphs = json.loads(result.stdout)["matching_paragraphs"]
+        self.assertEqual([match["paragraph"] for match in paragraphs], [
+            "Inspect the result.", "Read the output.",
+        ])
+
+    def test_audit_inventory_joins_lazy_quotes_and_skips_thematic_breaks(self):
+        catalog = self.repo / "catalog"
+        for name, prefix in [("one", "> > "), ("two", "")]:
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            body = (
+                f"# {name}\n\n> > Review the result\n{prefix}before publishing.\n"
+                "- Check the owner.\n\n---\n\n* * *\n\n> ___\n\n"
+                f"Finish {name}.\n"
+            )
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        matches = json.loads(result.stdout)["matching_paragraphs"]
+        self.assertEqual([match["paragraph"] for match in matches], [
+            "Check the owner.", "Review the result before publishing.",
+        ])
+
+    def test_audit_inventory_reports_only_paragraph_blocks(self):
+        catalog = self.repo / "catalog"
+        body = (
+            "Shared title\n------------\n\n> Other title\n> ===\n\n"
+            "Column | Description\n:------ | ----------:\nx | y\n\n"
+            "| Column | Detail |\n| --- | --- |\n| A | B |\n\n"
+            "<!-- internal note -->\n\n[reference]: /example\n\n"
+            "#literal text\n\n| ordinary prose\n\n"
+            "- > Follow this\n  > instruction.\n\nKeep this.\n* * *\n"
+        )
+        for name in ("one", "two"):
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(body, encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        matches = json.loads(result.stdout)["matching_paragraphs"]
+        self.assertEqual([match["paragraph"] for match in matches], [
+            "#literal text", "Follow this instruction.", "Keep this.", "| ordinary prose",
+        ])
+
+    def test_audit_inventory_distinguishes_metadata_from_thematic_breaks(self):
+        catalog = self.repo / "catalog"
+        for name in ("one", "two"):
+            folder = catalog / name
+            refs = folder / "references"
+            refs.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: |\n  Shared metadata.\n---\nUse {name}.\n",
+                encoding="utf-8",
+            )
+            (refs / "plain.md").write_text(
+                f"---\n\n# Rules\n\nCheck the selected revision.\n\n---\n\nEnd {name}.\n",
+                encoding="utf-8",
+            )
+            (refs / "metadata.md").write_text(
+                "---\nlabels: [alpha, beta]\n---\nCheck the selected revision.\n",
+                encoding="utf-8",
+            )
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["matching_paragraphs"], [{
+            "paragraph": "Check the selected revision.",
+            "files": [f"{owner}/references/{file}.md"
+                      for owner in ("one", "two") for file in ("metadata", "plain")],
+        }])
+
     def test_audit_inventory_distinguishes_empty_and_unreadable(self):
         script = "skill-audit/scripts/inventory.py"
         catalog = self.repo / "catalog"

@@ -12,6 +12,7 @@ This document defines the baseline execution rules Codex follows consistently ac
 - At the start of every turn, open the installed `technical-writing/SKILL.md` at the path listed for this session. Skip optional startup notices for a short question. If a notice is required and the answer is already known, lead with the answer supported by the supplied facts. Apply the skill to every reply, progress update, and document you draft or edit. Use other task skills alongside it and honor the requested output format.
 - Identify current state first: file structure, related code, and existing changes via `git status`.
 - Do not change anything outside the requested scope.
+- Apply this review default across all skills, including self-review and follow-up review. For reviews, cover the entire requested target and its affected paths on every pass. Limit review to the latest fix only when the user explicitly asks for that narrower review. A request to fix one finding limits the edits. Keep the original review scope through the final pass.
 - Execute simple requests immediately; only complex requests warrant a planning step.
 
 ## 3. Planning criteria

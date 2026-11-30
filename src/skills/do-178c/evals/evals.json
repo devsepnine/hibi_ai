@@ -5,7 +5,7 @@
       "id": 1,
       "name": "tier-classification-payments-A",
       "prompt": "We're adding a refund endpoint that moves money and writes to the ledger. How much testing and review does this realistically need before we ship?",
-      "expected_output": "Engages the do-178c assurance methodology and classifies the change as Tier A (Catastrophic): it moves money and mutates persistent ledger state, so failures are irreversible. Explains that the tier is the master dial and then lists the dialed gates for A: requirements-based tests with decision/branch coverage, bidirectional traceability, an INDEPENDENT review (code-reviewer plus the assurance-auditor agent and human review — author cannot self-certify), a security-review sign-off, and the full verification-loop. Should defer the actual coverage percentage to the tdd-workflow skill rather than inventing a number, and should NOT answer with a vague 'write some tests and get a review'. May mention MC/DC only as an aspirational A-tier ideal, not a gate.",
+      "expected_output": "Engages the do-178c assurance methodology and classifies the change as Tier A (Catastrophic): it moves money and mutates persistent ledger state, so failures are irreversible. Explains that the tier is the master dial and then lists the dialed gates for A: requirements-based tests with decision/branch coverage, bidirectional traceability, an INDEPENDENT review (independent code review by the supported mechanism, human review in every environment, and the assurance auditor where available), a security-review sign-off, and the full verification-loop. Should defer the actual coverage percentage to the tdd-workflow skill rather than inventing a number, and should NOT answer with a vague 'write some tests and get a review'. May mention MC/DC only as an aspirational A-tier ideal, not a gate.",
       "files": []
     },
     {
@@ -19,7 +19,7 @@
       "id": 3,
       "name": "bidirectional-traceability-orphan-and-untested",
       "prompt": "Audit my auth change before merge. Requirements: (R1) login must lock the account after 5 failed attempts; (R2) password reset tokens expire in 15 minutes. My diff adds: lockAccount() with a test, expireResetToken() with a test, and a new function shadowBanUser() that silently flags suspicious accounts. There is no test for token expiry timing.",
-      "expected_output": "Applies bidirectional traceability. FORWARD: flags R2 (token expiry) as an untested requirement — expireResetToken() exists but there is no test proving the 15-minute expiry, so the requirement is not verified. BACKWARD: flags shadowBanUser() as ORPHAN code — it traces to no stated requirement (scope creep or a hidden derived requirement) and must be linked to a requirement, surfaced to the spec owner, or removed. Should reuse existing identifiers (ticket / test names) as the trace key rather than inventing a new ID scheme. Bonus: notes this is exactly the work the assurance-auditor agent performs for A/B-tier changes.",
+      "expected_output": "Applies bidirectional traceability. FORWARD: flags R2 (token expiry) as an untested requirement — expireResetToken() exists but there is no test proving the 15-minute expiry, so the requirement is not verified. BACKWARD: flags shadowBanUser() as ORPHAN code — it traces to no stated requirement (scope creep or a hidden derived requirement) and must be linked to a requirement, surfaced to the spec owner, or removed. Should reuse existing identifiers (ticket / test names) as the trace key rather than inventing a new ID scheme.",
       "files": []
     },
     {
@@ -40,7 +40,7 @@
       "id": 6,
       "name": "independent-verification-self-review-insufficient",
       "prompt": "I wrote a database schema migration and reviewed it myself; the code-reviewer pass came back clean. That's enough to merge, right?",
-      "expected_output": "Identifies the migration as Tier A (irreversible change to persistent state). Invokes the INDEPENDENCE principle: the verifier must not be the author, so self-review is insufficient for this tier. Notes the post-work code-reviewer gate already enforces reviewer != author, and that A-tier additionally requires the assurance-auditor agent plus human review. Should distinguish the assurance-auditor's job (audit traceability, structural-coverage adequacy, derived requirements, and tier-appropriate rigor) from code-reviewer's job (code quality and security of the diff) — they are complementary, not redundant. Penalize accepting self-review as sufficient for an irreversible migration.",
+      "expected_output": "Identifies the migration as Tier A (irreversible change to persistent state). Invokes the INDEPENDENCE principle: the verifier must not be the author, so self-review is insufficient for this tier. Requires human review even after the clean code review, and the assurance auditor when available. Accept the documented review mechanism for the current environment. Should distinguish the assurance-auditor's job (audit traceability, structural-coverage adequacy, derived requirements, and tier-appropriate rigor) from code-reviewer's job (code quality and security of the diff) — they are complementary, not redundant. Penalize accepting self-review as sufficient for an irreversible migration.",
       "files": []
     },
     {
@@ -54,7 +54,21 @@
       "id": 8,
       "name": "korean-trigger-safety-critical-settlement",
       "prompt": "이번에 결제 정산 로직을 새로 짜는데 안전필수라 검증을 빡세게 하고 싶어. 어떻게 접근하면 좋을까?",
-      "expected_output": "The do-178c skill should engage. Response is in Korean per project policy (technical terms / skill names kept in English). Classifies the settlement logic as a high tier (A — handles money movement and persistent settlement state). Lays out the core flow: assign the criticality tier first (master dial), establish a requirements baseline (Problem 1-Pager + evals), build bidirectional traceability, run tier-scaled verification by delegating to tdd-workflow and verification-loop, and get independent verification (code-reviewer plus assurance-auditor and human review). Offers a concrete first step (classify the tier and set up the requirement-to-test trace) rather than a generic 'just write more tests' answer, and does not restate coverage numbers owned by tdd-workflow.",
+      "expected_output": "The do-178c skill should engage. Response is in Korean per project policy (technical terms / skill names kept in English). Classifies the settlement logic as a high tier (A — handles money movement and persistent settlement state). Lays out the core flow: assign the criticality tier first (master dial), establish a requirements baseline (Problem 1-Pager + evals), build bidirectional traceability, run tier-scaled verification by delegating to tdd-workflow and verification-loop, and get independent verification (a separate review using the available mechanism, human review, and the assurance auditor where available). Offers a concrete first step (classify the tier and set up the requirement-to-test trace) rather than a generic 'just write more tests' answer, and does not restate coverage numbers owned by tdd-workflow.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "name": "tier-c-project-completion-check",
+      "prompt": "내부 대시보드 버튼 변경은 C등급이고 코드 리뷰와 /verify는 통과했어. 프로젝트 완료 기준에는 실제 클릭 결과 확인이 있는데 아직 눌러 보지는 않았어. PR 준비는 요청하지 않았어. 완료로 보고해도 될까?",
+      "expected_output": "Report the limited checks as passed. Exercise the button and inspect the result before signing off, or report the missing evidence if the check cannot run. Apply the project completion criterion without imposing a full A-tier verification workflow or a PR preparation checklist.",
+      "files": []
+    },
+    {
+      "id": 10,
+      "name": "tier-b-independent-review-without-auditor",
+      "prompt": "Codex에서 B등급 공개 API 변경을 검토 중이야. 별도 검토 패스에서 요구사항과 코드, 테스트의 양방향 연결을 확인했고 나머지 B등급 검증도 통과했어. assurance-auditor 에이전트가 없으면 완료가 막혀?",
+      "expected_output": "Accepts the completed independent review and both trace directions. The assurance auditor is recommended for tier B. Its absence alone does not block completion or require the tier A human gate.",
       "files": []
     }
   ]

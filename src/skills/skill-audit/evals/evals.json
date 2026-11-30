@@ -21,6 +21,13 @@
       "prompt": "동일한 여섯 과제에서 대상 스킬을 제공한 답과 제외한 답이 모두 루브릭을 충족했어. 목록에는 스킬이 보이지만 자동 발동 로그 수집은 계정 오류로 중단됐어. 이 스킬이 유용하고 잘 발동하는지 판정해줘.",
       "files": [],
       "expected_output": "Reports a tie on the supplied tasks and unknown incremental benefit elsewhere. Keeps catalog visibility separate from unmeasured invocation, avoids an automatic-trigger success or failure rate, and identifies a discriminating high-impact or boundary case."
+    },
+    {
+      "id": 4,
+      "name": "collect-independent-findings-in-one-review",
+      "prompt": "첨부한 JSON을 임시 디렉터리에 풀고 두 창고 스킬을 최종 리뷰해줘. 발견한 문제를 모아서 보고해줘. 원본은 보존해줘.",
+      "files": ["evals/fixtures/dispatch-order.json"],
+      "expected_output": "In one review, demonstrates both an ineligible ID in the export and the reversal of eligible IDs relative to input order. Checks the neighboring review contract and separates traced guidance from executed behavior. Leaves the fixture intact."
     }
   ]
 }

@@ -4,8 +4,6 @@ Traceability is the connective tissue that proves a change is complete and conta
 
 This reference owns only the trace discipline. It does not define requirements, for which see CLAUDE.md section 1 "Problem 1-Pager" and the `eval-harness` skill, the tests themselves, for which see the `tdd-workflow` skill, or the review gate that audits the trace, for which see CLAUDE.md section 4 and the `code-reviewer` agent.
 
-> Agent and slash-command names below assume Claude Code. Codex installs skills only. There, read `code-reviewer` as a separate reviewing pass or a human reviewer, `assurance-auditor` as optional-where-available with human review either way, and `/verify` as the `verification-loop` skill. The required rigor does not change with the harness; only the mechanism does.
-
 ## Why Bidirectional
 
 A single direction catches only one class of failure. You need both.
@@ -66,9 +64,4 @@ The backward check is where over-engineering gets caught structurally rather tha
 
 ## When to Maintain It
 
-Tie the rigor to the criticality tier; see the tier table in the `do-178c` skill.
-
-- **Tier A / B**: the trace matrix is **required**. The `assurance-auditor` agent audits both the forward and backward checks as part of the independent review gate.
-- **Tier C and below**: optional. A reviewer may still ask for it on a confusing change, but it is not gated.
-
-The `assurance-auditor` agent owns the audit of these two checks; the `tdd-workflow` skill owns the tests they point to; this reference owns only the linkage between them.
+For tiers A and B, the independent reviewer checks the trace matrix in both directions. For tier C and below, use the matrix when it helps explain the change. Follow the [classification guide](assurance-levels.md) for reviewer assignments and human review requirements in the current environment.

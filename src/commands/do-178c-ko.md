@@ -14,7 +14,7 @@ effort: high
 
 - **a. 보증 tier A-E 할당 또는 사용**: 변경의 최악 시나리오 영향 범위인 blast radius를 기준으로 합니다.
 - **b. 해당 tier가 조절하는 gate 보고**: `tdd-workflow`의 coverage 깊이, `verification-loop`의 검증 범위, `code-reviewer`와 `assurance-auditor`의 리뷰 독립성, 그리고 `security-review` sign-off.
-- **c. 양방향 traceability와 structural-coverage 기대치 점검**: 모든 요구사항이 테스트로, 그리고 테스트가 요구사항으로 매핑되며, 고아 요구사항이나 코드 경로가 없어야 합니다.
+- 등급별 기준에 따라 양방향 추적과 구조적 커버리지를 검토한다.
 
 이미 criticality를 알고 있어 분류를 건너뛰고 싶을 때는 선택적 `--tier A|B|C|D|E` 오버라이드를 따릅니다.
 
@@ -27,9 +27,9 @@ effort: high
 ## How It Works
 
 1. **Tier 분류**: 최악 시나리오 영향 범위를 기준으로 합니다. 무엇이 깨지는지, 얼마나 되돌리기 어려운지, 무엇을 건드리는지를 data, money, security, persistent state 기준으로 봅니다. `--tier`가 주어지면 그것을 사용하고, 아니면 대상에서 추론합니다. 이 명령이 소유하는 유일한 신규 의사결정입니다.
-2. **조절되는 gate 나열**: 해당 tier에 맞춰 `tdd-workflow`의 coverage 목표, `verification-loop`의 검증 깊이, 리뷰가 독립적이어야 하는지, 즉 `code-reviewer`에 더해 상위 tier는 `assurance-auditor`가 필요한지, `security-review` sign-off가 필수인지.
-3. **Traceability와 coverage 점검**: 양방향 traceability, 즉 각 요구사항에 이를 커버하는 테스트가 있고 각 테스트가 요구사항으로 추적되는지와 structural coverage가 tier 기대치를 충족하는지 확인합니다. statement에서 decision/branch 순으로 봅니다. MC/DC는 A-tier의 이상향이지만 gate로 두지 않습니다. 대부분의 JS/TS/Python 스택은 진정한 MC/DC를 측정할 수 없기 때문입니다.
-4. **A-tier는 `assurance-auditor`로 핸드오프**: 독립 audit을 받습니다. 작성자가 catastrophic-impact 작업을 스스로 인증할 수 없기 때문입니다.
+2. **조절되는 gate 나열**: 해당 tier에 맞춰 `tdd-workflow`의 coverage 목표, `verification-loop`의 검증 깊이, 등급별 독립 검토 요건과 `assurance-auditor`가 필수인지 권장인지, `security-review` sign-off가 필수인지.
+3. A와 B등급에서는 각 요구사항을 코드와 테스트에 연결하고, 변경된 각 단위에서 근거가 되는 요구사항을 역추적한다. C 이하에서는 필요할 때 매트릭스를 사용한다. 구조적 커버리지는 해당 등급 기준으로 검증한다. A등급에서 MC/DC는 권장 목표다.
+4. A등급에서는 감사 에이전트가 사용 가능한 경우 요구사항, 비교 기준, 대상 리비전, 로컬 변경 범위를 전달한다. 완료 전 사람 검토 결과를 확인한다.
 
 ## Example Usage
 
@@ -42,7 +42,7 @@ handles money movement and persistent ledger state; failures are irreversible.
 Dialed gates for Tier A:
   - tdd-workflow: requirements-based tests + decision/branch coverage
     (MC/DC aspirational, not gated)
-  - verification-loop: full (build, type, lint, test, security)
+  - verification-loop: full, including Phase 7 on the actual result
   - code-reviewer + assurance-auditor + human review (independent)
   - security-review: sign-off required
 

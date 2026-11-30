@@ -40,30 +40,14 @@ D/E 티어 작업인 외형, 일회성, 실험은 이 skill을 건너뛸 수 있
 1. **Assurance level을 A부터 E까지 분류한다.** 실패 영향과 blast radius를 판단해 티어를 부여한다. 티어는 이후 모든 단계의 master dial이다. `references/assurance-levels.md` 참조.
 2. **Requirements baseline을 수립한다.** A/B 작업의 경우 구현 전에 CLAUDE.md section 1의 Problem 1-Pager를 작성하고 acceptance eval을 확보하며, `eval-harness`를 cross-ref한다. baseline은 추적성이 추적해 들어가는 대상이다.
 3. **구현하고 derived requirement를 드러낸다.** 구현 중 spec 아래에서 도입되는 모든 동작, 예를 들어 retry, cache, default, error code는 derived requirement다. 묻어두지 말고 드러낸다. 아래 Derived-Requirement Feedback 참조.
-4. **양방향 traceability를 구축한다.** 모든 요구사항을 그 코드와 테스트로 forward 연결하고, 변경된 모든 unit을 요구사항으로 backward 연결한다. orphan은 표시한다. `references/traceability.md` 참조.
-5. **티어 스케일 검증을 실행한다.** 활동은 `verification-loop`에, 테스트/임계값은 `tdd-workflow`에 위임하고, 그 위에 티어가 요구하는 수준의 structural coverage를 더한다. 아래 Structural Coverage 참조.
-6. **독립 검증을 받는다.** reviewer != author: 작업 후 리뷰 게이트를 실행한다. 에이전트가 설치된 환경에서는 `code-reviewer` 에이전트, 그렇지 않으면 `coding-standards` 의 `references/review-checklist.md` 기준으로 별도의 검토 패스 또는 사람 리뷰어. A 티어는 가능한 환경에서 `assurance-auditor` 에이전트를 추가하고, 사람 리뷰는 어느 경우든 필수다.
-7. **QA sign-off.** 새 게이트를 발명하지 말고 기존 게이트를 조합한다. `verification-loop`가 READY를 보고하고 `pull-request` pre-PR checklist가 통과해야 변경이 완료된 것으로 본다.
+4. **A와 B등급은 양방향 추적 매트릭스를 작성한다.** 모든 요구사항을 그 코드와 테스트로 forward 연결하고, 변경된 모든 unit을 요구사항으로 backward 연결한다. orphan은 표시한다. `references/traceability.md` 참조.
+5. **티어 스케일 검증을 실행한다.** 선택한 등급과 프로젝트가 요구하는 검사에는 `verification-loop`를 사용한다. 적용되는 테스트와 커버리지 기준은 `tdd-workflow`를 따른다. 아래 Structural Coverage 참조.
+6. **독립 검증을 받는다.** 선택한 등급과 프로젝트의 리뷰 요건을 따른다. 사용 가능한 환경에서는 `code-reviewer`를 사용하고, 그 외에는 `coding-standards`의 `references/review-checklist.md`에 따른 별도 검토나 사람 검토로 진행한다. A와 B등급에는 등급표에 정의된 독립 검토 방식을 적용한다. A등급에는 사람 검토가 필수이며 가능한 환경에서는 `assurance-auditor`도 참여한다.
+7. **QA 완료 판정.** 등급별 요건과 프로젝트의 완료 기준을 모두 충족하면 작업을 마친다. 프로젝트가 실제 동작 확인을 요구하면 변경한 기능을 실행하고 관찰한 결과를 기록한다. 제한된 검증의 통과는 실행한 검사에만 적용한다. 남은 필수 검사가 있으면 보고한다. 전체 검증이 필요한 등급은 `verification-loop`의 `READY` 판정을 확인한다. PR 준비가 요청 범위에 포함되면 `pull-request` 체크리스트를 적용한다.
 
 ## Assurance Levels
 
-티어는 master dial이다. 위의 모든 단계에서 coverage, traceability, review, security의 요구 엄격성을 설정한다. 한 번, 일찍 분류하면 이후 모든 것이 거기서 읽어 간다.
-
-| Tier | DO-178C | Failure impact | Examples | Required rigor, dialing existing gates |
-|---|---|---|---|---|
-| A | Catastrophic | Irreversible; data/money/security loss | auth, payments, crypto, DB migration/deletion | Max: requirements-based tests + decision/branch coverage, with MC/DC aspirational; bidirectional traceability; independent `code-reviewer` + `assurance-auditor` + human review; `security-review` sign-off; full `verification-loop` |
-| B | Hazardous | Major breakage, hard to reverse | core business logic, public API contracts, persistent state | High: decision/branch coverage; traceability matrix; independent `code-reviewer`, with `assurance-auditor` recommended; `verification-loop` |
-| C | Major | Degraded UX, recoverable | internal features, dashboards, non-critical endpoints | Standard: baseline coverage, see `tdd-workflow`; `code-reviewer`; `/verify` |
-| D | Minor | Cosmetic, easily fixed | logging, copy, styling | Light: lint/type-check; review optional |
-| E | No effect | Throwaway/experimental | scratch scripts, spikes | None required |
-
-분류 가이드는 `references/assurance-levels.md` 참조.
-
-표의 에이전트·슬래시 커맨드 이름은 Claude Code를 전제한다. Codex는 skill만 설치받으므로,
-거기서는 `code-reviewer` 를 "별도의 검토 패스 또는 사람 리뷰어"로, `assurance-auditor` 를
-가능한 환경에서만 추가하는 것으로, 사람 리뷰는 어느 경우든 필수이며, `/verify` 를
-`verification-loop` skill로 읽는다. 요구되는 rigor는 하네스에 따라 달라지지 않고
-수단만 달라진다.
+작업 시작 시 실패의 영향을 기준으로 [등급별 기준표](references/assurance-levels-ko.md)에서 티어를 선택한다. 해당 행의 테스트, 추적성, 독립 검토와 보안 요건을 적용한다.
 
 ## Structural Coverage
 
@@ -73,9 +57,9 @@ Structural coverage는 테스트가 코드의 어느 부분을 실제로 실행�
 - **Decision/branch coverage**: 모든 decision의 모든 branch가 양쪽, 곧 true와 false로 실행됨.
 - **MC/DC, 곧 Modified Condition/Decision Coverage**: 각 condition이 decision 결과에 독립적으로 영향을 미친다는 것이 증명됨. 이것은 A 티어의 이상이지만, 대부분의 JS/TS/Python 툴체인은 진짜 MC/DC를 측정할 수 없으므로 여기에 게이트를 걸지 않는다. aspirational로 취급한다.
 
-위의 티어 표에 따라 statement coverage, 그다음 decision/branch coverage에 게이트를 건다. 실제 percentage는 `tdd-workflow`에 위임한다. 숫자는 그쪽이 소유한다.
+선택한 티어에 필요한 구조적 커버리지를 확인한다. 수치 기준은 `tdd-workflow`를 따른다.
 
-coverage가 실행되지 않은 코드를 드러내면 분류한다. **dead code**, 곧 도달 불가이고 요구사항이 없는 코드는 제거하고, **deactivated code**, 곧 feature flag나 guarded fallback처럼 의도적으로 비활성인 코드는 삭제하지 말고 정당화하고 문서화한다.
+도달 가능한 요구 동작에 테스트가 없으면 `needs-test`로 분류하고 결과를 검증하는 테스트를 추가한다. 도달할 수 없고 요구사항도 없는 코드는 제거한다. 기능 플래그처럼 의도적으로 비활성화한 경로는 비활성 조건과 유지 이유를 기록한다.
 
 ## Derived-Requirement Feedback
 
@@ -100,7 +84,7 @@ harness가 이미 생성하는 ID를 trace key로 재사용한다. `commit-rules
 이들에 link하고, 내용을 복제하지 않는다.
 
 - `tdd-workflow`: requirements-based test와 coverage 임계값. 숫자를 소유.
-- `verification-loop`: build/type/lint/test/security 검증 활동과 READY 게이트.
+- `verification-loop`: 해당 등급의 검사를 실행하고 검증 범위와 결과를 보고한다.
 - `eval-harness`: requirements baseline을 형성하는 acceptance eval.
 - `dependency-design`: coupling과 dependency-direction 점검.
 - `blast-radius`: 머지 전 파손 추적. 증거 사다리 하한이 티어에 따라 달라진다.

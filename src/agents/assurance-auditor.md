@@ -24,7 +24,7 @@ If you are invoked for a C/D/E change, say so and defer to `code-reviewer` rathe
 
 ## Audit Checklist
 
-1. **Bidirectional traceability.** Scope the changed units first: run `git diff` and `git diff --name-only` to enumerate changed functions and branches.
+1. Enumerate the changed functions and branches from the requested base and target. Include committed changes for a branch review. When local work is in scope, include staged and unstaged changes and relevant untracked files.
    - **Forward**: every requirement in the spec baseline, that is CLAUDE.md "Problem 1-Pager" or the `eval-harness` skill, has at least one covering test. Flag uncovered requirements.
    - **Backward**: every changed function/branch traces to a stated requirement. Flag orphans, meaning code that exists but no requirement asked for.
 2. **Structural-coverage adequacy.** Run the project's coverage command if one is available via Bash, for example the test runner's `--coverage`. Gate at statement then decision/branch coverage per tier. Defer the actual percentage thresholds to the `tdd-workflow` skill, do not invent numbers. MC/DC is the A-tier ideal but most JS/TS/Python stacks cannot measure true MC/DC, so treat it as aspirational and do not gate on it. Classify every uncovered line/branch as one of:

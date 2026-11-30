@@ -2,19 +2,18 @@
 title: Hoist callbacks to the root of lists
 impact: MEDIUM
 impactDescription: Fewer re-renders and faster lists
-tags: tag1, tag2
+tags: list-performance, callbacks
 ---
 
 ## List performance callbacks
 
-**Impact: HIGH, Fewer re-renders and faster lists**
+**Impact: MEDIUM, Fewer re-renders and faster lists**
 
-리스트 아이템에 콜백 함수를 전달할 때는 리스트 루트에서 콜백 인스턴스를 한
-번만 만든다. 그러면 아이템들이 고유 식별자를 들고 그것을 호출한다.
+각 행에 같은 선택 콜백을 전달한다. 부모가 참조가 안정적인 콜백을 제공하면 그대로 전달한다. 행을 누를 때 해당 행이 자신의 식별자를 넘긴다.
 
 **Incorrect, creates a new callback on each render:**
 
-```typescript
+```tsx
 return (
   <LegendList
     renderItem={({ item }) => {
@@ -28,16 +27,21 @@ return (
 
 **Correct, a single function instance passed to each item:**
 
-```typescript
-const onPress = useCallback(() => handlePress(item.id), [handlePress, item.id])
+```tsx
+type RowData = { id: string; label: string }
+type RowProps = { item: RowData; onSelect: (id: string) => void }
 
-return (
-  <LegendList
-    renderItem={({ item }) => (
-      <Item key={item.id} item={item} onPress={onPress} />
-    )}
-  />
-)
+const Item = memo(function Item({ item, onSelect }: RowProps) {
+  return <Button title={item.label} onPress={() => onSelect(item.id)} />
+})
+
+function ItemList({ items, onSelect }: { items: RowData[]; onSelect: RowProps['onSelect'] }) {
+  return (
+    <LegendList
+      data={items}
+      keyExtractor={item => item.id}
+      renderItem={({ item }) => <Item item={item} onSelect={onSelect} />}
+    />
+  )
+}
 ```
-
-Reference: [Link to documentation or resource](https://example.com)

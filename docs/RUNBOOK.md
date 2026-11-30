@@ -30,7 +30,7 @@ cargo update -w --manifest-path tools/installer/Cargo.toml
 
 ## 빌드 전 검사
 
-저장소 루트에서 실행한다. 카탈로그 생성에는 전체 Git 이력과 Python 환경의 `PyYAML`이 필요하다. 서명 검증 테스트에는 `minisign`을 설치한다.
+저장소 루트에서 실행한다. 카탈로그 생성에는 전체 Git 이력과 Python 환경의 `PyYAML`이 필요하다. 스킬 목록 검사 테스트에는 `PyYAML`과 `markdown-it-py`가 필요하다. 서명 검증 테스트에는 `minisign`을 설치한다.
 
 ```bash
 python3 tools/lint-prose.py

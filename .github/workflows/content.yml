@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install PyYAML==6.0.3
+      - run: python -m pip install PyYAML==6.0.3 markdown-it-py==3.0.0
       - name: Validate shipped content
         run: |
           python3 tools/lint-prose.py

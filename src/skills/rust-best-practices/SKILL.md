@@ -9,11 +9,9 @@ metadata:
 
 Idiomatic, safe, performant Rust across five areas: ownership, errors, async, testing, project structure.
 
-**Before writing code, read the project’s development, coding, and architecture guidance for the area you will change, including any exceptions.** Follow those rules when choosing a design. Where they leave a choice, default to a functional design. During review, check the diff against the applicable rules.
+Follow the project’s Rust conventions and exceptions. Where the design is open, separate pure transformations from I/O.
 
 ## Choose a representation from the caller
-
-Model valid states explicitly, keep transformations pure where practical, and isolate I/O at the boundary. Apply this default within the scope of the change.
 
 ### When to choose an enum over a trait
 

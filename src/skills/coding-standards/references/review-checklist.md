@@ -29,13 +29,7 @@ Check the proposed fix against the documented recovery path. Submitting the wron
 
 ### Size limits
 
-Check project limits and exceptions before applying the defaults below. [Code thresholds](code-thresholds.md)
-- [ ] File size ≤ 300 LOC soft / ≤ 500 LOC hard
-- [ ] Function size ≤ 50 LOC soft / ≤ 80 LOC hard
-- [ ] Parameters ≤ 5 soft / ≤ 7 hard
-- [ ] Cyclomatic complexity ≤ 10 soft / ≤ 15 hard
-- [ ] Nesting depth ≤ 4 soft / ≤ 6 hard
-- [ ] Split/refactor if hard limits exceeded; discuss if soft exceeded
+- [ ] Apply project limits and exceptions first. For remaining metrics, use the measurement rules in [Code Thresholds](code-thresholds.md). Discuss soft limit violations and resolve hard limit violations or document the applicable exception.
 
 ### SOLID Principles
 - [ ] **S**ingle Responsibility: each module/class/function changes for exactly one reason
@@ -147,9 +141,17 @@ Identify supported environments from the project's release configuration and doc
 
 ## Reviewer Actions
 
-Apply the same scope, checklist, and severity criteria to additional and follow-up reviews. If the user explicitly requests verification of a particular fix only, state that scope. Otherwise review the full current change against its requirements and affected paths, and also record which earlier findings were resolved. When behavior or a decision rule changes, trace a representative case from its entry point to its final outcome, including unchanged code or instructions that consume that outcome. Explain the evidence for any revised verdict.
+Use the same checklist and severity criteria on each pass. If the user explicitly asks to recheck only a particular fix, trace its affected paths and report the result for that scope. Otherwise review the full requested comparison, including the pass after the last fix. Record which earlier findings were resolved. When behavior or a decision rule changes, trace a representative case from its entry point to its final outcome, including unchanged code or instructions that consume that outcome. Explain the evidence for any revised verdict.
 
-Build the review checklist from the changed behaviors. When several files implement one behavior, summarize how the entry point, implementation, and tests fit together and what result you verified. Follow callers or dependencies outside the diff when they explain its impact. Name any verification still open.
+For a full review, start with what the change promises and what must keep working. For each consequential outcome, find the code paths that can determine it, including unchanged paths. Group paths only when the same implementation and evidence cover them. A different entry point, producer, consumer, or failure branch deserves separate inspection when it can produce a different outcome. Compare this scope with what the diff and tests actually cover.
+
+For a full review loop, retain the user's original comparison and requirements across rounds. At the start of each round, inspect the cumulative change through the current revision, including staged, unstaged, and relevant untracked files when the working tree is in scope. Reconcile the affected behaviors with the original requirements so an earlier commit or a path outside the last fix cannot silently disappear.
+
+Before testing a suspected defect, map each target to its independent responsibilities and the evidence needed for each. An export can select the right records and still deliver them in the wrong order. Track each responsibility until checked or explicitly left open with a reason. When a finding disproves an assumption, add the affected paths to that map and continue through the other responsibilities. Collect the findings before starting repairs or returning the review.
+
+Verify the regression after each fix. Reuse earlier evidence only after checking that its implementation, callers, and assumptions still apply. Reopen conclusions that relied on a disproved assumption.
+
+After reviewing the agreed scope, close the fix and review loop when each confirmed defect in scope has been fixed or explicitly deferred. For each deferred defect, report the reason and remaining impact. State the comparison reviewed and the outcomes verified. If a consequential outcome still lacks evidence, report coverage as partial and identify the gap. Report zero outstanding defects only when coverage is complete and no known defect remains in scope.
 
 Address the author respectfully. Anchor feedback in a specific change, its observable effect, and a concrete next step. When two designs meet the requirement, explain the tradeoff and invite the author to share the constraint behind their choice. For a confirmed defect, state what must be fixed and leave room to discuss the remedy. When the author provides new evidence, revisit the finding and record the agreed reasoning or test so the next reader can use it.
 

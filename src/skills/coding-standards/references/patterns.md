@@ -2,11 +2,7 @@
 
 ## API Response Format
 
-```typescript
-type ApiResponse<T> =
-  | { success: true; data: T; meta?: { total: number; page: number; limit: number } }
-  | { success: false; error: string; details?: unknown }
-```
+Use a discriminant to express which fields are valid in each response state. For the HTTP envelope and pagination example, see API Design in `backend-patterns`.
 
 ## Custom Hooks Pattern
 

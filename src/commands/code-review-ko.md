@@ -1,5 +1,5 @@
 ---
-description: Comprehensive security and quality review of uncommitted changes. Checks hardcoded secrets, input validation, injection risks, code style violations.
+description: Review security and quality across the requested change scope. Checks hardcoded secrets, input validation, injection risks, code style violations.
 allowed-tools: Read, Grep, Bash, Glob
 model: sonnet
 effort: medium
@@ -7,7 +7,7 @@ effort: medium
 
 # Code Review
 
-커밋되지 않은 변경 사항 검토를 위한 얇은 진입점이다. `code-reviewer` 에이전트를 실행하면 `git diff --name-only HEAD`의 diff에서 보안, 품질, 베스트 프랙티스 이슈를 점검하고, CRITICAL / HIGH / MEDIUM / LOW 심각도별로 파일:라인과 수정안을 포함한 보고서를 생성한다.
+매 회차 사용자가 요청한 비교 범위와 요구사항을 `code-reviewer` 에이전트에 전달한다. 미커밋 작업 검토에는 HEAD 대비 추적 파일 변경과 관련 미추적 파일을 포함한다. 브랜치 리뷰는 지정된 기준과 대상을 비교하고 로컬 수정이 범위에 들면 함께 검토한다. 심각도 순으로 해당 파일과 줄, 수정안을 보고한다.
 
 호출 방법: 코드를 작성하거나 수정한 직후 `code-reviewer` 에이전트에 위임한다. CRITICAL 또는 HIGH 이슈 발견 시 커밋을 차단한다.
 

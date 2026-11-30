@@ -1,16 +1,12 @@
 ---
-description: Analyze test coverage and generate tests for under-covered files. Targets 80%+ coverage threshold.
+description: Analyze test coverage and generate tests for under-covered files. Apply coverage thresholds and waivers from tdd-workflow.
 allowed-tools: Bash, Read, Write, Edit
 model: haiku
 effort: low
 ---
 
-# Test Coverage
+# 테스트 커버리지
 
-테스트 커버리지를 분석하고 커버리지가 부족한 파일에 대한 테스트를 생성하여 **80%+ threshold**를 목표로 한다.
+대상 파일마다 `tdd-workflow`의 등급과 민감 경로 기준을 확인한다. 면제가 적용되면 사유, 대체 검사, 기대 결과와 관찰 결과를 기록한다. 대체 검사가 실패하면 해당 동작을 미충족으로 보고한다. 모든 대상이 면제되면 대체 검사 결과로 보고를 마친다.
 
-## Invoke
-
-`npm test --coverage` 또는 `pnpm test --coverage`로 커버리지와 함께 테스트를 실행하고 `coverage/coverage-summary.json`을 읽어, 80% 미만인 각 파일에 대해 unit / integration / E2E 테스트를 생성한다. 생성한 모든 테스트는 skill의 Assertion 강도 검사를 통과해야 한다. 숫자를 올리려고만 쓴 테스트는 skill이 금지하는 나쁜 테스트다. 새 테스트 통과를 검증하고 변경 전/후 메트릭을 보고한다.
-
-전체 TDD 표준은 Red-Green-Refactor 사이클, test-type matrix, mocking checklist, coverage threshold, common mistakes를 포함하며 `tdd-workflow` skill의 `src/skills/tdd-workflow/SKILL.md`에 있다. 이를 source of truth로 따른다.
+커버리지가 필요한 파일에는 프로젝트의 커버리지 명령을 실행하고, 실행되지 않은 새 파일도 수집 대상에 포함한다. 파일별 결과를 해당 기준과 대조하고, 미달한 파일에서 누락된 요구 동작의 결과를 검증하는 테스트를 추가한다. 같은 명령으로 다시 측정해 테스트 결과와 측정한 파일의 전후 수치를 보고한다. 필요한 측정값을 얻을 수 없으면 파일과 원인을 명시한다.

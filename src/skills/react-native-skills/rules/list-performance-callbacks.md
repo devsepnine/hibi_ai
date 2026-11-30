@@ -2,20 +2,18 @@
 title: Hoist callbacks to the root of lists
 impact: MEDIUM
 impactDescription: Fewer re-renders and faster lists
-tags: tag1, tag2
+tags: list-performance, callbacks
 ---
 
 ## List performance callbacks
 
-**Impact: HIGH, Fewer re-renders and faster lists**
+**Impact: MEDIUM, Fewer re-renders and faster lists**
 
-When passing callback functions to list items, create a single instance of the
-callback at the root of the list. Items should then call it with a unique
-identifier.
+Pass the same selection handler to each row. When the parent supplies a stable handler, forward it directly. Each row passes its own identifier when pressed.
 
 **Incorrect, creates a new callback on each render:**
 
-```typescript
+```tsx
 return (
   <LegendList
     renderItem={({ item }) => {
@@ -29,16 +27,21 @@ return (
 
 **Correct, a single function instance passed to each item:**
 
-```typescript
-const onPress = useCallback(() => handlePress(item.id), [handlePress, item.id])
+```tsx
+type RowData = { id: string; label: string }
+type RowProps = { item: RowData; onSelect: (id: string) => void }
 
-return (
-  <LegendList
-    renderItem={({ item }) => (
-      <Item key={item.id} item={item} onPress={onPress} />
-    )}
-  />
-)
+const Item = memo(function Item({ item, onSelect }: RowProps) {
+  return <Button title={item.label} onPress={() => onSelect(item.id)} />
+})
+
+function ItemList({ items, onSelect }: { items: RowData[]; onSelect: RowProps['onSelect'] }) {
+  return (
+    <LegendList
+      data={items}
+      keyExtractor={item => item.id}
+      renderItem={({ item }) => <Item item={item} onSelect={onSelect} />}
+    />
+  )
+}
 ```
-
-Reference: [Link to documentation or resource](https://example.com)

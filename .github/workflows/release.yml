@@ -32,7 +32,7 @@ jobs:
           sudo apt-get install -y \
             libxkbcommon-dev libxkbcommon-x11-0 libx11-xcb1 libwayland-dev \
             libx11-dev libxcursor-dev libxi-dev libxrandr-dev pkg-config \
-            minisign xvfb xauth x11-utils python3-xlib python3-pil python3-yaml tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+            minisign xvfb xauth x11-utils python3-xlib python3-pil python3-yaml python3-markdown-it tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: tools/installer

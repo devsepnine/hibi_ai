@@ -118,10 +118,10 @@ Use the project’s thresholds first. Crossing a default target calls for a revi
 
 | Smell | Fix |
 |---|---|
-| Function over 50 LOC | Extract a helper when it has a distinct responsibility |
-| Nesting > 4 levels | Guard clauses / early returns |
+| Long function with multiple responsibilities | Extract a helper for a distinct responsibility |
+| Deep nesting that obscures the normal path | Use guard clauses or early returns |
 | Magic numbers | Named constants |
-| Long parameter list, more than 5 | Options object |
+| Long parameter list with related arguments | Group arguments in an options object when they belong together |
 | Boolean-flag soup | Split into separate functions; for state, use one union or state machine. A second boolean that must stay in sync is the signal |
 | Dead code / commented blocks | Delete |
 
@@ -218,7 +218,7 @@ Name tests after the behavior they demonstrate. Use `tdd-workflow` for tests and
 
 ## Self-review after code changes
 
-If the user asks to recheck only one fix, trace the affected path. Otherwise review the full current change. For each changed behavior, follow the caller and the inputs it actually supplies through to the result the check asserts. Report which earlier findings are resolved and which paths still need verification. See [Reviewer Actions](references/review-checklist.md#reviewer-actions).
+Derive the expected outcome from the request and the caller’s contract before reading the test assertions. Check whether the selected paths and assertions cover that outcome. Follow [Reviewer Actions](references/review-checklist.md#reviewer-actions) to set the scope and report the result.
 
 Report a local run with its observed result. To say a check runs automatically for this change, verify that the trigger applies and its command selects the check. To report that it passed in CI, confirm the check ran and passed for the revision under review.
 

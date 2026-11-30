@@ -7,7 +7,7 @@ description: Build, type, test, and security verification loop. Use before repor
 
 A comprehensive verification system for Claude Code sessions.
 
-Phases 1 to 6 are proxies: a green build, type check, and test suite say the code is consistent, not that the change does what was asked. Phase 7 checks the real artifact. Only a run that includes Phase 7 may report `Overall: READY`; a partial scope such as `/verify quick`, `pre-commit`, or Continuous Mode reports `Overall: PARTIAL`, and Phase 7 runs once, at completion.
+Phases 1 to 6 check the code and its tests. Run Phase 7 once at completion to check the actual artifact. Report `Overall: NOT READY` if a required check within the requested scope fails or remains inconclusive. When all required checks pass, report `Overall: PARTIAL` for a limited run such as `/verify quick`, `pre-commit`, or Continuous Mode. Report `Overall: READY` when full verification passes, including Phase 7.
 
 ## When to Use
 
@@ -52,12 +52,8 @@ Exercise the changed behavior with the repository's test runner. Record passed, 
 Follow the data and permission boundaries affected by the change. Check input handling, credential exposure, and logs. Use the repository's scanner where available and select the relevant file types. Report paths only for potential secrets. If using a shell search, check which tool the name invokes and whether its file filters cover the intended paths. For a normal `rg` or `grep` search, exit code 1 means no matches and a value above 1 indicates an error.
 
 ### Phase 6: Diff Review
-```bash
-# Show what changed
-git status --short
-git diff --stat
-git diff --cached --stat
-```
+
+Read the changes between the requested base and target, including commits for a branch review. When local work is in scope, inspect the working tree and index against that base and read relevant untracked files.
 
 Review each changed file for:
 - Unintended changes
@@ -89,21 +85,25 @@ Exercise the changed behavior directly and read the result:
 
 ## Output Format
 
-When auditing a collection, record which items were inventoried, which contracts were checked together, and which behaviors were executed. For example, compile a caller against the interface its guide links to. In a repeated review, revisit relevant paths that previous rounds did not exercise and report the scope of any zero finding result.
+When auditing a collection, record which items were inventoried, which contracts were checked together, and which behaviors were executed. For example, compile a caller against the interface its guide links to.
 
-After running all phases, produce a verification report:
+On a repeated review, revisit paths within the requested scope that earlier passes missed. Report the review as complete with no findings only when every consequential outcome in scope has supporting evidence and no defect remains. Identify any outcome that still lacks evidence. When available, consult Reviewer Actions in `coding-standards` for the full procedure.
+
+For a limited run that excludes Phase 7, record `Artifact: N/A` and state the scope. If Phase 7 is required but cannot be run, record `Artifact: INCONCLUSIVE` and identify the missing evidence.
+
+Report the results for the requested scope. If a required check yields no result, record `INCONCLUSIVE` and the reason in that row. Use `N/A` for checks outside the scope or inapplicable to the project. Include counts only when measured.
 
 ```
 VERIFICATION REPORT
 ==================
 
-Build:     [PASS/FAIL/N/A]
-Types:     [PASS/FAIL/N/A] (X errors)
-Lint:      [PASS/FAIL/N/A] (X warnings)
-Tests:     [PASS/FAIL/N/A] (passed, failed, skipped; coverage if measured)
-Security:  [PASS/FAIL/N/A] (X issues)
+Build:     [PASS/FAIL/INCONCLUSIVE/N/A]
+Types:     [PASS/FAIL/INCONCLUSIVE/N/A] (X errors)
+Lint:      [PASS/FAIL/INCONCLUSIVE/N/A] (X warnings)
+Tests:     [PASS/FAIL/INCONCLUSIVE/N/A] (passed, failed, skipped; coverage if measured)
+Security:  [PASS/FAIL/INCONCLUSIVE/N/A] (X issues)
 Diff:      [X files changed]
-Artifact:  [PASS/FAIL/INCONCLUSIVE] (what was run, what was observed)
+Artifact:  [PASS/FAIL/INCONCLUSIVE/N/A] (evidence or reason)
 Failure paths: [PASS/FAIL/INCONCLUSIVE/N/A] (scenarios, state after failure, evidence or limits)
 UI evidence: (links to success and failure screenshots when applicable)
 

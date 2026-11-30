@@ -35,7 +35,7 @@ Step 4 is usually one small script that imports the same library version the app
    - What a symbol search misses: JSON an API returns, a DB column, a wire or file format, another language reading the same bytes, a feature flag, config, code three hops downstream.
 4. **Rate each risk honestly**, with a real chance of happening and a real cost if it does. Keep confirmed risks; list checked-and-cleared ones separately. Cite real `file:line`; a search that finds nothing is still an answer; never invent a caller or an API.
 5. **Prove the safety fact.** Write the script or test that runs the real code, run it, and paste the output.
-6. **For a wide change**, fan out: one `Agent` per surface, namely persistence, wire/API, concurrency/timing, and UI, in a single message, each with this skill's ladder, then merge. Keep a risk two lenses found independently, and re-verify any single-lens finding before reporting it.
+6. For a wide change, examine persistence, wire contracts, concurrency and timing, and UI separately. Delegate the surfaces in parallel when available and authorized. Otherwise trace them directly. Apply the evidence ladder to each surface and recheck risks found from only one perspective before reporting.
 
 ## What to hand back
 

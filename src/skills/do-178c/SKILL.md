@@ -40,30 +40,14 @@ The full objective-to-owner map is in `references/objectives-map.md`.
 1. **Classify the assurance level, A to E.** Judge failure impact and blast radius, then assign a tier. The tier is the master dial for every later step. See `references/assurance-levels.md`.
 2. **Establish the requirements baseline.** For A/B work, write the Problem 1-Pager from CLAUDE.md section 1 and capture acceptance evals before implementing, cross-referencing `eval-harness`. The baseline is what traceability traces to.
 3. **Implement; surface derived requirements.** As you build, any behavior introduced below the spec, such as a retry, a cache, a default, or an error code, is a derived requirement. Surface it, do not bury it. See Derived-Requirement Feedback below.
-4. **Build bidirectional traceability.** Link every requirement forward to its code and tests, and every changed unit backward to a requirement. Flag orphans. See `references/traceability.md`.
-5. **Run tier-scaled verification.** Delegate the activity to `verification-loop` and the tests/thresholds to `tdd-workflow`, then add structural coverage at the tier's required level. See Structural Coverage below.
-6. **Get independent verification.** Reviewer != author: run the post-work review gate, which is the `code-reviewer` agent where agents are installed, otherwise a separate reviewing pass against `coding-standards` → `references/review-checklist.md`, or a human reviewer. For A-tier, add the `assurance-auditor` agent where available; human review is required either way.
-7. **QA sign-off.** Compose the existing gates rather than inventing a new one: `verification-loop` must report READY and the `pull-request` pre-PR checklist must pass before the change is considered done.
+4. **Build the trace matrix for tiers A and B.** Link every requirement forward to its code and tests, and every changed unit backward to a requirement. Flag orphans. See `references/traceability.md`.
+5. **Run tier-scaled verification.** Use `verification-loop` for the checks required by the selected tier and project. Use `tdd-workflow` for applicable tests and coverage thresholds. See Structural Coverage below.
+6. **Get independent verification.** Follow the selected tier and project review requirements. Use `code-reviewer` where available, or a separate review against `coding-standards` → `references/review-checklist.md` or a human reviewer. For A and B, use the independent review mechanism defined in the classification guide. Tier A also requires human review and uses `assurance-auditor` where available.
+7. **QA sign-off.** Complete the change when its tier requirements and the project's completion criteria are satisfied. If the project requires observing the changed behavior, exercise it and record the result before sign-off. A passing limited run covers only the checks it executed. Report any required check still pending. For tiers requiring full verification, confirm that `verification-loop` reports `READY`. Apply the `pull-request` checklist when preparing a PR is in scope.
 
 ## Assurance Levels
 
-The tier is the master dial. It sets the required rigor for coverage, traceability, review, and security on every step above. Classify once, early; everything downstream reads from it.
-
-| Tier | DO-178C | Failure impact | Examples | Required rigor, dialing existing gates |
-|---|---|---|---|---|
-| A | Catastrophic | Irreversible; data/money/security loss | auth, payments, crypto, DB migration/deletion | Max: requirements-based tests + decision/branch coverage, with MC/DC aspirational; bidirectional traceability; independent `code-reviewer` + `assurance-auditor` + human review; `security-review` sign-off; full `verification-loop` |
-| B | Hazardous | Major breakage, hard to reverse | core business logic, public API contracts, persistent state | High: decision/branch coverage; traceability matrix; independent `code-reviewer`, with `assurance-auditor` recommended; `verification-loop` |
-| C | Major | Degraded UX, recoverable | internal features, dashboards, non-critical endpoints | Standard: baseline coverage, see `tdd-workflow`; `code-reviewer`; `/verify` |
-| D | Minor | Cosmetic, easily fixed | logging, copy, styling | Light: lint/type-check; review optional |
-| E | No effect | Throwaway/experimental | scratch scripts, spikes | None required |
-
-See `references/assurance-levels.md` for the classification guide.
-
-Agent and slash-command names in the table assume Claude Code. Codex installs
-skills only. There, read `code-reviewer` as "a separate reviewing pass or a
-human reviewer", `assurance-auditor` as optional-where-available with human
-review required either way, and `/verify` as the `verification-loop` skill. The
-required rigor does not change with the harness; only the mechanism does.
+At the start of the change, use the impact of failure to select a tier from the [classification guide](references/assurance-levels.md). Apply that row’s testing, traceability, independent review, and security requirements.
 
 ## Structural Coverage
 
@@ -73,9 +57,9 @@ Structural coverage measures which parts of the code the tests actually exercise
 - **Decision/branch coverage**: every branch of every decision taken both ways, true and false.
 - **MC/DC, short for Modified Condition/Decision Coverage**: each condition independently shown to affect the decision outcome. This is the A-tier ideal, but most JS/TS/Python toolchains cannot measure true MC/DC, so do not gate on it; treat it as aspirational.
 
-Gate at statement coverage, then decision/branch coverage, per the tier table above. Defer actual percentages to `tdd-workflow`, which owns the numbers.
+Check structural coverage at the level required by the selected tier. Use the thresholds in `tdd-workflow`.
 
-When coverage reveals unexercised code, triage it: **dead code**, which is unreachable and has no requirement, should be removed; **deactivated code**, which is intentionally inactive such as a feature flag or a guarded fallback, should be justified and documented, not deleted.
+Classify reachable required behavior without a covering test as `needs-test` and add a test for its outcome. Remove dead code that is unreachable and serves no requirement. For deliberately deactivated paths, such as a disabled feature, document the condition and the reason to retain them.
 
 ## Derived-Requirement Feedback
 
@@ -100,7 +84,7 @@ Reuse the IDs the harness already produces as the trace key: ticket IDs from `co
 Link to these; do not duplicate their content.
 
 - `tdd-workflow`: requirements-based tests and coverage thresholds; owns the numbers.
-- `verification-loop`: build/type/lint/test/security verification activity and the READY gate.
+- `verification-loop`: run the checks required for the tier and report their scope and results.
 - `eval-harness`: acceptance evals that form the requirements baseline.
 - `dependency-design`: coupling and dependency-direction scrutiny.
 - `blast-radius`: pre-merge breakage hunt; its evidence-ladder floor scales with the tier.

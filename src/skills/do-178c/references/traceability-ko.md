@@ -4,8 +4,6 @@
 
 이 reference는 trace 규율만을 소유한다. 요구사항은 정의하지 않으며 CLAUDE.md section 1 "Problem 1-Pager"와 `eval-harness` skill을 참조한다. 테스트 자체도 정의하지 않으며 `tdd-workflow` skill을 참조한다. trace를 감사하는 review gate도 정의하지 않으며 CLAUDE.md section 4와 `code-reviewer` agent를 참조한다.
 
-> 아래의 에이전트·슬래시 커맨드 이름은 Claude Code를 전제한다. Codex는 skill만 설치받으므로, 거기서는 `code-reviewer` 를 별도의 검토 패스 또는 사람 리뷰어로, `assurance-auditor` 를 가능한 환경에서만 추가하는 것으로 읽되 사람 리뷰는 어느 경우든 필수이며, `/verify` 를 `verification-loop` skill로 읽는다. 요구되는 rigor는 하네스에 따라 달라지지 않고 수단만 달라진다.
-
 ## Why Bidirectional
 
 한 방향만으로는 한 종류의 실패만 잡는다. 두 방향이 모두 필요하다.
@@ -64,11 +62,6 @@ forward 검사는 요구사항 쪽에서 본 테스트 완전성 gate다. 테스
 
 backward 검사는 과잉 엔지니어링이 취향이 아니라 구조적으로 잡히는 지점이다.
 
-## When to Maintain It
+## 추적 매트릭스의 적용 범위
 
-rigor를 criticality tier에 묶는다. `do-178c` skill의 tier 표를 참조한다.
-
-- **Tier A / B**: trace 매트릭스는 **required**이다. `assurance-auditor` agent가 독립 review gate의 일부로 forward와 backward 검사를 모두 감사한다.
-- **Tier C and below**: 선택사항이다. 리뷰어가 혼란스러운 변경에 대해 여전히 요청할 수 있으나, gate로 강제되지는 않는다.
-
-`assurance-auditor` agent는 이 두 검사의 감사를 소유하고, `tdd-workflow` skill은 그것들이 가리키는 테스트를 소유하며, 이 reference는 그 둘 사이의 연결만을 소유한다.
+A와 B등급에서는 독립 검토자가 추적 매트릭스를 양방향으로 확인한다. C 이하에서는 변경을 이해하는 데 필요할 때 사용한다. 등급과 환경에 따른 검토자 지정 및 사람 검토 요건은 [등급별 검증 기준](assurance-levels-ko.md)을 따른다.

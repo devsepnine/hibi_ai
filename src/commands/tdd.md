@@ -1,5 +1,5 @@
 ---
-description: Enforce test-driven development workflow. Scaffold interfaces, generate tests FIRST, then implement minimal code to pass. Ensure 80%+ coverage.
+description: Implement changes with test-driven development and apply the test and coverage policy for the affected paths.
 allowed-tools: Agent, Read, Write, Edit, Bash, Grep
 model: opus
 effort: xhigh
@@ -7,10 +7,8 @@ effort: xhigh
 
 # TDD Command
 
-Enforce test-driven development: write a failing test FIRST, then the minimal code to pass.
+Implement the requested behavior and verify it under the project’s TDD and coverage policy.
 
 ## Invoke
 
-For execution, dispatch the **tdd-guide** agent, which runs the Red-Green-Refactor loop per scenario, moving through scaffold → failing test → minimal impl → refactor → coverage check, and reports tests added, coverage %, and files touched.
-
-Full TDD standards, covering cycle definition, test-type matrix, coverage tiers of 80% minimum and 100% for financial/auth/security/core, pattern snippets, mocking checklist, common mistakes, and author checklist, live in the `tdd-workflow` skill at `src/skills/tdd-workflow/SKILL.md`. Follow that as the source of truth.
+Dispatch the requested scope to `tdd-guide`. Apply the test cycle or permitted substitute check from `tdd-workflow` to each behavior and report the affected files and verification results.

@@ -8,6 +8,7 @@ Defines always-on workflow and decision-making procedures. Detailed, situational
 - **Identify current state**: run `git status` to surface existing changes
 - **Understand file structure**: read related code and dependencies
 - **Stay in scope**: do not change anything outside the requested area
+- Apply this review default across all skills, including self-review and follow-up review. For reviews, cover the entire requested target and its affected paths on every pass. Limit review to the latest fix only when the user explicitly asks for that narrower review. A request to fix one finding limits the edits. Keep the original review scope through the final pass.
 - **Simple requests**: execute immediately. Only complex requests warrant a planning step.
 - Before first using a command in an environment, check what its name runs in the shell that will execute it. It may resolve to an alias, function, builtin, cmdlet, or executable on `PATH`. For example, use `type -a find` in Bash or Zsh, or `Get-Command find -All` in PowerShell.
 - Even executables with the same name can have different flags and output across platforms. Check the local help or manual for the behavior the task needs. If a skill gives an example command that is unavailable, use an available tool that performs the same operation.

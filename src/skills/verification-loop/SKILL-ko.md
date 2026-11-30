@@ -7,7 +7,7 @@ description: Build, type, test, and security verification loop. Use before repor
 
 Claude Code 세션을 위한 종합 검증 시스템.
 
-Phase 1~6은 대리 지표다: build·타입 체크·테스트가 green이면 코드가 일관적이라는 뜻이지, 변경이 요청대로 동작한다는 뜻이 아니다. Phase 7이 실제 결과물을 확인한다. Phase 7을 포함한 실행만 `Overall: READY`를 보고할 수 있다. `/verify quick`, `pre-commit`, 지속 모드 같은 부분 범위는 `Overall: PARTIAL`을 보고하고, Phase 7은 완료 시점에 한 번 실행한다.
+Phase 1부터 6까지는 코드와 테스트를 점검한다. 완료 시점에 Phase 7을 한 번 실행해 실제 결과물을 확인한다. 요청 범위 안의 필수 검사가 실패하거나 결과를 확인할 수 없으면 `Overall: NOT READY`로 보고한다. 필수 검사를 모두 통과하면 `/verify quick`, `pre-commit`, 지속 모드처럼 범위가 제한된 실행은 `Overall: PARTIAL`로 보고한다. Phase 7을 포함한 전체 검증을 통과하면 `Overall: READY`로 보고한다.
 
 ## 사용 시점
 
@@ -52,12 +52,8 @@ Phase 1~6은 대리 지표다: build·타입 체크·테스트가 green이면 �
 변경된 데이터와 권한 경계를 따라 입력 처리, 자격 증명 노출, 로그를 확인한다. 저장소 스캐너가 있으면 대상 파일 형식에 맞춰 실행한다. 시크릿 후보는 경로만 보고한다. 셸에서 검색할 때는 그 이름이 실행하는 도구와 해당 도구의 파일 필터가 검사 대상 경로를 포함하는지 확인한다. 일반적인 `rg` 또는 `grep` 검색에서 종료 코드 1은 일치 없음이고 1보다 크면 검색 오류다.
 
 ### Phase 6: Diff Review
-```bash
-# Show what changed
-git status --short
-git diff --stat
-git diff --cached --stat
-```
+
+사용자가 지정한 기준과 대상 사이의 변경 내용을 읽는다. 브랜치 검토에는 커밋된 변경을 포함한다. 로컬 작업이 범위에 있으면 해당 기준 대비 작업 트리와 인덱스를 확인하고 관련 미추적 파일도 열어 본다.
 
 변경된 각 파일에 대해 검토:
 - 의도하지 않은 변경
@@ -89,21 +85,25 @@ git diff --cached --stat
 
 ## 출력 포맷
 
-여러 항목을 전수 검토할 때는 목록 확인, 연관된 계약 대조, 실제 실행의 범위를 각각 기록한다. 예를 들어 상세 예제의 호출자를 진입 문서에 선언된 인터페이스와 함께 컴파일한다. 반복 리뷰에서는 이전 회차에 빠진 관련 경로를 확인하고, 결함이 0건이면 그 판정이 적용되는 범위를 적는다.
+여러 항목을 전수 검토할 때는 목록 확인, 연관된 계약 대조, 실제 실행의 범위를 각각 기록한다. 예를 들어 상세 예제의 호출자를 진입 문서에 선언된 인터페이스와 함께 컴파일한다.
 
-모든 phase를 실행한 후 검증 보고서를 산출한다:
+반복 리뷰에서는 요청 범위 안에서 이전 회차에 빠진 경로를 확인한다. 범위 안의 주요 결과마다 근거가 있고 남은 결함이 없을 때만 리뷰를 완료하고 지적 사항이 없다고 보고한다. 근거가 부족한 결과는 따로 밝힌다. `coding-standards`를 사용할 수 있으면 리뷰어 액션에서 상세 절차를 확인한다.
+
+Phase 7이 요청 범위 밖이면 `Artifact: N/A`로 기록하고 검증 범위를 밝힌다. Phase 7이 필수인데 실행할 수 없으면 `Artifact: INCONCLUSIVE`로 기록하고 부족한 근거를 밝힌다.
+
+요청 범위에 맞춰 검증 결과를 보고한다. 필수 검사에서 결과를 얻지 못하면 해당 항목에 `INCONCLUSIVE`와 사유를 기록한다. 범위 밖이거나 프로젝트에 적용되지 않는 검사는 `N/A`로 기록한다. 수치는 측정한 경우에만 적는다.
 
 ```
 VERIFICATION REPORT
 ==================
 
-Build:     [PASS/FAIL/N/A]
-Types:     [PASS/FAIL/N/A] (X errors)
-Lint:      [PASS/FAIL/N/A] (X warnings)
-Tests:     [PASS/FAIL/N/A] (passed, failed, skipped; coverage if measured)
-Security:  [PASS/FAIL/N/A] (X issues)
+Build:     [PASS/FAIL/INCONCLUSIVE/N/A]
+Types:     [PASS/FAIL/INCONCLUSIVE/N/A] (X errors)
+Lint:      [PASS/FAIL/INCONCLUSIVE/N/A] (X warnings)
+Tests:     [PASS/FAIL/INCONCLUSIVE/N/A] (passed, failed, skipped; coverage if measured)
+Security:  [PASS/FAIL/INCONCLUSIVE/N/A] (X issues)
 Diff:      [X files changed]
-Artifact:  [PASS/FAIL/INCONCLUSIVE] (what was run, what was observed)
+Artifact:  [PASS/FAIL/INCONCLUSIVE/N/A] (근거 또는 사유)
 Failure paths: [PASS/FAIL/INCONCLUSIVE/N/A] (scenarios, state after failure, evidence or limits)
 UI evidence: (links to success and failure screenshots when applicable)
 

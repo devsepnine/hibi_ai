@@ -1,4 +1,4 @@
-"""List a skill catalog and identify identical Markdown instruction bodies."""
+"""List a skill catalog and locate matching instruction bodies and paragraphs."""
 
 import argparse
 import hashlib
@@ -8,6 +8,19 @@ import stat
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+
+try:
+    import yaml
+    from markdown_it import MarkdownIt
+except ModuleNotFoundError as error:
+    if error.name not in {"markdown_it", "yaml"}:
+        raise
+    print("Install inventory dependencies with python3 -m pip install markdown-it-py PyYAML.", file=sys.stderr)
+    sys.exit(2)
+
+
+MARKDOWN = MarkdownIt("commonmark").enable("table")
 
 
 def fail_walk(error):
@@ -42,14 +55,28 @@ def instruction_body(path):
     if lines and lines[0].rstrip() == "---":
         for index, line in enumerate(lines[1:], 1):
             if line.rstrip() == "---":
-                return "".join(lines[index + 1:]).strip()
-    return text.strip()
+                try:
+                    header = yaml.compose("".join(lines[1:index]), Loader=yaml.BaseLoader)
+                except yaml.YAMLError:
+                    break
+                if isinstance(header, yaml.MappingNode):
+                    return "".join(lines[index + 1:])
+                break
+    return text
+
+
+def prose_paragraphs(body):
+    tokens = MARKDOWN.parse(body)
+    for opening, content in zip(tokens, tokens[1:]):
+        if opening.type == "paragraph_open" and content.type == "inline":
+            yield " ".join(line.strip() for line in content.content.splitlines())
 
 
 def inventory(root):
     skills = []
     missing = []
     matches = defaultdict(list)
+    paragraph_files = defaultdict(list)
     for folder in sorted(root.iterdir()):
         if folder.name.startswith(".") or not folder.is_dir():
             continue
@@ -65,15 +92,22 @@ def inventory(root):
             relative = path.relative_to(root).as_posix()
             files.append(relative)
             body = instruction_body(path)
-            if body:
-                digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+            if body.strip():
+                digest = hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
                 matches[digest].append(relative)
+                for paragraph in set(prose_paragraphs(body)):
+                    paragraph_files[paragraph].append(relative)
         skills.append({"folder": folder.name, "instruction_files": files})
 
     return {
         "skills": skills,
         "directories_without_entry": missing,
         "matching_bodies": sorted(paths for paths in matches.values() if len(paths) > 1),
+        "matching_paragraphs": [
+            {"paragraph": paragraph, "files": sorted(paths)}
+            for paragraph, paths in sorted(paragraph_files.items())
+            if len(paths) > 1
+        ],
     }
 
 

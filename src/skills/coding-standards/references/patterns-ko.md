@@ -2,11 +2,7 @@
 
 ## API 응답 형식
 
-```typescript
-type ApiResponse<T> =
-  | { success: true; data: T; meta?: { total: number; page: number; limit: number } }
-  | { success: false; error: string; details?: unknown }
-```
+응답 상태를 판별자로 사용해 각 상태에서 허용되는 필드를 표현한다. HTTP 응답 형식과 페이지네이션 예제는 `backend-patterns`의 API 설계를 참고한다.
 
 ## Custom Hooks 패턴
 
