@@ -1,7 +1,7 @@
 {
- "commit": "d6c619b3ee3290e12fde8c2c06ba6c5319c6f432",
- "content_sha256": "c79e9685935f449547fa70f4208308e6cd55193c8e82f93f2478edab38484697",
- "generation": 250,
+ "commit": "4b145d9e89244045570fd150aca0ad90e850d9a1",
+ "content_sha256": "fe2a48b476fe2cebec0f858f5cb8fdd8ea636c63ffd9ef3ea007d4efbe298b4c",
+ "generation": 251,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -43,14 +43,14 @@
    ]
   },
   "agents/code-reviewer.md": {
-   "archive_sha256": "062d78d5dfb8cd20521ca30ad8896cc8dee2476ea07fe8d262e220a9c8aa4084",
+   "archive_sha256": "a67e96525593a5a276123374784e5f3e2de47002dcc560010316fe3a2dde5b69",
    "files": {
     "agents/code-reviewer.md": {
      "mode": 420,
-     "sha256": "adea002065a500f97eb0f4892a181fc54b4f7ee6982ce1415131fdebd798baa2"
+     "sha256": "926fedaf8f4fbf04e92a9d67e779a9c8d06603eea00c395ccfaf0a22f223dc04"
     }
    },
-   "sha256": "1eef9264f8d45608c2f2ea05933a0f34c41a838a8b08a27c856577516a54feb0",
+   "sha256": "23bc41d0ff29da240e464cbade02e97dd7e04b99b6bda7e26517c34d97284607",
    "targets": [
     "claude"
    ]
@@ -368,14 +368,14 @@
    ]
   },
   "commands/review-panel.md": {
-   "archive_sha256": "af46819d77573ea096ab21f1b45d5c0e6e673ce2e8b786ae3cefb391825f97a9",
+   "archive_sha256": "8773635b222a14c8aec83a032aaf7d99f30e5378d50ca8cd19bfcdcbe70eca1a",
    "files": {
     "commands/review-panel.md": {
      "mode": 420,
-     "sha256": "53c9f3158a1893ebc33e46cbf48115afa99b871ca4a520ec4e57ef0863276f9d"
+     "sha256": "ed371753f7fa8f43198fa09aab893abb1b8241e7f638628f32ea0cfd54e4dae5"
     }
    },
-   "sha256": "62ad76f9b592788cf2d38882db540fb92fe11b4da1325dd920d591994bf4eda3",
+   "sha256": "3317a65d974752c199c112f4f60134805cfade18511d92b5ecffba53ca451111",
    "targets": [
     "claude"
    ]
@@ -1850,7 +1850,7 @@
    ]
   },
   "skills/coding-standards": {
-   "archive_sha256": "f43c2139465bf92b3ab081b2f0b056ca1ec1b756522286a8585fbcdbb7e9a0e7",
+   "archive_sha256": "f27a7fcd0eb9796c9b9c5325641f6dc77a19bce481de1adbdc31496465c87fc9",
    "files": {
     "skills/coding-standards/SKILL.md": {
      "mode": 420,
@@ -1874,10 +1874,10 @@
     },
     "skills/coding-standards/references/review-checklist.md": {
      "mode": 420,
-     "sha256": "00b854b8d02c834089224a835344a7153158c57a49d32ad7827fcf9c0ef6e262"
+     "sha256": "ac97fff645b6628c6b41b933fd0542785bc772b094ccfbaa4c24666b399c3c45"
     }
    },
-   "sha256": "3f10f80d3f73e3e84cd5f85920ee840848133a6aba260e8189b1a7948a226fe1",
+   "sha256": "5eb05434b7c2ea072442144ae0dcc3d71ef870150b6bc4d3b5530fd37bed1c5d",
    "targets": [
     "claude",
     "codex"
@@ -2516,15 +2516,19 @@
    ]
   },
   "skills/pull-request": {
-   "archive_sha256": "855a15c1309e61ce8f330c880d88b7374aca4fbfb7ce4e7360e9f126a3b0d6a1",
+   "archive_sha256": "a17c67201c3dd61df182a1867184d0b5a3d9dcef947226912e2a2ea5a28983f3",
    "files": {
     "skills/pull-request/SKILL.md": {
      "mode": 420,
-     "sha256": "d86e56ee6085db2e3f4df22bf6ab427028c9b179f74937140f3a4d47f5044b78"
+     "sha256": "9129bfe2563285feb08ef7e81127293256688380e618abfefb07b22c077bf21e"
     },
     "skills/pull-request/evals/evals.json": {
      "mode": 420,
-     "sha256": "bfd490a7f9511dd09d580f22c523a309069f269caed191af176ea58c3aebf470"
+     "sha256": "7da49f5bcb4e0b8f777d48205264022060b6940d14bfa47e39206270bea584bb"
+    },
+    "skills/pull-request/evals/fixtures/label-review.json": {
+     "mode": 420,
+     "sha256": "b302958c41c3ba75b687b78cfc2335d96905051fe26fd265bc3d53f56dca083a"
     },
     "skills/pull-request/evals/trigger-eval.json": {
      "mode": 420,
@@ -2532,14 +2536,14 @@
     },
     "skills/pull-request/references/pr-body.md": {
      "mode": 420,
-     "sha256": "807493b2e26455439183140296ad441a486f94c3f8299f75805074f7a2c8e2bc"
+     "sha256": "3e7efe7130e07a8774556c4c917b6046705fe5242d6078c0b641839bdeb515c5"
     },
     "skills/pull-request/references/upstream-config.md": {
      "mode": 420,
      "sha256": "a85ceffa7f52c33db99a1c7374b755caf41ac28d548de19cc433f162127972e8"
     }
    },
-   "sha256": "a1cacb5c0b4af86db398ff4ec0265e41c269258a3813fed66cc640e8a2b0d592",
+   "sha256": "8c6198e5432fbc16f4176293d6a63d5f58ea1f054d45175b1f3777797d7ecf0d",
    "targets": [
     "claude",
     "codex"
