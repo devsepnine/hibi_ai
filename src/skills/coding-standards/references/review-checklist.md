@@ -39,7 +39,7 @@ Check the proposed fix against the documented recovery path. Submitting the wron
 - [ ] **D**ependency Inversion: high-level modules depend on abstractions such as a trait or interface, not concretions
 
 ### Clean Code
-- [ ] Where existing code implements the same rule, compare its inputs, results, and error contract to decide whether it can be reused.
+- [ ] **Find the existing owner first.** When a change adds a branch, field, or initialization logic to an existing flow, look in the same file and nearby callers for a function that already owns that responsibility. If one exists, compare its input, storage, and failure contracts to decide whether the new logic belongs there.
 - [ ] Intention-revealing names; avoid `data`, `tmp`, and single-letter loops except indices
 - [ ] Each function does one thing at one level of abstraction
 - [ ] Side effects such as I/O, network, and mutation of shared state isolated to boundary layers
