@@ -1,7 +1,7 @@
 {
- "commit": "beb5db687cc53cc36fa6a7acd6b240a730254076",
- "content_sha256": "7894366026034ea1a65ca9725090304db8e422318f57c4524636fb00d8c866e5",
- "generation": 255,
+ "commit": "a2b59f1b2d9d0ffe7ed6e6fa0bdaa81bd0feec35",
+ "content_sha256": "a6486b3c926772fc3ef0a00649267f5f6f6f5744926b5a14cf5d3346d88af4df",
+ "generation": 256,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -1850,11 +1850,11 @@
    ]
   },
   "skills/coding-standards": {
-   "archive_sha256": "886aa91923bbe6adcd91cb95a3d2a4e6012d2ec67ddb97c1bed182ad8aa83114",
+   "archive_sha256": "6ca3561df2f62594d6f88dc939927578721c50c243df147388962edd475b86cb",
    "files": {
     "skills/coding-standards/SKILL.md": {
      "mode": 420,
-     "sha256": "275e3c9ecca76486ffdf7181d4fbdeca85e419b095c3981085b0f447d04e220c"
+     "sha256": "5a2efde5ebcb6e1a12c15b4eea709b5a991e71d4e85df9e56b58614579de12f4"
     },
     "skills/coding-standards/evals/evals.json": {
      "mode": 420,
@@ -1874,10 +1874,10 @@
     },
     "skills/coding-standards/references/review-checklist.md": {
      "mode": 420,
-     "sha256": "ada8a9bb1be02a9f2cbc9236f9986e64dab3b977ca97f41aea0e08fba05d2fd2"
+     "sha256": "bef9437935e8fb2d36baef08f9d11f76661afb3707d36ae4aed50785bee6df6f"
     }
    },
-   "sha256": "788f00676e1ff86f4af0d33b434791370325a70dce86bf194f4ff1a1af8d6f03",
+   "sha256": "dc5da4eb64b825cfda08275cd0e5f83313c40fcfb9b4308a20065861c9dfa835",
    "targets": [
     "claude",
     "codex"
@@ -1960,7 +1960,7 @@
    ]
   },
   "skills/dependency-design": {
-   "archive_sha256": "d255277bc11bc16ba97fd036613825ec0a107fd817744ca645cd5d769218c979",
+   "archive_sha256": "1acb753d55ade220616014051480e18952546563f843296b7e4c4e3613f6a2bd",
    "files": {
     "skills/dependency-design/SKILL.md": {
      "mode": 420,
@@ -2068,14 +2068,14 @@
     },
     "skills/dependency-design/rules/dependency-subtract-before-add.md": {
      "mode": 420,
-     "sha256": "b43cf1ab766340da331e2687c2642dcd830c3576340aa35e41634bf430c71322"
+     "sha256": "92e8e400f4d7d39da55c01c14ec4575e0bf0afb8fbe231a4d5d2c6971f315768"
     },
     "skills/dependency-design/rules/dependency-unidirectional.md": {
      "mode": 420,
      "sha256": "28491f15038c7abe220722e3337d20bd0dc0547c0ff83098df8c01b2164e596d"
     }
    },
-   "sha256": "b994d3cc8d65fdbcc27c53bd5d00a02cc906d5e494589b7a77f33ee190357bdf",
+   "sha256": "056cd1a03a6dbce1aaf7a90c06878955a53fcbc16c2ca737cfa6ae859798c855",
    "targets": [
     "claude",
     "codex"
@@ -3276,11 +3276,11 @@
    ]
   },
   "skills/tdd-workflow": {
-   "archive_sha256": "5214f3716d13e2ba2518bcd0af65401f8d66f25119aa406db21e83401bdccc91",
+   "archive_sha256": "0ef852606f46ca9f62b1b80191317e77cb522554bb58e8d273fa0ac621871790",
    "files": {
     "skills/tdd-workflow/SKILL.md": {
      "mode": 420,
-     "sha256": "e3b39cac973af9a2d65477c68345b1b80547d8c75f07e6edea2cdc98a7d263ed"
+     "sha256": "2b74a0007d4ea291f743a6a840f320c08b34f64f7a72f111bca96677166f6747"
     },
     "skills/tdd-workflow/evals/evals.json": {
      "mode": 420,
@@ -3291,7 +3291,7 @@
      "sha256": "e69e6089114322ddceafae96f3cabcc56a255be22f14864f3e8ba29acab8ec21"
     }
    },
-   "sha256": "942da452e4e2651566ad4a1302b4334a7a61423f03d1e799dafc8e11f241e1af",
+   "sha256": "623b2d9dc39dff8498fcd97d0ede7ca67ddeb4c3c55737f42b5e979533b7fcc8",
    "targets": [
     "claude",
     "codex"
@@ -3408,14 +3408,14 @@
    ]
   },
   "skills/verification-loop": {
-   "archive_sha256": "bdebbbacb6f1600e58d50ba8340418077fee37c1b35d4940da1b1dff7ff5496f",
+   "archive_sha256": "c2c86f9ae1db48ffee87a4274f53f41b34c3a1e5615139611b671691f6d096b9",
    "files": {
     "skills/verification-loop/SKILL.md": {
      "mode": 420,
-     "sha256": "3b6243d3a08d78d9073fe049dd50692cc897a10c1bbc7983284150e79a0d79d4"
+     "sha256": "96cd823d912f23ee60d77fded2f4df29752bafd381d4f55ad9b497afb016812a"
     }
    },
-   "sha256": "b9f40e32a52fcdec6d0342bc3c623e3fcf6cf4850d97d380dc793c916006308f",
+   "sha256": "aa97a8433faf272b3023a6a9d5d087e19e87ad31209dd22b5aca484dab9cb5ec",
    "targets": [
     "claude",
     "codex"
