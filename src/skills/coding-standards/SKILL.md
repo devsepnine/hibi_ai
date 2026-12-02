@@ -14,7 +14,7 @@ Universal coding standards. Language/framework specifics delegate to sibling ski
 - **Readability first, code is the spec**: code is read more than written; names, types, and structure document the *what*, comments carry only the *why*. See Comments below.
 - **KISS**: simplest solution that works; no premature optimization.
 - **DRY**: extract shared logic; no copy-paste.
-- **YAGNI**: don't build for speculative needs; refactor when required.
+- **YAGNI**: Build for current requirements. Keep a single caller's logic in its owning module. Extract a private helper when naming a step makes the flow clearer. Introduce a shared abstraction for current callers with the same contract or a boundary the design already needs.
 - **SOLID**: SRP / OCP / LSP / ISP / DIP. One reason to change per module.
 
 ## Model one real case at a time
@@ -42,6 +42,8 @@ Apply the same reasoning to mutation. In TypeScript a `readonly` view still perm
 When reviewing AI generated code in an unfamiliar language, follow one value from input through mutation to its result. Predict what happens if the value is missing or another caller changes it. Check the prediction with the compiler or a focused test. Use what the language reveals to revise the design.
 
 ## Naming
+
+**Name the value or action.** Use familiar project terms and plain verbs, such as `processingCurrency` and `fetchPaymentMethod`. Add a qualifier when it distinguishes a real variant.
 
 ```typescript
 // Variables: descriptive, intent-revealing
@@ -90,6 +92,8 @@ A discriminated union controls which fields a branch can read. TypeScript struct
 
 ### Boundaries
 Parse external input such as request bodies, env, files, and third-party responses into a named domain type once, where it enters. Inside, trust the type: no re-validation, `?.`, or `?? default` guarding a value the type says exists. This covers shape and type checks only. Authorization and output encoding still apply, see `security-review`.
+
+**Read API-owned values from the API.** Use the existing client or response mapping for a value the API owns. When the value is absent, follow the contract's handling for missing data. Add a client default only when the contract or an agreed product decision defines it.
 
 ### Async / Await
 ```typescript

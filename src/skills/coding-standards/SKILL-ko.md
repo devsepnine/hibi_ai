@@ -14,7 +14,7 @@ description: "Design and review code under project conventions: domain types, mu
 - **가독성 우선, 코드가 곧 명세다**: 코드는 작성보다 읽히는 일이 많다. *무엇*은 이름·타입·구조가 문서화하고, 주석은 *왜*만 담는다. 아래 주석 섹션을 참조한다.
 - **KISS**: 동작하는 가장 단순한 솔루션; 성급한 최적화 금지.
 - **DRY**: 공통 로직 추출; 복사-붙여넣기 금지.
-- **YAGNI**: 추측성 요구를 위해 만들지 말 것; 필요해질 때 리팩토링한다.
+- **YAGNI**: 현재 요구를 구현한다. 호출자가 하나인 로직은 그 로직을 맡는 모듈에 둔다. 단계에 이름을 붙이면 흐름이 더 명확해질 때 내부 함수를 추출한다. 현재 호출자들이 같은 계약을 공유하거나 설계에 필요한 경계가 있을 때 공용 추상화를 도입한다.
 - **SOLID**: SRP / OCP / LSP / ISP / DIP. 모듈당 변경 이유는 하나.
 
 ## 실제 사례 하나로 모델 다듬기
@@ -42,6 +42,8 @@ description: "Design and review code under project conventions: domain types, mu
 익숙하지 않은 언어로 AI가 작성한 코드를 리뷰할 때는 입력값 하나가 어디서 바뀌고 어떤 결과로 돌아오는지 직접 따라간다. 값이 없거나 다른 호출자가 변경하면 어떻게 될지 예측하고, 컴파일러나 작은 테스트로 확인한다. 예측과 실제가 달랐던 지점을 다음 설계에 반영한다.
 
 ## 명명
+
+**값이나 동작을 이름으로 드러낸다.** `processingCurrency`, `fetchPaymentMethod`처럼 프로젝트에서 익숙한 용어와 평범한 동사를 쓴다. 실제 동작이나 값의 차이를 구별할 때 수식어를 붙인다.
 
 ```typescript
 // Variables: descriptive, intent-revealing
@@ -90,6 +92,8 @@ function activeNames(users: readonly { name: string; active: boolean }[]): strin
 
 ### 경계
 요청 body, env, 파일, 서드파티 응답 같은 외부 입력은 들어오는 지점에서 한 번, 이름 있는 도메인 타입으로 parse한다. 그 안쪽에서는 타입을 신뢰한다: 타입상 존재하는 값을 재검증·`?.`·`?? default`로 감싸지 않는다. 이는 shape·타입 검사에만 해당한다. 인가와 출력 인코딩은 그대로 적용한다. `security-review`를 참조한다.
+
+**API가 관리하는 값은 API에서 읽는다.** API가 관리하는 값은 기존 클라이언트나 응답 매핑에서 읽는다. 값이 빠졌으면 계약에 정의된 누락 처리 방식을 따른다. 클라이언트 기본값은 계약이나 합의된 제품 결정에 정의된 경우에 추가한다.
 
 ### Async / Await
 ```typescript

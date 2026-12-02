@@ -16,17 +16,19 @@ Ensures all code follows TDD principles with comprehensive test coverage.
 
 ## Core Principles
 
-1. **Tests BEFORE code**: write failing test first, then implement
+1. **Tests BEFORE code**: demonstrate the expected failure with a test, then implement
 2. Apply the coverage tiers below to changed files.
 3. **Success and failure considered together**: select reachable error and boundary cases from the changed contract and risk, not from coverage numbers alone
 4. **Behavior, not implementation**: call the code the way its users do and assert what they observe against a literal expected value, as described in Assertion Strength
+
+**Add tests for missing coverage.** Before writing a test or changing the implementation, compare existing tests with the expected behavior. Reuse a test that would catch the regression. When an existing test exercises the scenario and lacks the required assertion, strengthen it. Add a case when a requirement calls for it or an input, entry point or failure path can break independently and lacks coverage. Keep an exploratory reproduction in the suite when it meets the same criteria.
 
 ## Red-Green-Refactor Cycle
 
 | Step | Action | Verify |
 |------|--------|--------|
 | 1. Describe the behavior | Identify the caller and expected outcome | Matches the requirement |
-| 2. Red | Run the failing case with the project's test runner | Fails for the intended behavior |
+| 2. Red | Run the selected existing or new test with the project's runner before changing the implementation | Fails for the intended behavior |
 | 3. Green | Implement and rerun the same case | Observed result matches the expectation |
 | 4. Refactor | Run the affected tests | Observable behavior stays the same |
 | 5. Verify coverage | Use the project's coverage tool | Compare the measurement with the applicable threshold |
@@ -181,7 +183,7 @@ Rerun the smallest failing test with the project's runner. Compare the first rel
 
 Apply the items below to behaviors that require tests. For a behavior with a permitted waiver, verify the justification and the actual result of the substitute check.
 
-- [ ] Test written FIRST and saw it fail, which proves Red, for the intended reason; a failure from setup, import, or typo is not Red, fix the test first
+- [ ] An existing or new test failed for the intended reason before the implementation change. Resolve setup, import or typo errors before verifying Red.
 - [ ] The test would fail if the required outcome or effect were missing
 - [ ] Implementation makes test pass without modifying test
 - [ ] Reachable failure and boundary cases selected using [failure case design](#design-failure-cases-before-code), with inapplicable categories explained

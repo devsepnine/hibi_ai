@@ -9,7 +9,7 @@ A comprehensive verification system for Claude Code sessions.
 
 Phases 1 to 6 check the code and its tests.
 
-**Check the actual artifact at completion.** Run Phase 7 once at completion to check the actual artifact.
+**Check the actual artifact at completion.** Ensure Phase 7 covers the final artifact.
 
 **Readiness requires evidence within scope.** Report `Overall: NOT READY` if a required check within the requested scope fails or remains inconclusive. When all required checks pass, report `Overall: PARTIAL` for a limited run such as `/verify quick`, `pre-commit`, or Continuous Mode. Report `Overall: READY` when full verification passes, including Phase 7.
 
@@ -32,6 +32,8 @@ Before running code, builds, tests, or development servers:
 5. If the MCP is unavailable, no configuration matches, or execution tools are absent, state the limitation and use an otherwise permitted shell command. Do not create or rewrite saved configurations just to run a check. If a start request has an uncertain outcome, check sessions before retrying or falling back to avoid duplicate processes.
 
 Select commands from the project's documentation, manifest, and CI, then use the execution setup above. If the project has no corresponding step, record `N/A` with the reason and continue with applicable checks.
+
+**Reuse applicable verification results.** Before running a check, identify the outcome it must prove and look for existing evidence. Count one run toward each requirement it directly verifies. Reuse a result when its artifact, exercised path and test environment still apply to the change. Rerun affected checks when changes to code, dependencies, configuration or test setup invalidate the evidence, or when a fresh run is required. Cite the original run when reporting reused results.
 
 ## Verification Phases
 
