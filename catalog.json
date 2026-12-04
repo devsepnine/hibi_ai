@@ -1,7 +1,7 @@
 {
- "commit": "a2b59f1b2d9d0ffe7ed6e6fa0bdaa81bd0feec35",
- "content_sha256": "a6486b3c926772fc3ef0a00649267f5f6f6f5744926b5a14cf5d3346d88af4df",
- "generation": 256,
+ "commit": "313d7c6a7871b9dd1afa6567b47038e1b032d3c3",
+ "content_sha256": "a62c31a600065f541621ca19319555642a411a8c8b58329766717c815c6e6d01",
+ "generation": 257,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -472,27 +472,27 @@
    ]
   },
   "config/AGENTS.md": {
-   "archive_sha256": "654c4d100bbd39fda46446637670a5763514c08edf22dcbfc696b0a5ec838ab4",
+   "archive_sha256": "c3d0e9f696787bc9a58d0fbd924ee2817cba76f2fd4b453c0bdf90cc5d038303",
    "files": {
     "AGENTS.md": {
      "mode": 420,
-     "sha256": "6a764978c186a925a3977bcfdfe208cb8c2ecce8ce3885d465564283aee3f1b2"
+     "sha256": "13e5925e11a2f9d1692d68beabde0f17951ac947a8951c715c94da8b40318d96"
     }
    },
-   "sha256": "ecfd2a1e53618981424bcc8ae027efa551b42e56352061e9d420abf4e30eb17b",
+   "sha256": "6215d91df8d3255d22389101315c318eb771d1a81118e244070c6dba2f46af19",
    "targets": [
     "codex"
    ]
   },
   "config/CLAUDE.md": {
-   "archive_sha256": "b1e2a1a56b492a2d51588a3f689f1201ed88f2ea4a1f62b80564b3efada21ee0",
+   "archive_sha256": "5c9d16524cc1e13d2c5d742ec67013523cba311f3fa907436702ee7e2f0b074d",
    "files": {
     "CLAUDE.md": {
      "mode": 420,
-     "sha256": "f7f43f1472b573c60e43bf9d37d8a79a5854ee9f81d6f638a1e8c95aca506e00"
+     "sha256": "09a0de94f08fc215d86ed84eb66fb1e428469c699e70074f5d0546112e86dfa7"
     }
    },
-   "sha256": "b142153e3acbfe725a51003ac7f476477d1a4eaa1daf5ac732f6098c5c531d05",
+   "sha256": "6c9405e3bdac6fbdfd8485ca45c51b4dcecc028d554194998bd96b196c6e22dd",
    "targets": [
     "claude"
    ]
@@ -1850,7 +1850,7 @@
    ]
   },
   "skills/coding-standards": {
-   "archive_sha256": "6ca3561df2f62594d6f88dc939927578721c50c243df147388962edd475b86cb",
+   "archive_sha256": "a6328e0c899969500912519acaa1a87f7121ec1e339898e184240ae21c979994",
    "files": {
     "skills/coding-standards/SKILL.md": {
      "mode": 420,
@@ -1874,10 +1874,10 @@
     },
     "skills/coding-standards/references/review-checklist.md": {
      "mode": 420,
-     "sha256": "bef9437935e8fb2d36baef08f9d11f76661afb3707d36ae4aed50785bee6df6f"
+     "sha256": "d842cc5e166b0e3a35314778dc1c37f8b2491dc3d84dd9d886f104fa8c4778bb"
     }
    },
-   "sha256": "dc5da4eb64b825cfda08275cd0e5f83313c40fcfb9b4308a20065861c9dfa835",
+   "sha256": "cddad27c03cef6186a65b055593d0eb94fabc7480bf8f509ed7b097913790a06",
    "targets": [
     "claude",
     "codex"
