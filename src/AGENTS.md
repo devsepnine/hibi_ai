@@ -13,6 +13,7 @@ This document defines the baseline execution rules Codex follows consistently ac
 - Identify current state first: file structure, related code, and existing changes via `git status`.
 - Do not change anything outside the requested scope.
 - Apply this review default across all skills, including self-review and follow-up review. For reviews, cover the entire requested target and its affected paths on every pass. Limit review to the latest fix only when the user explicitly asks for that narrower review. A request to fix one finding limits the edits. Keep the original review scope through the final pass.
+- In every code review, apply [Confirm a defect in actual behavior](skills/coding-standards/references/review-checklist.md#confirm-a-defect-in-actual-behavior) before marking a runtime finding as a defect, assigning severity, or requesting a fix. This includes self-review, PR review, follow-up review, and independent review.
 - Execute simple requests immediately; only complex requests warrant a planning step.
 
 ## 3. Planning criteria

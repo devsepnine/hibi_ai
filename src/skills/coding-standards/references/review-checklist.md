@@ -17,9 +17,15 @@ Use the labels below for findings that warrant a change. For suspected runtime d
 
 ### Confirm a defect in actual behavior
 
-Before building a reproduction for a suspected runtime defect, identify the expected behavior and establish that the input, stored state and configuration can occur together through a supported entry point in the release under review. For a mocked integration response, ground the fields and values relevant to the failure in the API contract, an observed response or the code that produces the response. If the suspected failure depends on routing or rollout, verify that the request reaches that code in the target release. Trace the trigger to the caller's result or the saved state, and check whether validation prevents it or documented recovery changes the outcome.
+Before reproducing a suspected runtime defect, identify the expected behavior and establish that the input, stored state, configuration, and event order can occur together through a supported entry point in the target release. For a state transition, verify the starting state and the sequence that leads to the trigger. Ground each material condition of a mocked response in the API contract, an observed response, or the code that produces it. If routing or rollout matters, verify that the request reaches the affected code in the target release.
 
-- **Confirmed defect**. Show a reproducible execution or cite the code and configuration that establish the full path. State the expected and actual outcomes and distinguish what you observed from what you traced. This evidence can justify a release hold when the impact warrants it, even before a production incident.
+Before assigning severity or requesting a fix in any review, check and cite both parts of each confirmed runtime finding. Apply the same check to findings from another reviewer before including them in the report.
+
+**Supported trigger.** Name the entry point, starting state, and trigger. Cite evidence that they can occur in that order under the target configuration.
+
+**Result.** State the expected and actual outcomes. Trace the trigger to the caller or saved state, including any validation or recovery, and identify the result as observed or traced.
+
+- **Confirmed defect**. Evidence establishes both the supported trigger and the incorrect result. This can justify a release hold when the impact warrants it, even before a production incident.
 - **Conditional risk**. Investigate the unresolved condition using the available evidence before reporting. If it remains open, state what was reproduced and what evidence would settle the question. Defer the severity rating and code change request until the condition is established. Withhold final approval only when resolving that condition could change whether the change can merge.
 - **Ruled out for this path**. If a guard prevents the failure or recovery fulfills the contract, cite that evidence and close the finding for this path.
 
