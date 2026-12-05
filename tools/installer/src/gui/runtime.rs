@@ -8,6 +8,7 @@ use crate::fs::installer::preferences::{Accent, Appearance};
 use crate::loading::{self, ProcessingChannels};
 
 pub struct Runtime {
+    pub(super) source_updates: super::source_updates::SourceUpdates,
     pub(super) updater: super::updates::State,
     pub language: super::Language,
     pub(super) accent: Accent,
@@ -43,6 +44,7 @@ impl Runtime {
 
     pub(super) fn empty() -> Self {
         Self {
+            source_updates: Default::default(),
             updater: Default::default(),
             language: super::Language::English,
             theme_choice: Default::default(),
@@ -72,7 +74,7 @@ impl Runtime {
         let settings = crate::fs::installer::preferences::load();
         self.restore_preferences(settings.as_ref().ok());
         thread::spawn(move || {
-            let result = App::new().map(|mut app| {
+            let result = App::new(crate::source::Refresh::Cached).map(|mut app| {
                 if let Err(error) = settings {
                     super::preferences::report_load_error(&mut app, error);
                 }
@@ -102,6 +104,7 @@ impl Runtime {
             self.updater = Default::default();
         }
         self.poll_initialization();
+        let catalog_changed = self.source_updates.poll();
         if let Some(Err(error)) = self.appearance.tick() {
             self.error = Some(format!("Could not save display settings: {error:#}"));
         }
@@ -111,9 +114,16 @@ impl Runtime {
             }
             return;
         };
+        if catalog_changed && app.target_cli.is_some() && app.current_view != View::Loading {
+            app.refresh_pending_notice();
+        }
         let result = match app.current_view {
             View::Loading => {
+                let scanning_scope = app.refreshing;
                 loading::tick_loading(app, &self.channels.refresh_rx);
+                if scanning_scope && app.current_view == View::List {
+                    app.refresh_pending_notice();
+                }
                 Ok(())
             }
             View::Preflighting => loading::tick_preflighting(app, &mut self.channels),
@@ -122,11 +132,20 @@ impl Runtime {
                 Ok(())
             }
             View::SourceSyncing => {
+                let manual_sync = app.source_sync_cancel_tx.is_some();
+                let previous_auto_update = app.source_auto_update;
                 app.tick();
                 if self.source_cancelling {
                     self.source_cancelling = !poll_cancelled_sync(app);
                 } else {
                     app.check_source_sync();
+                }
+                if app.current_view != View::SourceSyncing {
+                    if manual_sync || previous_auto_update != app.source_auto_update {
+                        self.source_updates.start(app);
+                    } else {
+                        self.source_updates.refresh_git_sources(app);
+                    }
                 }
                 Ok(())
             }
@@ -164,6 +183,7 @@ impl Runtime {
         };
         match rx.try_recv() {
             Ok(Ok(app)) => {
+                self.source_updates.start(&app);
                 self.app = Some(app);
                 self.init_rx = None;
             }
@@ -184,7 +204,10 @@ impl Runtime {
 fn poll_cancelled_sync(app: &mut App) -> bool {
     match app.source_sync_rx.as_ref().map(Receiver::try_recv) {
         Some(Err(TryRecvError::Empty)) => false,
-        _ => {
+        result => {
+            if let Some(Ok(payload)) = result {
+                app.apply_source_settings(payload.settings);
+            }
             app.source_sync_rx = None;
             app.source_sync_cancel_tx = None;
             app.source_sync_status = Some(crate::app::SyncStatus::Error("Cancelled".into()));
@@ -203,6 +226,51 @@ fn poll_cancelled_sync(app: &mut App) -> bool {
 mod tests {
     use super::*;
     use crate::gui::actions::Action;
+
+    #[test]
+    fn scope_scan_reports_catalog_error_without_losing_selection_or_scan_warning() {
+        use crate::app::test_support::{fresh_app, make_mcp_server};
+
+        let fixture = tempfile::tempdir().unwrap();
+        let mut app = fresh_app();
+        app.source_dir = fixture.path().to_owned();
+        std::fs::write(app.source_dir.join(crate::source::catalog::BASE), "{").unwrap();
+        app.sources
+            .push(crate::source::ResolvedSource::bundled(&app.source_dir));
+        app.target_cli = Some(crate::app::TargetCli::Claude);
+        app.mcp_scope = crate::mcp::McpScope::Local;
+        app.current_view = View::Loading;
+        app.refreshing = true;
+        app.workspace_update_notice = Some("Previous offer".into());
+        let mut selected = make_mcp_server();
+        selected.selected = true;
+        app.mcp_servers.push(selected);
+        let mut runtime = Runtime::empty();
+        runtime.app = Some(app);
+        runtime.tick();
+        assert_eq!(runtime.app.as_ref().unwrap().current_view, View::Loading);
+
+        let warning = "Cannot read Claude MCP registrations";
+        let mut server = make_mcp_server();
+        server.status = crate::mcp::McpStatus::Unknown;
+        runtime
+            .channels
+            .refresh_tx
+            .send(Ok(loading::RefreshResult::Mcp(
+                vec![server],
+                Some(warning.into()),
+            )))
+            .unwrap();
+        runtime.tick();
+        let app = runtime.app.as_ref().unwrap();
+
+        assert_eq!(app.current_view, View::List);
+        assert!(app.mcp_servers[0].selected);
+        assert_eq!(app.status_message.as_deref(), Some(warning));
+        let notice = app.workspace_update_notice.as_deref().unwrap();
+        assert!(notice.starts_with("Cannot check installed content:"));
+        assert!(notice.contains("EOF"));
+    }
 
     #[test]
     fn initialization_failure_is_visible_and_does_not_stay_busy() {
@@ -408,7 +476,7 @@ mod removal_tests {
 }
 
 #[cfg(test)]
-mod cancelled_source_tests {
+mod source_sync_tests {
     use super::*;
     use crate::app::sources::{RescanResult, SyncPayload};
     use crate::app::test_support::{fresh_app, make_mcp_server, make_plugin};
@@ -416,6 +484,40 @@ mod cancelled_source_tests {
     use crate::source::{ResolvedSource, SourceKind};
     use crate::tree::test_support::make_component;
     use std::path::Path;
+
+    #[test]
+    fn workspace_offers_replace_the_previous_current_status_only_in_workspace_views() {
+        use crate::gui::footer_notice;
+        let mut app = fresh_app();
+        app.status_message = Some("Content is up to date".into());
+        assert_eq!(
+            footer_notice(&app).as_deref(),
+            Some("Content is up to date")
+        );
+        app.workspace_update_notice = Some("Content updates (1): config/CLAUDE.md".into());
+        for view in [View::List, View::Diff, View::Search] {
+            app.current_view = view;
+            assert_eq!(
+                footer_notice(&app).as_deref(),
+                Some("Content updates (1): config/CLAUDE.md")
+            );
+        }
+        app.status_message = Some("Cannot read MCP registrations".into());
+        assert_eq!(
+            footer_notice(&app).as_deref(),
+            Some("Cannot read MCP registrations; Content updates (1): config/CLAUDE.md")
+        );
+        for view in [View::CliSelection, View::Sources] {
+            app.current_view = view;
+            app.status_message = Some("Content is up to date".into());
+            assert!(footer_notice(&app).is_none());
+            app.status_message = Some("Source configuration saved".into());
+            assert_eq!(
+                footer_notice(&app).as_deref(),
+                Some("Source configuration saved")
+            );
+        }
+    }
 
     fn runtime_with_inventory() -> Runtime {
         let mut state = Runtime::empty();
@@ -438,6 +540,7 @@ mod cancelled_source_tests {
 
     fn replacement_payload() -> SyncPayload {
         SyncPayload {
+            settings: Default::default(),
             resolved: vec![ResolvedSource::bundled(Path::new("/replacement-only"))],
             summaries: vec!["cancelled".into()],
             had_error: true,
@@ -461,6 +564,33 @@ mod cancelled_source_tests {
         assert_eq!(app.mcp_servers[0].def.name, "demo");
         assert_eq!(app.plugins.len(), 1);
         assert_eq!(app.plugins[0].def.name, "demo");
+    }
+
+    #[test]
+    fn manual_sync_checks_only_the_settings_the_worker_resolved() {
+        let mut state = runtime_with_inventory();
+        let app = state.app.as_mut().unwrap();
+        app.source_entries.push(crate::source::SourceEntry::Git {
+            url: "https://example.invalid/removed.git".into(),
+            branch: None,
+            root: None,
+            map_to: None,
+        });
+        app.source_list_index = 1;
+        app.source_auto_update = true;
+        let (tx, rx) = mpsc::channel();
+        app.source_sync_rx = Some(rx);
+        app.source_sync_cancel_tx = Some(mpsc::channel().0);
+        let mut payload = replacement_payload();
+        payload.summaries.clear();
+        payload.had_error = false;
+        tx.send(payload).unwrap();
+        state.tick();
+        let app = state.app.as_ref().unwrap();
+        assert!(app.source_entries.is_empty());
+        assert_eq!(app.source_list_index, 0);
+        assert!(!app.source_auto_update);
+        assert!(!state.source_updates.checking());
     }
 
     #[test]

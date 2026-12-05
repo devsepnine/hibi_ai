@@ -75,6 +75,8 @@ Changes to `src/` merged into `main` are validated and published to the `catalog
 
 ## Configuration sources
 
+At startup the desktop app checks the signed catalog and the remote revision of each configured Git source. Select **Source updates available** to see which sources changed. Scroll to see the full list, then press `Esc` or select **Back**. Choose **Manage sources** and **Sync all** when you want to download the files.
+
 Open **Manage sources** to add HTTPS Git repositories or local folders. A source can provide a directory such as `skills/` or a catalog such as `mcps/mcps.yaml`. You can also edit `~/.hibi/sources.yaml`:
 
 ```yaml

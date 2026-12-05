@@ -65,14 +65,38 @@ fn find_package_source_dir() -> Result<PathBuf> {
 // Sync & Resolve
 // ---------------------------------------------------------------------------
 
-/// Result of resolving sources: the resolved list plus any non-fatal warnings.
+#[derive(Default)]
+pub(crate) struct SourceSettings {
+    pub entries: Vec<SourceEntry>,
+    pub auto_update: bool,
+}
+
+impl SourceSettings {
+    fn load(warnings: &mut Vec<String>) -> Self {
+        match config::load_config() {
+            Ok((entries, auto_update)) => Self {
+                entries,
+                auto_update,
+            },
+            Err(error) => {
+                warnings.push(format!("Failed to load sources.yaml: {error}"));
+                Self::default()
+            }
+        }
+    }
+}
+
+/// Available sources, resolution warnings, and whether a Git checkout awaits its first sync.
 pub struct ResolveResult {
     pub sources: Vec<ResolvedSource>,
     pub warnings: Vec<String>,
+    pub needs_initial_sync: bool,
+    pub(crate) settings: SourceSettings,
 }
 
 /// Result of a full sync operation (source resolve).
 pub(crate) struct SyncReport {
+    pub settings: SourceSettings,
     pub resolved: Vec<ResolvedSource>,
     pub summaries: Vec<String>,
     pub had_error: bool,
@@ -92,6 +116,7 @@ pub(crate) fn sync_all_sources(
     if cancel_rx.try_recv().is_ok() {
         summaries.push("  cancelled".to_string());
         return SyncReport {
+            settings: SourceSettings::load(&mut summaries),
             resolved: vec![ResolvedSource::bundled(source_dir)],
             summaries,
             had_error: true,
@@ -101,94 +126,93 @@ pub(crate) fn sync_all_sources(
     report_resolution(
         source_dir,
         summaries,
-        resolve_sources(source_dir, Refresh::Manual),
+        resolve_all_sources(source_dir, Refresh::Manual),
     )
 }
 
 fn report_resolution(
     source_dir: &Path,
     mut summaries: Vec<String>,
-    result: Result<ResolveResult>,
+    r: ResolveResult,
 ) -> SyncReport {
-    match result {
-        Ok(r) => {
-            if let Some(source) = r.sources.first().filter(|s| s.path != source_dir) {
-                if let Some(index) = source.path.parent().and_then(|p| catalog::read(p).ok()) {
-                    summaries.push(format!("  official content: {}", index.commit));
-                }
-            }
-            for s in &r.sources {
-                if s.kind == SourceKind::Git {
-                    if s.is_stale {
-                        summaries.push(format!("  {}: stale", s.label));
-                    } else {
-                        summaries.push(format!("  {}: updated", s.label));
-                    }
-                }
-            }
-            let had_error = !r.warnings.is_empty();
-            summaries.extend(r.warnings);
-            SyncReport {
-                resolved: r.sources,
-                summaries,
-                had_error,
-            }
+    if let Some(source) = r.sources.first().filter(|s| s.path != source_dir) {
+        if let Some(index) = source.path.parent().and_then(|p| catalog::read(p).ok()) {
+            summaries.push(format!("  official content: {}", index.commit));
         }
-        Err(e) => {
-            summaries.push(format!("  re-resolve failed: {}", e));
-            SyncReport {
-                resolved: vec![ResolvedSource::bundled(source_dir)],
-                summaries,
-                had_error: true,
-            }
+    }
+    for s in &r.sources {
+        if s.kind == SourceKind::Git {
+            let label = config::git_label(&s.label, s.branch.as_deref());
+            let status = if s.is_stale { "stale" } else { "updated" };
+            summaries.push(format!("  {label}: {status}"));
         }
+    }
+    let had_error = !r.warnings.is_empty();
+    summaries.extend(r.warnings);
+    SyncReport {
+        settings: r.settings,
+        resolved: r.sources,
+        summaries,
+        had_error,
     }
 }
 
-/// Resolve all sources: bundled (implicit first) + config entries in order.
-/// Last entry in config = highest priority.
-/// Warnings are collected instead of printed to stderr (TUI-safe).
-pub fn resolve_all_sources(bundled_dir: &Path) -> Result<ResolveResult> {
-    resolve_sources(bundled_dir, Refresh::Configured)
-}
-
-enum Refresh {
+#[derive(Clone, Copy)]
+pub(crate) enum Refresh {
+    #[cfg(feature = "gui")]
+    Cached,
     Configured,
     Manual,
 }
 
-fn resolve_sources(bundled_dir: &Path, refresh: Refresh) -> Result<ResolveResult> {
+#[derive(Clone, Copy)]
+enum GitAccess {
+    UseCache { clone_if_missing: bool },
+    Sync,
+}
+
+pub(crate) fn resolve_all_sources(bundled_dir: &Path, refresh: Refresh) -> ResolveResult {
     let mut sources = vec![ResolvedSource::bundled(bundled_dir)];
     let mut warnings = Vec::new();
+    let mut needs_initial_sync = false;
 
-    let (entries, auto_update) = match config::load_config() {
-        Ok(result) => result,
-        Err(e) => {
-            warnings.push(format!("Failed to load sources.yaml: {}", e));
-            (Vec::new(), false)
-        }
+    let settings = SourceSettings::load(&mut warnings);
+
+    let git_access = match refresh {
+        #[cfg(feature = "gui")]
+        Refresh::Cached => GitAccess::UseCache {
+            clone_if_missing: false,
+        },
+        Refresh::Configured if !settings.auto_update => GitAccess::UseCache {
+            clone_if_missing: true,
+        },
+        _ => GitAccess::Sync,
     };
-
-    let fetch = auto_update || matches!(refresh, Refresh::Manual);
     match catalog::resolve(
         bundled_dir,
-        fetch,
+        matches!(git_access, GitAccess::Sync),
         matches!(refresh, Refresh::Manual),
         &mut warnings,
     ) {
         Ok(path) => sources[0] = ResolvedSource::bundled(&path),
         Err(error) => warnings.push(format!("Official content: {error:#}")),
     }
-    for entry in entries {
-        match resolve_entry(&entry, fetch, &mut warnings) {
-            Ok(resolved) => retain_source(resolved, &mut sources, &mut warnings),
+    for entry in &settings.entries {
+        match resolve_entry(entry, git_access, &mut warnings) {
+            Ok(Some(resolved)) => retain_source(resolved, &mut sources, &mut warnings),
+            Ok(None) => needs_initial_sync = true,
             Err(e) => {
                 warnings.push(format!("Failed to resolve source: {}", e));
             }
         }
     }
 
-    Ok(ResolveResult { sources, warnings })
+    ResolveResult {
+        settings,
+        sources,
+        warnings,
+        needs_initial_sync,
+    }
 }
 
 fn retain_source(
@@ -213,33 +237,31 @@ fn retain_source(
 
 fn resolve_entry(
     entry: &SourceEntry,
-    auto_update: bool,
+    git_access: GitAccess,
     warnings: &mut Vec<String>,
-) -> Result<ResolvedSource> {
+) -> Result<Option<ResolvedSource>> {
     match entry {
         SourceEntry::Git {
             url,
             branch,
             root,
             map_to,
-        } => resolve_git(url, branch, root.as_deref(), map_to, auto_update, warnings),
-        SourceEntry::Local { path, root, map_to } => resolve_local(path, root.as_deref(), map_to),
+        } => resolve_git(url, branch, root.as_deref(), map_to, git_access, warnings),
+        SourceEntry::Local { path, root, map_to } => {
+            resolve_local(path, root.as_deref(), map_to).map(Some)
+        }
     }
 }
 
-/// Resolve a git source to a directory on disk.
-///
-/// `auto_update` picks which cost the caller accepts: set, every resolve reaches
-/// the network so the components are current; unset, an existing cache is taken
-/// as-is and the network is touched only when there is no cache to take.
+/// Resolve a Git source to its checkout when one is available.
 fn resolve_git(
     url: &str,
     branch: &Option<String>,
     root: Option<&str>,
     map_to: &Option<String>,
-    auto_update: bool,
+    access: GitAccess,
     warnings: &mut Vec<String>,
-) -> Result<ResolvedSource> {
+) -> Result<Option<ResolvedSource>> {
     config::validate_git_url(url)?;
     if let Some(branch) = branch {
         config::validate_branch(branch)?;
@@ -255,28 +277,28 @@ fn resolve_git(
         map_to: map_to.clone(),
     };
 
-    let fallback = || {
-        if git::cache_exists(&cache_dir) {
-            Some(cache_dir.clone())
-        } else {
-            git::legacy_cache_for(url, branch.as_deref())
+    let fallback = || git::cached_checkout(&cache_dir, url, branch.as_deref());
+    if let GitAccess::UseCache { clone_if_missing } = access {
+        let cached = fallback().map(|dir| make_resolved(dir, false));
+        if cached.is_some() || !clone_if_missing {
+            return Ok(cached);
         }
-    };
-    if !auto_update && let Some(cached) = fallback() {
-        return Ok(make_resolved(cached, false));
     }
 
     match git::clone_or_update(url, branch, &cache_dir) {
-        Ok(path) => Ok(make_resolved(path, false)),
+        Ok(path) => Ok(Some(make_resolved(path, false))),
         // A failed fetch is survivable while a previous clone is still on disk:
         // an offline user gets what they last synced, flagged stale, rather than
         // an empty component list.
         Err(e) => {
+            let label = config::git_label(url, branch.as_deref());
             let Some(cached) = fallback() else {
-                return Err(e);
+                anyhow::bail!("{label}: {e:#}");
             };
-            warnings.push(format!("Git fetch failed, using stale cache: {}", e));
-            Ok(make_resolved(cached, true))
+            warnings.push(format!(
+                "Git fetch failed, using stale cache: {label}: {e:#}"
+            ));
+            Ok(Some(make_resolved(cached, true)))
         }
     }
 }
@@ -387,10 +409,12 @@ mod tests {
         let report = report_resolution(
             bundled,
             vec!["bundled: local".into()],
-            Ok(ResolveResult {
+            ResolveResult {
+                settings: SourceSettings::default(),
                 sources: vec![ResolvedSource::bundled(bundled)],
                 warnings: vec!["Failed to load sources.yaml: invalid YAML".into()],
-            }),
+                needs_initial_sync: false,
+            },
         );
         assert!(report.had_error);
         assert_eq!(report.resolved.len(), 1);
@@ -409,10 +433,12 @@ mod tests {
         let report = report_resolution(
             bundled,
             Vec::new(),
-            Ok(ResolveResult {
+            ResolveResult {
+                settings: SourceSettings::default(),
                 sources: vec![ResolvedSource::bundled(bundled)],
                 warnings: Vec::new(),
-            }),
+                needs_initial_sync: false,
+            },
         );
         assert!(!report.had_error);
     }
@@ -435,9 +461,12 @@ mod tests {
                     root: Some(root.into()),
                     map_to: Some("skills".into()),
                 },
-                false,
+                GitAccess::UseCache {
+                    clone_if_missing: false,
+                },
                 &mut Vec::new(),
             )
+            .unwrap()
             .unwrap();
             let mut sources = vec![ResolvedSource::bundled(&base)];
             let mut warnings = Vec::new();
@@ -460,9 +489,12 @@ mod tests {
                 root: None,
                 map_to: Some("skills".into()),
             },
-            false,
+            GitAccess::UseCache {
+                clone_if_missing: true,
+            },
             &mut Vec::new(),
         )
+        .unwrap()
         .unwrap();
         let mut sources = Vec::new();
         let mut warnings = Vec::new();

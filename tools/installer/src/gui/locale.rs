@@ -81,6 +81,7 @@ catalog! {
     "Choose a workspace" => "작업 공간 선택", "ワークスペースを選択";
     "System theme" => "시스템 테마 따르기", "システム設定に従う";
     "Checking for updates…" => "업데이트 확인 중…", "更新を確認中…";
+    "Automatic source update checks are off" => "소스 업데이트 자동 확인이 꺼져 있습니다", "ソースの更新の自動確認はオフです";
     "Up to date" => "최신 버전입니다", "最新です";
     "Could not check for updates" => "업데이트를 확인할 수 없습니다", "更新を確認できません";
     "Could not open release page" => "릴리스 페이지를 열 수 없습니다", "リリースページを開けません";
@@ -101,8 +102,10 @@ catalog! {
     "Selected Codex CLI" => "Codex CLI 선택됨", "Codex CLI を選択しました";
     "Selected MCP servers are already registered" => "선택한 MCP 서버는 이미 등록되어 있습니다", "選択した MCP サーバーは登録済みです";
     "Resolved sources" => "소스를 확인했습니다", "ソースを確認しました";
+    "Source configuration saved. Choose Sync all to download Git sources." => "소스 설정을 저장했습니다. Git 소스를 받으려면 모두 동기화를 누르세요.", "ソース設定を保存しました。Git ソースをダウンロードするには「すべて同期」を選択してください。";
     "Operation finished; status refresh failed. Review the log." => "작업은 끝났지만 상태 갱신에 실패했습니다. 로그를 확인하세요.", "処理は終了しましたが、状態を更新できませんでした。ログを確認してください。";
     "Git URL must not contain credentials" => "Git URL에 인증 정보를 포함할 수 없습니다", "Git URL に認証情報を含めることはできません";
+    "Remote HEAD was not found" => "원격 저장소의 HEAD를 찾을 수 없습니다", "リモートリポジトリの HEAD が見つかりません";
     "The bundled source cannot be removed" => "기본 제공 소스는 제거할 수 없습니다", "同梱のソースは削除できません";
     "Root must be a directory inside the local source" => "루트는 로컬 소스 안의 디렉터리여야 합니다", "ルートにはローカルソース内のディレクトリを指定してください";
     "The source being edited is no longer available" => "편집 중인 소스를 더 이상 사용할 수 없습니다", "編集中のソースは利用できなくなりました";
@@ -259,6 +262,10 @@ catalog! {
     "Included with HIBI AI · Read only" => "HIBI AI에 포함됨 · 읽기 전용", "HIBI AI に同梱 · 読み取り専用";
     "Add source" => "소스 추가", "ソースを追加";
     "Check content updates" => "콘텐츠 업데이트 확인", "コンテンツ更新を確認";
+    "Source updates available" => "소스 업데이트 있음", "ソースの更新があります";
+    "Source update details" => "소스 업데이트 상세", "ソースの更新状況";
+    "Git source" => "Git 소스", "Git ソース";
+    "Could not check source updates" => "소스 업데이트 확인 실패", "ソースの更新を確認できませんでした";
     "Check content updates to load changes" => "콘텐츠 업데이트 확인을 눌러 변경분을 받으세요", "コンテンツ更新を確認して変更分を取得してください";
     "Content is up to date" => "콘텐츠가 최신 상태입니다", "コンテンツは最新です";
     "Sync all" => "모두 동기화", "すべて同期";

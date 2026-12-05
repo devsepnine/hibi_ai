@@ -19,6 +19,7 @@ impl Language {
                 "Removed from catalog: ",
                 "New in catalog: ",
                 "Check content updates to load changes",
+                "Source configuration saved. Choose Sync all to download Git sources.",
             ]
             .iter()
             .any(|prefix| message.contains(prefix))
@@ -96,6 +97,11 @@ const NOTICES: &[(&str, &str, &str)] = &[
         "ローカルの変更を確認 · {}",
     ),
     ("New in catalog: {}", "새 항목 {}개", "新規項目 {}件"),
+    (
+        "Remote branch or tag not found: {}",
+        "원격 브랜치나 태그를 찾을 수 없습니다: {}",
+        "リモートのブランチまたはタグが見つかりません: {}",
+    ),
     (
         "Invalid branch name: {}",
         "잘못된 브랜치 이름: {}",

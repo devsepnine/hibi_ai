@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -84,7 +85,7 @@ class Desktop:
         self.root = self.d.screen().root
         self.ocr_cache = None
 
-    def launch(self):
+    def launch(self, cwd=None):
         stub = self.home / "bin"
         stub.mkdir(exist_ok=True)
         for name in ("claude", "codex"):
@@ -106,7 +107,7 @@ esac
         self.log = (self.artifacts / "application.log").open("a")
         existing = {w.id for w in self.root.query_tree().children}
         self.process = subprocess.Popen([str(self.args.binary.resolve())], env=env,
-                                        cwd=Path(__file__).resolve().parents[3],
+                                        cwd=cwd or Path(__file__).resolve().parents[3],
                                         start_new_session=True, stdin=subprocess.DEVNULL,
                                         stdout=self.log, stderr=self.log)
         deadline = time.monotonic() + 15
@@ -894,6 +895,9 @@ esac
         self.check_palette_restore()
         self.close_window()
         self.remove_source_with_busy_cache()
+        self.check_source_update_without_sync()
+        self.check_scrollable_source_updates()
+        self.check_new_git_source_waits_for_sync()
         (self.artifacts / "results.json").write_text(json.dumps({"passed": self.results, "isolated_home": str(self.home)}, indent=2))
 
     def check_accent_restore(self):
@@ -1005,6 +1009,54 @@ esac
         self.passed("11c-settings-read-error")
         self.close_diff()
 
+    def check_new_git_source_waits_for_sync(self):
+        url = "https://example.invalid/new.git"
+        remote = self.home / "new-source-remote"
+        subprocess.run(["git", "init", "-q", remote], check=True)
+        (remote / "AGENTS.md").write_text("New source fixture")
+        subprocess.run(["git", "-C", remote, "add", "AGENTS.md"], check=True)
+        subprocess.run(["git", "-C", remote, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                        "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"], check=True)
+        subprocess.run(["git", "config", "--file", self.home / ".gitconfig",
+                        f"url.{remote.as_uri()}.insteadOf", url], check=True)
+        config = self.home / ".hibi/sources.yaml"
+        config.write_text("auto_update: false\nsources: []\n")
+        key = hashlib.sha256(json.dumps([url, None], separators=(",", ":")).encode()).hexdigest()
+        cache = self.home / ".hibi/cache/git" / key
+
+        self.launch()
+        self.click_text("Manage sources")
+        self.key("a")
+        self.key("1")
+        self.click_text("https://github.com/owner/repository.git")
+        for char in url:
+            self.key({":": "semicolon", "/": "slash", ".": "period"}.get(char, char), shift=char == ":")
+        for _ in range(4):
+            self.key("Return")
+        self.expect("Choose Sync all to download Git sources")
+        assert url in config.read_text() and not cache.exists()
+        self.passed("21-new-git-source-awaits-first-sync")
+        self.key("f")
+        self.expect("updated", timeout=20)
+        assert (cache / "AGENTS.md").read_text() == "New source fixture"
+        assert normalized("Choose Sync all to download Git sources") not in normalized(self.text())
+        self.passed("21b-new-git-source-synced")
+
+        subprocess.run(["git", "-C", remote, "branch", "archived"], check=True)
+        source = f"  - type: git\n    url: {url}\n"
+        config.write_text(f"auto_update: false\nsources:\n{source}{source}    branch: archived\n")
+        self.key("f")
+        self.expect("archived: updated", timeout=20)
+        subprocess.run(["git", "-C", remote, "branch", "-D", "archived"], check=True)
+        self.key("f")
+        self.expect("archived: stale", timeout=20)
+        frame = self.capture()
+        _, y, _, h = self.find("Branch: archived")
+        self.find("Cached version", (20, y + h, frame.width, frame.height))
+        assert self.label_bounds(self.words(), "Cached version", (20, 0, frame.width, y)) is None
+        self.passed("21c-only-the-offline-branch-is-stale")
+        self.close_window()
+
     def remove_source_with_busy_cache(self):
         url = "https://example.invalid/gui-smoke.git"
         key = hashlib.sha256(json.dumps([url, None], separators=(",", ":")).encode()).hexdigest()
@@ -1030,6 +1082,145 @@ esac
             self.passed("18-remove-source-with-busy-cache")
             self.click_text("Back")
             self.expect("Choose a workspace")
+        self.close_window()
+
+    def check_source_update_without_sync(self):
+        remote = self.home / "source-update-fixture"
+        subprocess.run(["git", "init", "-q", "-b", "main", remote], check=True)
+        env = dict(os.environ, GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="test@example.invalid",
+                   GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="test@example.invalid")
+
+        def git(*args, data=None):
+            return subprocess.check_output(["git", *args], cwd=remote, env=env, input=data).strip()
+
+        blob = git("hash-object", "-w", "--stdin", data=b"remote source")
+        tree = git("mktree", data=b"100644 blob " + blob + b"\tAGENTS.md\n")
+        revision = git("-c", "commit.gpgsign=false", "commit-tree", tree, "-m", "fixture")
+        git("update-ref", "refs/heads/main", revision)
+        git("restore", "--source=HEAD", "--worktree", "--", "AGENTS.md")
+        url_base = "https://example.invalid/"
+        url = url_base + remote.name
+        gitconfig = self.home / ".gitconfig"
+        template = self.home / "git-template"
+        template.mkdir()
+        defaults = self.home / "template-defaults.gitconfig"
+        git("config", "--file", defaults, "include.path", "transport.inc")
+        git("config", "--file", defaults, "remote.upstream.url", (self.home / "unreachable").as_uri())
+        git("config", "--file", template / "transport.inc", f"url.{remote.parent.as_uri()}/.insteadOf", url_base)
+        original_defaults = defaults.read_bytes()
+        (template / "config").symlink_to(defaults)
+        hooks = template / "hooks"
+        hooks.mkdir()
+        checkout_hook = hooks / "post-checkout"
+        checkout_marker = self.home / "checkout-hook-called"
+        checkout_hook.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(checkout_marker))}\n")
+        checkout_hook.chmod(0o755)
+        git("config", "--file", gitconfig, "init.templateDir", template)
+        git("config", "--file", gitconfig, "init.defaultBranch", "development")
+        branch_config = self.home / "development.gitconfig"
+        git("config", "--file", gitconfig, "includeIf.onbranch:development.path", branch_config)
+        git("config", "--file", branch_config, f"url.{(self.home / 'development-mirror').as_uri()}.insteadOf", url)
+        transport_config = self.home / "fixture.gitconfig"
+        config = self.home / ".hibi/sources.yaml"
+        config.write_text(f"sources:\n  - type: git\n    url: {url}\n  - type: local\n    path: {remote}\n")
+        key = hashlib.sha256(json.dumps([url, None], separators=(",", ":")).encode()).hexdigest()
+        cache = self.home / ".hibi/cache/git" / key
+        cache_config = self.home / "cache.gitconfig"
+        git("config", "--file", gitconfig, f"includeIf.gitdir:{cache.parent}/.path", cache_config)
+        git("config", "--file", cache_config, "init.templateDir", self.home / "not-the-clone-template")
+        git("config", "--file", cache_config, "clone.defaultRemoteName", "upstream")
+        git("config", "--file", cache_config, f"includeIf.hasconfig:remote.*.url:{url}.path", transport_config)
+        upload = self.home / "fixture-upload-pack"
+        upload.write_text('#!/bin/sh\necho "$SSH_ASKPASS_REQUIRE" > "$0.called"\nexec git-upload-pack "$@"\n')
+        upload.chmod(0o755)
+        git("config", "--file", transport_config, "remote.upstream.uploadpack", shlex.quote(str(upload)))
+        launcher = self.home / "launcher"
+        launcher.mkdir()
+        (launcher / "src").symlink_to(Path(__file__).resolve().parents[3] / "src")
+        self.launch(cwd=launcher)
+        self.find("Source updates available")
+        called = upload.with_suffix(".called")
+        assert called.is_file(), "Startup skipped the clone remote's transport settings"
+        assert called.read_text().strip() == "never", "Startup allowed an SSH authentication dialog"
+        assert defaults.read_bytes() == original_defaults, "Startup modified the shared template config"
+        assert not checkout_marker.exists(), "Startup ran a template checkout hook"
+        assert not cache.exists(), "Startup cloned the Git source"
+        self.passed("19a-source-update-from-ordinary-directory")
+        self.close_window()
+        called.unlink()
+
+        git("init", "-q", launcher)
+        git("-C", launcher, "config", f"url.{(self.home / 'unreachable').as_uri()}.insteadOf", url)
+        self.launch(cwd=launcher)
+        self.find("Source updates available")
+        assert called.is_file(), "Startup used the launcher repository's transport settings"
+        assert not cache.exists(), "Startup cloned the Git source"
+        self.passed("19-source-update-without-sync")
+        self.click_text("Manage sources")
+        self.expect("Connected libraries")
+        self.key("Down")
+        self.key("Down")
+        self.key("r")
+        self.expect("Disconnect this library?")
+        self.key("y")
+        self.expect("Connected libraries")
+        assert str(remote) not in config.read_text()
+        assert not cache.exists(), "Editing sources cloned the other Git source"
+        # A real clone writes to its local config, which would follow the template symlink.
+        (template / "config").unlink()
+        (template / "config").write_bytes(original_defaults)
+        self.key("f")
+        marker = cache / "AGENTS.md"
+        deadline = time.monotonic() + 20
+        while not marker.is_file() and time.monotonic() < deadline:
+            time.sleep(.1)
+        self.expect("Connected libraries", timeout=20)
+        assert marker.read_bytes() == b"remote source"
+        assert git("-C", cache, "rev-parse", "HEAD") == revision
+        assert checkout_marker.exists(), "Manual clone skipped the template checkout hook"
+        self.close_window()
+
+        next_revision = git("-c", "commit.gpgsign=false", "commit-tree", tree, "-p", revision, "-m", "update")
+        git("update-ref", "refs/heads/main", next_revision)
+        self.launch(cwd=launcher)
+        self.find("Source updates available")
+        assert git("-C", cache, "rev-parse", "HEAD") == revision, "Startup updated the cached Git source"
+        self.passed("19b-source-update-with-checkout-config")
+        self.close_window()
+        git("config", "--file", gitconfig, "--unset", "init.templateDir")
+        git("config", "--file", gitconfig, "--unset", "init.defaultBranch")
+        git("config", "--file", gitconfig, "--unset", "includeIf.onbranch:development.path")
+
+    def check_scrollable_source_updates(self):
+        remote = self.home / "many-updates"
+        url = "https://sample.invalid/libs"
+        subprocess.run(["git", "init", "-q", remote], check=True)
+        subprocess.run(["git", "-C", remote, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                        "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "fixture"], check=True)
+        branches = [f"release-{i:02}" for i in range(1, 33)]
+        subprocess.run(["git", "-C", remote, "update-ref", "--stdin"], check=True, text=True,
+                       input="".join(f"create refs/heads/{branch} HEAD\n" for branch in branches))
+        subprocess.run(["git", "config", "--file", self.home / ".gitconfig",
+                        f"url.{remote.as_uri()}.insteadOf", url], check=True)
+        (self.home / ".hibi/sources.yaml").write_text("sources:\n" + "".join(
+            f"  - type: git\n    url: {url}\n    branch: {branch}\n" for branch in [*branches, "missing-last"]))
+
+        self.launch()
+        self.window.configure(width=760, height=560)
+        self.d.sync()
+        self.click_text("Source updates available")
+        self.expect("Source update details")
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            self.wheel(330, 360, 46)
+            screen = normalized(self.text())
+            if "release32" in screen and "remotebranchortagnotfoundmissinglast" in screen:
+                break
+        else:
+            raise AssertionError("Last source and failed check were not reachable by scrolling")
+        self.passed("20-scrollable-source-updates")
+        self.key("Escape")
+        self.expect("Choose a workspace")
         self.close_window()
 
     def close(self):

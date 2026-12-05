@@ -386,7 +386,7 @@ impl Runtime {
             }
             View::SourceSyncing => {
                 if !self.source_cancelling {
-                    if let Some(tx) = app.source_sync_cancel_tx.take() {
+                    if let Some(tx) = &app.source_sync_cancel_tx {
                         let _ = tx.send(());
                     }
                     self.source_cancelling = true;

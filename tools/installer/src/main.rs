@@ -104,7 +104,7 @@ fn run_terminal() -> Result<()> {
         let mut terminal = Terminal::new(backend)?;
         let (tx, rx) = std::sync::mpsc::channel();
         thread::spawn(move || {
-            let _ = tx.send(App::new());
+            let _ = tx.send(App::new(source::Refresh::Configured));
         });
 
         let mut frame_idx = 0;

@@ -17,6 +17,7 @@ mod runtime;
 mod shortcuts;
 mod sidebar;
 mod source_forms;
+mod source_updates;
 mod sources;
 mod styles;
 mod text_input;
@@ -49,6 +50,7 @@ pub enum Message {
     Resized(iced::Size),
     SearchSubmitted,
     SearchEscape,
+    SourceUpdateDetails(bool),
     OperationLogScrolled(scrollable::Viewport),
 }
 
@@ -104,6 +106,12 @@ fn update(state: &mut Runtime, message: Message) -> Task<Message> {
             }
             _ => {}
         }
+    } else if state.source_updates.details_open && !state.close_requested {
+        match message {
+            Message::Action(Action::Key(key)) => return state.source_updates.key(key),
+            Message::SearchEscape => return state.source_updates.key(KeyCode::Esc),
+            _ => {}
+        }
     }
     let scroll = match &message {
         Message::Action(Action::Key(key)) => Some(*key),
@@ -117,6 +125,7 @@ fn update(state: &mut Runtime, message: Message) -> Task<Message> {
         _ => None,
     };
     match message {
+        Message::SourceUpdateDetails(open) => state.source_updates.details_open = open,
         Message::Update(event) => return updates::handle(state, event),
         Message::Window(command) => return command.run(),
         #[cfg(target_os = "windows")]
@@ -176,6 +185,18 @@ fn search_available(state: &Runtime) -> bool {
             .is_some_and(|app| app.current_view == View::List)
 }
 
+fn footer_notice(app: &App) -> Option<String> {
+    let workspace = matches!(app.current_view, View::List | View::Search | View::Diff);
+    let pending = app.workspace_update_notice.as_deref().filter(|_| workspace);
+    let status = app.status_message.as_deref().filter(|message| {
+        *message != crate::app::sources::CONTENT_UP_TO_DATE || workspace && pending.is_none()
+    });
+    match (status, pending) {
+        (Some(status), Some(offer)) => Some(format!("{status}; {offer}")),
+        (message, offer) => message.or(offer).map(str::to_owned),
+    }
+}
+
 fn theme(state: &Runtime) -> Theme {
     appearance::resolve(&state.theme_choice, state.system_mode, state.accent)
 }
@@ -190,6 +211,9 @@ fn view(state: &Runtime) -> Element<'_, Message> {
         page = page.push(updates::dialog(state));
     } else if state.close_requested {
         page = page.push(dialogs::close(lang, state.busy()));
+    } else if state.source_updates.details_open {
+        let auto_update = state.app.as_ref().is_some_and(|app| app.source_auto_update);
+        page = page.push(state.source_updates.details(lang, auto_update));
     } else if let Some(app) = &state.app {
         page = page.push(content(
             lang,
@@ -229,16 +253,27 @@ fn view(state: &Runtime) -> Element<'_, Message> {
         .app
         .as_ref()
         .filter(|app| !(app.current_view == View::Installing && app.processing_complete))
-        .and_then(|app| app.status_message.as_deref());
+        .and_then(footer_notice);
     let mut footer = row![].spacing(12).align_y(iced::Center);
     if let Some(message) = message {
         footer = footer.push(
             container(scrollable(
-                text(lang.notice(message)).size(11).style(styles::muted),
+                text(lang.notice(&message).into_owned())
+                    .size(11)
+                    .style(styles::muted),
             ))
             .max_height(30)
             .width(Fill),
         );
+    }
+    if !state.source_updates.details_open
+        && !state.close_requested
+        && !state.closing
+        && !state.updater.modal()
+        && !state.removal_pending()
+        && let Some(indicator) = state.source_updates.indicator(lang)
+    {
+        footer = footer.push(indicator);
     }
     footer = footer.push(
         iced::widget::pick_list(

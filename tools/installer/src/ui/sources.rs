@@ -79,14 +79,6 @@ fn render_list(f: &mut Frame, app: &App, area: Rect) {
             SourceEntry::Local { .. } => app.theme.success(),
         };
 
-        // Check if this source is stale (match by label, not positional index)
-        let stale = match entry {
-            SourceEntry::Git { url, .. } => {
-                app.sources.iter().any(|s| s.label == *url && s.is_stale)
-            }
-            _ => false,
-        };
-
         let mut spans = vec![
             Span::styled(format!("  {}", label), base_style),
             Span::styled(format!("  {}", kind_tag), Style::default().fg(kind_color)),
@@ -97,7 +89,7 @@ fn render_list(f: &mut Frame, app: &App, area: Rect) {
                 Style::default().fg(app.theme.text_muted()),
             ));
         }
-        if stale {
+        if entry.is_stale(&app.sources) {
             spans.push(Span::styled(
                 " (stale)",
                 Style::default().fg(app.theme.warning()),

@@ -112,7 +112,10 @@ pub(super) fn subscription(state: &Runtime) -> Subscription<Message> {
         iced::event::listen_with(|event, status, _| event_message(event, status)),
         iced::system::theme_changes().map(Message::SystemTheme),
     ]);
-    if state.busy() || matches!(state.updater, super::updates::State::Current(_)) {
+    if state.busy()
+        || state.source_updates.checking()
+        || matches!(state.updater, super::updates::State::Current(_))
+    {
         Subscription::batch([
             events,
             iced::time::every(Duration::from_millis(50)).map(|_| Message::Tick),

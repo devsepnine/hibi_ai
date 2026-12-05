@@ -44,19 +44,13 @@ fn source_list(lang: Language, app: &App) -> Element<'_, Message> {
     ));
     for (index, entry) in app.source_entries.iter().enumerate() {
         let (label, details) = entry_description(lang, entry);
-        let stale = match entry {
-            SourceEntry::Git { url, .. } => {
-                app.sources.iter().any(|s| s.label == *url && s.is_stale)
-            }
-            SourceEntry::Local { .. } => false,
-        };
         entries = entries.push(source_row(
             lang,
             index + 1,
             label,
             details,
             app.source_list_index == index + 1,
-            stale,
+            entry.is_stale(&app.sources),
         ));
     }
     let can_edit = editable_selection(app).is_some();

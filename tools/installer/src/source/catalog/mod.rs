@@ -83,6 +83,23 @@ pub(crate) fn read(base: &Path) -> Result<Catalog> {
     Ok(serde_json::from_slice(&fs::read(base.join(BASE))?)?)
 }
 
+pub(crate) fn active_catalog(bundled: &Path, root: &Path) -> Result<Catalog> {
+    read(if root == bundled {
+        bundled
+    } else {
+        root.parent().context("Missing snapshot directory")?
+    })
+}
+
+#[cfg(feature = "gui")]
+pub(crate) fn check_available(bundled: &Path, warnings: &mut Vec<String>) -> Result<bool> {
+    if !bundled.join(BASE).try_exists()? {
+        return Ok(false);
+    }
+    let root = resolve(bundled, true, false, warnings)?;
+    Ok(pending(&active_catalog(bundled, &root)?)?.is_some())
+}
+
 fn is_digest(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())
 }
@@ -239,17 +256,34 @@ pub(super) fn resolve(
     if !bundled.join(BASE).try_exists()? {
         return Ok(bundled.to_owned());
     }
-    let baseline = read(bundled)?;
     let cache = crate::paths::require_home_dir()?.join(".hibi/cache/official-content");
-    fs::create_dir_all(&cache)?;
-    let lock = fs::File::options()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(cache.join("sync.lock"))?;
-    lock.lock()?;
-    let cached = match current(&cache, &baseline, PUBLIC_KEY) {
+    resolve_at(bundled, &cache, online, activate, warnings)
+}
+
+fn resolve_at(
+    bundled: &Path,
+    cache: &Path,
+    online: bool,
+    activate: bool,
+    warnings: &mut Vec<String>,
+) -> Result<PathBuf> {
+    let baseline = read(bundled)?;
+    // Readers follow the atomically published index to a verified snapshot.
+    // Only publishers need to serialize their generation checks and writes.
+    let _publisher = if online {
+        fs::create_dir_all(cache)?;
+        let lock = fs::File::options()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(cache.join("sync.lock"))?;
+        lock.lock()?;
+        Some(lock)
+    } else {
+        None
+    };
+    let cached = match current(cache, &baseline, PUBLIC_KEY) {
         Ok(cached) => cached,
         Err(error) => {
             warnings.push(format!(
@@ -267,7 +301,7 @@ pub(super) fn resolve(
                 .build()?;
             let base = format!("https://raw.githubusercontent.com/{REPO}/catalog");
             refresh(
-                &cache,
+                cache,
                 &baseline,
                 cached.as_ref().map(|(c, _)| c),
                 cached.as_ref().map_or(bundled, |(_, p)| p.as_path()),

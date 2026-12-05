@@ -4,6 +4,7 @@
 
 use std::io::Read;
 use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -95,6 +96,23 @@ pub fn run_with_timeout(
     timeout_secs: u64,
     on_spawn_error: impl FnOnce(&Command, std::io::Error) -> anyhow::Error,
 ) -> Result<Option<Output>> {
+    run_with_cancellation(command, timeout_secs, None, on_spawn_error)
+}
+
+pub(crate) fn run_with_cancellation(
+    command: &mut Command,
+    timeout_secs: u64,
+    cancel: Option<&AtomicBool>,
+    on_spawn_error: impl FnOnce(&Command, std::io::Error) -> anyhow::Error,
+) -> Result<Option<Output>> {
+    let check_cancel = || {
+        anyhow::ensure!(
+            !cancel.is_some_and(|flag| flag.load(Ordering::Acquire)),
+            "Command cancelled"
+        );
+        Ok::<_, anyhow::Error>(())
+    };
+    check_cancel()?;
     command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -109,16 +127,36 @@ pub fn run_with_timeout(
     let stderr = drain(child.inner().stderr.take().expect("stderr was piped"));
     let timeout = Duration::from_secs(timeout_secs);
     let start = Instant::now();
+    let remaining = || -> Result<Option<Duration>> {
+        check_cancel()?;
+        Ok(timeout.checked_sub(start.elapsed()).map(|left| {
+            if cancel.is_some() {
+                left.min(Duration::from_millis(50))
+            } else {
+                left
+            }
+        }))
+    };
     let capture = || -> Result<Option<Output>> {
-        let Some(status) = child.inner().wait_timeout(timeout)? else {
-            return Ok(None);
+        let status = loop {
+            let Some(interval) = remaining()? else {
+                return Ok(None);
+            };
+            if let Some(status) = child.inner().wait_timeout(interval)? {
+                break status;
+            }
         };
         let read = |rx: Receiver<std::io::Result<Vec<u8>>>| -> Result<Option<Vec<u8>>> {
-            match rx.recv_timeout(timeout.saturating_sub(start.elapsed())) {
-                Ok(output) => Ok(Some(output?)),
-                Err(RecvTimeoutError::Timeout) => Ok(None),
-                Err(RecvTimeoutError::Disconnected) => anyhow::bail!("CLI output reader stopped"),
+            while let Some(interval) = remaining()? {
+                match rx.recv_timeout(interval) {
+                    Ok(output) => return Ok(Some(output?)),
+                    Err(RecvTimeoutError::Timeout) => continue,
+                    Err(RecvTimeoutError::Disconnected) => {
+                        anyhow::bail!("CLI output reader stopped")
+                    }
+                }
             }
+            Ok(None)
         };
         let Some(stdout) = read(stdout)? else {
             return Ok(None);

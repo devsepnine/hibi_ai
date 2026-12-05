@@ -12,6 +12,8 @@ use crate::plugin::Plugin;
 use crate::source::{self, ResolvedSource, SourceEntry, SourceKind};
 use crate::source::{config, git};
 
+pub(crate) const CONTENT_UP_TO_DATE: &str = "Content is up to date";
+
 /// Post-sync component rescan output; applied back into App state so the UI
 /// reflects files newly produced/removed by the sync.
 pub(crate) struct RescanResult {
@@ -22,6 +24,7 @@ pub(crate) struct RescanResult {
 
 /// Message sent from the sync/resolve background thread back to the UI.
 pub(crate) struct SyncPayload {
+    pub settings: source::SourceSettings,
     pub resolved: Vec<ResolvedSource>,
     pub summaries: Vec<String>,
     pub had_error: bool,
@@ -246,6 +249,7 @@ impl App {
                 });
 
             let _ = result_tx.send(SyncPayload {
+                settings: report.settings,
                 resolved: report.resolved,
                 summaries: report.summaries,
                 had_error: report.had_error,
@@ -263,6 +267,7 @@ impl App {
         unused_cache: Option<(String, Option<String>)>,
     ) {
         let source_dir = self.source_dir.clone();
+        let refresh = self.source_refresh;
         let (tx, rx) = mpsc::channel::<SyncPayload>();
         self.source_sync_rx = Some(rx);
         self.current_view = View::SourceSyncing;
@@ -271,23 +276,25 @@ impl App {
         thread::spawn(move || {
             let cleanup_error = unused_cache
                 .and_then(|(url, branch)| git::remove_cache(&url, branch.as_deref()).err());
-            let (resolved, mut warnings) = match source::resolve_all_sources(&source_dir) {
-                Ok(result) => (result.sources, result.warnings),
-                Err(error) => (
-                    vec![source::ResolvedSource::bundled(&source_dir)],
-                    vec![format!("Failed to resolve sources: {error:#}")],
-                ),
-            };
+            let result = source::resolve_all_sources(&source_dir, refresh);
+            let mut summaries = result.warnings;
             if let Some(error) = cleanup_error {
-                warnings.insert(
+                summaries.insert(
                     0,
                     format!("Source removed, but cache cleanup failed: {error:#}"),
                 );
             }
+            let had_error = !summaries.is_empty();
+            if result.needs_initial_sync {
+                summaries.push(
+                    "Source configuration saved. Choose Sync all to download Git sources.".into(),
+                );
+            }
             let _ = tx.send(SyncPayload {
-                resolved,
-                had_error: !warnings.is_empty(),
-                summaries: warnings,
+                settings: result.settings,
+                resolved: result.sources,
+                had_error,
+                summaries,
                 rescan: None,
             });
         });
@@ -301,6 +308,12 @@ impl App {
         self.current_view = View::Sources;
     }
 
+    pub(crate) fn apply_source_settings(&mut self, settings: source::SourceSettings) {
+        self.source_entries = settings.entries;
+        self.source_auto_update = settings.auto_update;
+        self.source_list_index = self.source_list_index.min(self.source_entries.len());
+    }
+
     /// Called from the syncing view tick to check completion.
     pub fn check_source_sync(&mut self) {
         let rx = match self.source_sync_rx.take() {
@@ -310,6 +323,7 @@ impl App {
 
         match rx.try_recv() {
             Ok(payload) => {
+                self.apply_source_settings(payload.settings);
                 if !self.sync_from_list || payload.rescan.is_some() {
                     self.sources = payload.resolved;
                 }
@@ -344,13 +358,15 @@ impl App {
 
                 if std::mem::take(&mut self.sync_from_list) {
                     self.current_view = View::List;
-                    self.status_message = Some(match (&self.source_sync_status, notice) {
+                    self.status_message = match (&self.source_sync_status, notice) {
                         (Some(SyncStatus::Error(message)), Some(notice)) => {
-                            format!("{notice}; {message}")
+                            Some(format!("{notice}; {message}"))
                         }
-                        (Some(SyncStatus::Error(message)), None) => message.clone(),
-                        (_, notice) => notice.unwrap_or_else(|| "Content is up to date".into()),
-                    });
+                        (Some(SyncStatus::Error(message)), None) => Some(message.clone()),
+                        (_, Some(notice)) => Some(notice),
+                        (_, None) if self.workspace_update_notice.is_some() => None,
+                        (_, None) => Some(CONTENT_UP_TO_DATE.into()),
+                    };
                 } else {
                     self.current_view = View::Sources;
                 }

@@ -1,5 +1,33 @@
 use super::*;
 
+#[test]
+fn cache_only_resolution_returns_while_a_publisher_holds_the_lock() -> Result<()> {
+    let bundled = tempfile::tempdir()?;
+    fs::write(
+        bundled.path().join(BASE),
+        r#"{"schema":1,"generation":1,"commit":"base","minimum_installer":"1.0.0","content_sha256":"","registrations":{},"items":{}}"#,
+    )?;
+    let cache = tempfile::tempdir()?;
+    fs::write(cache.path().join("active.json"), "damaged")?;
+    let publisher = fs::File::create(cache.path().join("sync.lock"))?;
+    publisher.lock()?;
+    let (send, receive) = std::sync::mpsc::channel();
+    let (path, warnings) = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let mut warnings = Vec::new();
+            let path = resolve_at(bundled.path(), cache.path(), false, false, &mut warnings);
+            let _ = send.send((path, warnings));
+        });
+        let result = receive.recv_timeout(Duration::from_secs(3));
+        drop(publisher);
+        result
+    })?;
+    assert_eq!(path?, bundled.path());
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].contains("cached snapshot is unavailable"));
+    Ok(())
+}
+
 // The smoke driver generates and signs a fresh catalog with an ephemeral key.
 // Production builds always use the embedded public key and HTTPS endpoint.
 #[test]

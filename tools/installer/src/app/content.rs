@@ -81,19 +81,33 @@ fn registration_key(cli: &str, project: Option<&str>, name: &str) -> String {
 
 impl App {
     pub(crate) fn content_summary(&mut self) -> Option<String> {
+        #[cfg(feature = "gui")]
+        {
+            self.active_file_updates = Some(Default::default());
+            self.workspace_update_notice = None;
+        }
         match self.content_notice() {
             Ok(notice) => notice,
             Err(error) => {
-                for component in &mut self.components {
-                    if component.source_name == "bundled"
-                        && component.status == InstallStatus::Modified
-                    {
-                        component.selected = false;
-                    }
+                let warning = self.content_check_failed(error);
+                #[cfg(feature = "gui")]
+                if matches!(self.source_refresh, crate::source::Refresh::Cached) {
+                    self.active_file_updates = None;
+                    self.workspace_update_notice = Some(warning);
+                    return None;
                 }
-                Some(format!("Cannot check installed content: {error:#}"))
+                Some(warning)
             }
         }
+    }
+
+    fn content_check_failed(&mut self, error: anyhow::Error) -> String {
+        for component in &mut self.components {
+            if component.source_name == "bundled" && component.status == InstallStatus::Modified {
+                component.selected = false;
+            }
+        }
+        format!("Cannot check installed content: {error:#}")
     }
 
     fn official_catalog(&self) -> Result<Option<(Catalog, &Path)>> {
@@ -105,12 +119,10 @@ impl App {
             .first()
             .context("Missing official source")?
             .path;
-        let index = if path == &self.source_dir {
-            path
-        } else {
-            path.parent().context("Missing snapshot directory")?
-        };
-        Ok(Some((catalog::read(index)?, path)))
+        Ok(Some((
+            catalog::active_catalog(&self.source_dir, path)?,
+            path,
+        )))
     }
 
     pub(crate) fn content_receipt(&self, idx: usize) -> Result<Option<Change>> {

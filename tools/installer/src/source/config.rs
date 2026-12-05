@@ -30,6 +30,27 @@ pub enum SourceEntry {
     },
 }
 
+impl SourceEntry {
+    pub(crate) fn is_stale(&self, sources: &[ResolvedSource]) -> bool {
+        let Self::Git { url, branch, .. } = self else {
+            return false;
+        };
+        sources.iter().any(|source| {
+            source.kind == SourceKind::Git
+                && source.label == *url
+                && source.branch == *branch
+                && source.is_stale
+        })
+    }
+}
+
+pub(crate) fn git_label(url: &str, branch: Option<&str>) -> String {
+    match branch {
+        Some(name) => format!("{url} · {name}"),
+        None => url.to_owned(),
+    }
+}
+
 /// Runtime-resolved source kind.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SourceKind {
@@ -45,8 +66,6 @@ pub struct ResolvedSource {
     pub kind: SourceKind,
     pub path: PathBuf,
     pub is_stale: bool,
-    /// Retained for display; consumed during clone_or_update in resolve_git.
-    #[allow(dead_code)]
     pub branch: Option<String>,
     /// Map all files to a specific component type (e.g., "rules", "skills").
     pub map_to: Option<String>,

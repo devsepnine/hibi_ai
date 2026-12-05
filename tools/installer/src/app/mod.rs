@@ -75,6 +75,9 @@ pub struct App {
     pub sources: Vec<ResolvedSource>,
     pub dest_dir: PathBuf,
 
+    #[cfg(feature = "gui")]
+    active_file_updates: Option<BTreeSet<String>>,
+    pub(crate) workspace_update_notice: Option<String>,
     pub status_message: Option<String>,
 
     // Current defaults from settings.json
@@ -105,6 +108,7 @@ pub struct App {
     pub project_path_buffer: String, // Current project path input
 
     // Sources management state
+    source_refresh: crate::source::Refresh,
     pub source_entries: Vec<SourceEntry>, // Raw config entries (from YAML)
     pub source_auto_update: bool,         // auto_update flag
     pub source_list_index: usize,         // Cursor in sources list (0 = bundled)
@@ -132,14 +136,14 @@ struct InitData {
     visibility_path: PathBuf,
 }
 
-fn load_init_data() -> Result<InitData> {
+fn load_init_data(refresh: crate::source::Refresh) -> Result<InitData> {
     let source_dir = crate::source::find_source_dir()?;
 
     // One-time cleanup of the orphaned bundled-source cache (now package-embedded).
     // Don't fail init if cleanup errors — collect it as a warning instead.
     let mut warnings = collect_startup_warnings();
 
-    let resolve_result = crate::source::resolve_all_sources(&source_dir)?;
+    let resolve_result = crate::source::resolve_all_sources(&source_dir, refresh);
     let sources = resolve_result.sources;
     warnings.extend(resolve_result.warnings);
     let init_warnings = if warnings.is_empty() {
@@ -147,8 +151,6 @@ fn load_init_data() -> Result<InitData> {
     } else {
         Some(warnings.join("; "))
     };
-    let (source_entries, source_auto_update) =
-        crate::source::config::load_config().unwrap_or((Vec::new(), true));
     let dest_dir = crate::paths::require_home_dir()?.join(".claude");
     let default_project = std::env::current_dir()
         .map(|p| p.to_string_lossy().to_string())
@@ -158,8 +160,8 @@ fn load_init_data() -> Result<InitData> {
         source_dir,
         sources,
         init_warnings,
-        source_entries,
-        source_auto_update,
+        source_entries: resolve_result.settings.entries,
+        source_auto_update: resolve_result.settings.auto_update,
         dest_dir,
         default_project,
         visibility_path: crate::paths::require_home_dir()?
@@ -183,8 +185,8 @@ fn collect_startup_warnings() -> Vec<String> {
 }
 
 impl App {
-    pub fn new() -> Result<Self> {
-        let d = load_init_data()?;
+    pub(crate) fn new(refresh: crate::source::Refresh) -> Result<Self> {
+        let d = load_init_data(refresh)?;
         Ok(Self {
             target_cli: None,
             available_tabs: Vec::new(), // Will be set after CLI selection
@@ -217,6 +219,9 @@ impl App {
             source_dir: d.source_dir,
             sources: d.sources,
             dest_dir: d.dest_dir,
+            #[cfg(feature = "gui")]
+            active_file_updates: Some(BTreeSet::new()),
+            workspace_update_notice: None,
             status_message: d.init_warnings,
             current_output_style: None,
             current_statusline: None,
@@ -237,6 +242,7 @@ impl App {
             env_input_values: Vec::new(),
             mcp_env_values: HashMap::new(),
             project_path_buffer: d.default_project,
+            source_refresh: refresh,
             source_entries: d.source_entries,
             source_auto_update: d.source_auto_update,
             source_list_index: 0,

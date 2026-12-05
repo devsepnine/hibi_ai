@@ -74,6 +74,9 @@ pub(crate) fn fresh_app() -> App {
         source_dir: std::path::PathBuf::new(),
         sources: Vec::new(),
         dest_dir: std::path::PathBuf::new(),
+        #[cfg(feature = "gui")]
+        active_file_updates: Some(Default::default()),
+        workspace_update_notice: None,
         status_message: None,
         current_output_style: None,
         current_statusline: None,
@@ -94,6 +97,7 @@ pub(crate) fn fresh_app() -> App {
         env_input_values: Vec::new(),
         mcp_env_values: Default::default(),
         project_path_buffer: String::new(),
+        source_refresh: crate::source::Refresh::Configured,
         source_entries: Vec::new(),
         source_auto_update: false,
         source_list_index: 0,
