@@ -84,7 +84,7 @@ pub const VERSION: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 /// Create a Command to run CLI (Claude or Codex).
 ///
-/// On Unix, the bare name is resolved through PATH by execvp.
+/// On Unix, search PATH and known install locations for an executable.
 ///
 /// On Windows, Rust's `Command::new` invokes `CreateProcessW`, which
 /// only auto-appends `.exe` when no extension is given — it does NOT
@@ -120,8 +120,9 @@ pub fn create_cli_command(target_cli: TargetCli) -> Command {
 /// to `~/.claude/local/bin` but only adds it to `PATH` via `.zshrc`, so a
 /// terminal that did not source the rc file misses it. Homebrew /
 /// npm-global / volta-style locations are probed for the same reason.
-/// Returns the bare name when nothing is found, so the caller's
-/// `enrich_spawn_error` path still surfaces the "not in PATH" message.
+/// Keeps the first inaccessible file if no executable is found so spawn
+/// reports the permission error. Returns the bare name if no file exists
+/// so `enrich_spawn_error` can surface the "not in PATH" message.
 fn resolve_cli_program(cli_name: &str) -> std::ffi::OsString {
     #[cfg(windows)]
     {
@@ -143,38 +144,57 @@ fn resolve_cli_program(cli_name: &str) -> std::ffi::OsString {
     }
     #[cfg(not(windows))]
     {
-        // 1) PATH walk — same lookup execvp would perform, done up front
-        //    so we know whether to attempt the fallback.
-        if let Some(path) = std::env::var_os("PATH") {
-            for dir in std::env::split_paths(&path) {
-                let candidate = dir.join(cli_name);
-                if candidate.is_file() {
-                    return candidate.into_os_string();
-                }
-            }
-        }
-
-        // 2) Known install locations. Order is "most likely first" so a
-        //    real binary wins before a stale homebrew leftover. Each entry
-        //    only enters the probe if HOME is set / the path is valid.
-        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-        let fallbacks: [Option<std::path::PathBuf>; 6] = [
-            home.as_ref()
-                .map(|h| h.join(".claude/local/bin").join(cli_name)),
-            Some(std::path::PathBuf::from("/opt/homebrew/bin").join(cli_name)),
-            Some(std::path::PathBuf::from("/usr/local/bin").join(cli_name)),
-            home.as_ref()
-                .map(|h| h.join(".npm-global/bin").join(cli_name)),
-            home.as_ref().map(|h| h.join(".local/bin").join(cli_name)),
-            home.as_ref().map(|h| h.join(".bun/bin").join(cli_name)),
-        ];
-        for candidate in fallbacks.into_iter().flatten() {
-            if candidate.is_file() {
-                return candidate.into_os_string();
-            }
-        }
-        cli_name.into()
+        let path = std::env::var_os("PATH");
+        let path_dirs = path.iter().flat_map(std::env::split_paths);
+        let home = crate::paths::home_dir();
+        let volta_home = std::env::var_os("VOLTA_HOME").map(std::path::PathBuf::from);
+        unix_cli_program(cli_name, path_dirs, home.as_deref(), volta_home.as_deref())
+            .map_or_else(|| cli_name.into(), |path| path.into_os_string())
     }
+}
+
+#[cfg(not(windows))]
+fn unix_cli_program(
+    cli_name: &str,
+    path_dirs: impl Iterator<Item = std::path::PathBuf>,
+    home: Option<&std::path::Path>,
+    volta_home: Option<&std::path::Path>,
+) -> Option<std::path::PathBuf> {
+    use std::path::PathBuf;
+
+    let volta = volta_home
+        .filter(|path| path.is_absolute())
+        .map(PathBuf::from)
+        .or_else(|| home.map(|dir| dir.join(".volta")));
+    let fallbacks = [
+        home.map(|dir| dir.join(".claude/local/bin")),
+        Some(PathBuf::from("/opt/homebrew/bin")),
+        Some(PathBuf::from("/usr/local/bin")),
+        home.map(|dir| dir.join(".npm-global/bin")),
+        home.map(|dir| dir.join(".local/bin")),
+        home.map(|dir| dir.join(".bun/bin")),
+        volta.map(|dir| dir.join("bin")),
+    ];
+    let mut inaccessible = None;
+    for dir in path_dirs.chain(fallbacks.into_iter().flatten()) {
+        let candidate = dir.join(cli_name);
+        if candidate.is_file() {
+            if can_execute(&candidate) {
+                return Some(candidate);
+            }
+            inaccessible.get_or_insert(candidate);
+        }
+    }
+    inaccessible
+}
+
+#[cfg(not(windows))]
+fn can_execute(path: &std::path::Path) -> bool {
+    let Ok(path) = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()) else {
+        return false;
+    };
+    // SAFETY: access reads the NUL-terminated path only during this call.
+    unsafe { libc::access(path.as_ptr(), libc::X_OK) == 0 }
 }
 
 /// Public docs URL surfaced in ENOENT hints. Centralised so a future
@@ -241,33 +261,74 @@ mod tests {
 
     #[test]
     #[cfg(not(windows))]
-    fn unix_resolve_finds_binary_in_path() {
-        // Write a fake executable into a temp dir, prepend PATH, and
-        // verify resolution returns its absolute path (PATH walk wins
-        // before the known-location fallback list).
+    fn desktop_cli_lookup_uses_the_configured_or_default_volta_home() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join("hibi_resolve_unix_test");
-        let _ = std::fs::create_dir_all(&dir);
-        let bin = dir.join("hibitestbin");
-        std::fs::write(&bin, b"#!/bin/sh\nexit 0\n").unwrap();
-        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-        let prev_path = std::env::var_os("PATH").unwrap_or_default();
-        let mut paths: Vec<std::path::PathBuf> = std::env::split_paths(&prev_path).collect();
-        paths.insert(0, dir.clone());
-        let new_path = std::env::join_paths(paths).unwrap();
-        unsafe {
-            std::env::set_var("PATH", &new_path);
+        let home = tempfile::tempdir().unwrap();
+        let custom = home.path().join("custom-volta");
+        let default = home.path().join(".volta");
+        let cli = "hibi-volta-test-cli";
+        let local = home.path().join(".local/bin");
+        std::fs::create_dir_all(&local).unwrap();
+        std::fs::write(local.join(cli), "").unwrap();
+        std::fs::set_permissions(local.join(cli), std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(
+            unix_cli_program(cli, std::iter::empty(), Some(home.path()), None),
+            Some(local.join(cli))
+        );
+        for root in [&default, &custom] {
+            std::fs::create_dir_all(root.join("bin")).unwrap();
+            let bin = root.join("bin").join(cli);
+            std::fs::write(&bin, "#!/bin/sh\nexit 0\n").unwrap();
+            std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
-
-        let resolved = resolve_cli_program("hibitestbin");
-
-        unsafe {
-            std::env::set_var("PATH", &prev_path);
+        for (configured, expected) in [(None, &default), (Some(custom.as_path()), &custom)] {
+            assert_eq!(
+                unix_cli_program(cli, std::iter::empty(), Some(home.path()), configured),
+                Some(expected.join("bin").join(cli))
+            );
         }
-        let _ = std::fs::remove_file(&bin);
+    }
 
-        assert_eq!(resolved, bin.into_os_string());
+    #[test]
+    #[cfg(not(windows))]
+    fn unix_lookup_skips_non_executable_path_entries() -> Result<()> {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+
+        let home = tempfile::tempdir()?;
+        let cli = "hibi-path-test-cli";
+        let first = home.path().join("first");
+        let second = home.path().join("second");
+        let volta = home.path().join(".volta/bin");
+        for dir in [&first, &second, &volta] {
+            std::fs::create_dir_all(dir)?;
+        }
+        let blocked = first.join(cli);
+        std::fs::write(&blocked, "#!/bin/sh\nexit 0\n")?;
+        std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o644))?;
+        let lookup = || {
+            unix_cli_program(
+                cli,
+                [first.clone(), second.clone()].into_iter(),
+                Some(home.path()),
+                None,
+            )
+            .unwrap()
+        };
+        let error = Command::new(lookup()).output().unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+        symlink("/bin/sh", volta.join(cli))?;
+        assert_eq!(lookup(), volta.join(cli));
+        symlink("/bin/sh", second.join(cli))?;
+        assert_eq!(lookup(), second.join(cli));
+        std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o001))?;
+        let expected = match Command::new(&blocked).status() {
+            Ok(status) if status.success() => blocked,
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => second.join(cli),
+            other => panic!("unexpected execute permission result: {other:?}"),
+        };
+        assert_eq!(lookup(), expected);
+        Ok(())
     }
 
     #[test]

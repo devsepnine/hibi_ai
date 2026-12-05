@@ -14,7 +14,6 @@ gui = [
     "dep:base64",
     "dep:dunce",
     "dep:iced",
-    "dep:libc",
     "dep:objc2-app-kit",
     "dep:objc2-foundation",
     "dep:sys-locale",
@@ -70,7 +69,7 @@ base64 = { version = "0.22", optional = true }
 dunce = { version = "1", optional = true }
 
 [target.'cfg(unix)'.dependencies]
-libc = { version = "0.2", optional = true }
+libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 xattr = "1.6"
