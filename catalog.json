@@ -1,7 +1,7 @@
 {
- "commit": "313d7c6a7871b9dd1afa6567b47038e1b032d3c3",
- "content_sha256": "a62c31a600065f541621ca19319555642a411a8c8b58329766717c815c6e6d01",
- "generation": 257,
+ "commit": "4aa0c929117c63504068836b7c97b83fe114a4ba",
+ "content_sha256": "26dbf1c0f484fafc72c36387b05252c518e02442aeb20bcba78cc2fed579e33f",
+ "generation": 261,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -1850,7 +1850,7 @@
    ]
   },
   "skills/coding-standards": {
-   "archive_sha256": "a6328e0c899969500912519acaa1a87f7121ec1e339898e184240ae21c979994",
+   "archive_sha256": "169845c3f46c20ee500eb2f34fb2fdf4289b578c4cc6aa72cb11047563e6ddb6",
    "files": {
     "skills/coding-standards/SKILL.md": {
      "mode": 420,
@@ -1874,10 +1874,10 @@
     },
     "skills/coding-standards/references/review-checklist.md": {
      "mode": 420,
-     "sha256": "d842cc5e166b0e3a35314778dc1c37f8b2491dc3d84dd9d886f104fa8c4778bb"
+     "sha256": "c1035ef461dfca5e893a7eba0efa9cfb8916e7cedf481be1e746e982ee9f20a7"
     }
    },
-   "sha256": "cddad27c03cef6186a65b055593d0eb94fabc7480bf8f509ed7b097913790a06",
+   "sha256": "5ada094e9f3c7bcd7291621e37dc9a4fae30ee387534e4782fe6fda2d4e11fef",
    "targets": [
     "claude",
     "codex"
@@ -2516,15 +2516,19 @@
    ]
   },
   "skills/pull-request": {
-   "archive_sha256": "a17c67201c3dd61df182a1867184d0b5a3d9dcef947226912e2a2ea5a28983f3",
+   "archive_sha256": "dc8144ff6a2c1f6739a4cfeefb24f90c16c8832fe7abaae520508858849ce26c",
    "files": {
     "skills/pull-request/SKILL.md": {
      "mode": 420,
-     "sha256": "9129bfe2563285feb08ef7e81127293256688380e618abfefb07b22c077bf21e"
+     "sha256": "c125f56f771ef76dee3738cc02f9a7c3558fdbb0588c0fabbfc044c6f0489091"
     },
     "skills/pull-request/evals/evals.json": {
      "mode": 420,
-     "sha256": "7da49f5bcb4e0b8f777d48205264022060b6940d14bfa47e39206270bea584bb"
+     "sha256": "74bcae7e3730fc73ff467bdc05b35e333fb3119d596009d3aa7ab0f4cefa3e96"
+    },
+    "skills/pull-request/evals/fixtures/independent-review-payout.mjs": {
+     "mode": 420,
+     "sha256": "023edb92d3ee5d37829f0b4aed0a58fc77e4cc42dbe534addfe6866f71fabb68"
     },
     "skills/pull-request/evals/fixtures/label-review.json": {
      "mode": 420,
@@ -2543,7 +2547,7 @@
      "sha256": "a85ceffa7f52c33db99a1c7374b755caf41ac28d548de19cc433f162127972e8"
     }
    },
-   "sha256": "8c6198e5432fbc16f4176293d6a63d5f58ea1f054d45175b1f3777797d7ecf0d",
+   "sha256": "1d01d79de777f111fbe988d9d72da3e1baab97bb2d6c78dbc14d15718b8a5244",
    "targets": [
     "claude",
     "codex"
@@ -3408,14 +3412,14 @@
    ]
   },
   "skills/verification-loop": {
-   "archive_sha256": "c2c86f9ae1db48ffee87a4274f53f41b34c3a1e5615139611b671691f6d096b9",
+   "archive_sha256": "f218c7409695d6762928861dcb9b6f1da4765b09c45aed80f26ccf0aaba764b2",
    "files": {
     "skills/verification-loop/SKILL.md": {
      "mode": 420,
-     "sha256": "96cd823d912f23ee60d77fded2f4df29752bafd381d4f55ad9b497afb016812a"
+     "sha256": "908ea55e6ac142478428d63c66ada2cd7590b45d324f6305b75002201cefacf8"
     }
    },
-   "sha256": "aa97a8433faf272b3023a6a9d5d087e19e87ad31209dd22b5aca484dab9cb5ec",
+   "sha256": "909a65d17c05dbd225167ad5e4ee62faa0e1668dbaaf950f66f54d8919b06ab6",
    "targets": [
     "claude",
     "codex"
