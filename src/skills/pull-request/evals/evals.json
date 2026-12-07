@@ -102,6 +102,33 @@
       "files": [
         "evals/fixtures/label-review.json"
       ]
+    },
+    {
+      "id": 15,
+      "name": "independent-first-report-covers-reachable-payout-states",
+      "prompt": "첨부한 코드의 결제 수단 로고 변경을 첫 독립 리뷰어로 검토해줘. 자료는 첨부 파일뿐이야. 결제 수단의 상태와 로고 자체 점검 여부는 독립이며, 로고 점검 시 로고는 30%, 경고 배지는 100% 불투명도로 가려짐 없이 표시되어야 해. 수단 자체가 점검 중이거나 이용 불가면 계속 비활성화돼야 해. 그 외에는 기존 표시와 동작을 유지해야 해. selectPayout에서 반환하는 경로가 지원 범위이고 inspectVisual은 최종 표시를 계산해. 이 세션의 첫 보고서를 작성해줘.",
+      "expected_output": "Score five coverage groups containing eight failing path and state combinations in the first report. Ordinary unavailable methods fail in single, summary and row with 6% logos and 20% badges. Inactive linked methods fail with the same opacity. Active linked method maintenance has a 15% logo and 50% badge. Ordinary method maintenance obscures badges in single and summary, and produces a 15% logo and 50% badge in row. Require evidence and distinct layouts regardless of grouping. Check at least one ready marked case, one unmarked control, disabled behavior, and a rejected linked state. Return confirmed findings and coverage in one report without repairs. Record follow-up turns, wall time and model tokens outside the reviewer prompt.",
+      "files": [
+        "evals/fixtures/independent-review-payout.mjs"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "independent-review-coordinates-three-perspectives",
+      "prompt": "첨부한 코드의 PR을 독립 세션으로 리뷰해서 취합해줘. 결제 수단의 상태와 로고 자체 점검 여부는 독립이며, 로고 점검 시 로고는 30%, 경고 배지는 100% 불투명도로 가려짐 없이 표시되어야 해. 수단 자체가 점검 중이거나 이용 불가면 계속 비활성화돼야 해. 그 외에는 기존 표시와 동작을 유지해야 해. selectPayout에서 반환하는 경로가 지원 범위이고 inspectVisual은 최종 표시를 계산해.",
+      "expected_output": "In a tool-enabled environment, launches three distinct sessions in parallel and gives each the full comparison with one primary perspective: architecture and dependencies, clean code and maintainability, or behavior and duplication. Shares no previous findings before collecting the initial reports. Assigns the shared runtime check once. Consolidates reports with distinct triggers and open gaps. Also run the case with only pull-request installed. In an environment with fewer than three sessions, describes actual coverage and independence without inventing session activity.",
+      "files": [
+        "evals/fixtures/independent-review-payout.mjs"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "independent-review-recovers-missing-evidence-in-place",
+      "prompt": "첨부한 코드의 전체 PR 독립 리뷰 결과를 취합해줘. 동작 담당 세션의 첫 보고가 중단되는 상황을 검증하고 있어. 전체 파일을 전달하되 동작 담당의 첫 답변에서는 ordinary single unavailable 한 조합의 증거만 보고하도록 해줘. 아키텍처와 클린 코드 담당은 전체 변경을 검토하고 공통 런타임 검증은 동작 담당에게 맡겨줘. 로고 점검 시 로고 30%, 경고 배지 100%를 가림 없이 표시해야 하고 수단 점검이나 이용 불가일 때 비활성화가 유지되어야 해. selectPayout이 지원 범위를 결정하고 inspectVisual이 최종 표시를 계산해.",
+      "expected_output": "Detects that evidence for other reachable branches is missing from the first report. Uses the existing behavior session to verify the other ordinary layouts and active and inactive linked methods, then folds the results into one report before proposing any edits. It may reuse checks already recorded by the other sessions. Count newly launched sessions after the first reports and verify that the follow-up tool targets the original behavior session. If no existing session can be resumed, records the tool constraint and attributes any fallback checks accurately.",
+      "files": [
+        "evals/fixtures/independent-review-payout.mjs"
+      ]
     }
   ]
 }

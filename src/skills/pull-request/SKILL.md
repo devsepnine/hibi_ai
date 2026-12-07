@@ -177,7 +177,11 @@ Use `gh pr ready "$PR_NUMBER" --repo "$TARGET_REPO"` when the user asks to mark 
 
 ## 5. Review an existing PR
 
-Use the feedback guidance under Reviewer Actions in the `coding-standards` review checklist for both the review and replies to the author. Lead with confirmed findings by impact, then give the author the checklist of changed behaviors reviewed and any checks still open.
+Use [Reviewer Actions](../coding-standards/references/review-checklist.md#reviewer-actions) when available for reviews and replies to the author. Lead with confirmed findings by impact, then give the author the changed behaviors reviewed and any checks still open.
+
+**Coordinate independent PR reviews.** When coordinating a requested independent review, start three parallel sessions on the same full comparison for architecture and dependencies, clean code and maintainability, and behavior and duplication. Give the behavior reviewer primary responsibility for shared runtime checks. If fewer sessions are available, cover all three perspectives with the available sessions and state the actual split. Ask for affected paths and reachable states with evidence or a reason they remain open. Collect the first reports without sharing findings between reviewers, then compare their coverage with the requirements and diff. Send omitted checks back to the same sessions before consolidating findings and starting any authorized repairs.
+
+**Carry PR review evidence forward.** Save the combined coverage and evidence for the reviewed revision in one local PR record. Use the common checklist's record guidance when available. If it is unavailable, use the workspace's review record location or `review-records/` under the Git common directory, and include the record in the handoff when local writes are outside scope or unavailable. In follow-up reviews, read the record, reuse evidence that still applies and record any defect that was present but missed in the first review.
 
 Gather the diff and CI status before judging. Read prior discussion as described in §6.
 
