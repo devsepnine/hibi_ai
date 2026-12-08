@@ -28,7 +28,7 @@ function Composer({
       {isDMThread ? (
         <AlsoSendToDMField id={dmId} />
       ) : isThread ? (
-        <AlsoSendToChannelField id={channelId} />
+        <AlsoSendToChannelField channelId={channelId} />
       ) : null}
       {isEditing ? (
         <EditActions />
@@ -68,7 +68,7 @@ function ThreadComposer({ channelId }: { channelId: string }) {
     <Composer.Frame>
       <Composer.Header />
       <Composer.Input />
-      <AlsoSendToChannelField id={channelId} />
+      <AlsoSendToChannelField channelId={channelId} />
       <Composer.Footer>
         <Composer.Formatting />
         <Composer.Emojis />
@@ -86,8 +86,8 @@ function EditComposer() {
       <Composer.Footer>
         <Composer.Formatting />
         <Composer.Emojis />
-        <Composer.CancelEdit />
-        <Composer.SaveEdit />
+        <CancelEdit />
+        <SaveEdit />
       </Composer.Footer>
     </Composer.Frame>
   )

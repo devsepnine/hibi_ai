@@ -14,7 +14,7 @@ on top.
 Most people install this config and never clone the repo, so do not assume a
 checkout exists.
 
-1. **`~/.hibi/install.json`**: the manifest the installer writes, holding `source` as the upstream URL, `version` as a release tag so the exact source tree is recoverable, `target`, and the installer-managed component list. Read it first and trust it over any hardcoded URL; it is also what tells an install-only user where their config came from.
+1. **Identify the install source.** Read the upstream URL from `source` in `~/.hibi/install.json`. Its `version` identifies the installer release and `target` identifies the CLI this manifest describes.
 2. **Local clone**: a git remote pointing at that source, checked with `git remote -v`. Use it.
 3. **No clone**: say so plainly, name the upstream from the manifest, and offer `gh repo fork <owner>/<repo> --clone`. The change already exists in the user's installed config; the fork is only the vehicle for review.
 4. **They would rather not fork**: write the proposal to a file in their home or scratchpad directory and point them at the repository's issues page. An idea in an issue beats an idea lost at session end.
@@ -22,12 +22,7 @@ checkout exists.
 
 ## 2. Collect candidates
 
-Diff **every** directory the installer manages, not a favourite few, because a
-correction to an agent or an output style is as upstreamable as one to a skill.
-For the Claude target that is `agents`, `commands`, `contexts`, `rules`,
-`skills`, `output-styles`, `statusline`, `hooks`, plus the config files
-`CLAUDE.md` and `settings.json`; for Codex it is `skills` and `AGENTS.md`. Use the manifest's component list as the ground truth for what the
-installer actually put there.
+Cover every installer-managed item for the selected CLI. Read its receipt from `~/.hibi/content.claude.json` or `~/.hibi/content.codex.json`. For each catalog item, identify its source at the recorded `commit` and `digest` and compare it with the installed destination. Use the bundled release tag when the manifest target and bundled installation history match the item. If the baseline cannot be established, mark the difference as unverified.
 
 Then subtract the noise, or a real invocation drowns in it:
 
@@ -63,17 +58,9 @@ upstream it. This is a question, not a step, for two reasons:
 
 ## 6. Open the PR
 
-Being asked to run this workflow is the explicit request the base permission rule
-needs, and it authorizes the local branch and commits: `improve/<topic>`, one
-logical unit per commit, never straight to `main`. A public upstream then demands
-**more** than the base rule: pushing and opening the PR need a *second*
-confirmation, which running the workflow does not imply.
+Prepare the changes on `improve/<topic>` and show the diff. Commit one logical unit only on an explicit request for that commit. Before publishing, show what the public upstream will receive and confirm the specific push and PR creation with the user.
 
 There is no ticket for a config change, so the title is the summary alone. The
 ticket prefix is omitted, per the title rule in `SKILL.md`.
 
-The PR body states, per change: the evidence, the tier and who it reaches, the
-alternative rejected, and how to revert. Note that the config is embedded in the
-release package, so merged changes reach other users at the **next release**
-rather than at their next `hibi --sync`, which is what makes the PR the last
-review gate.
+For each change, describe the evidence, tier, affected users, alternative considered, and rollback. After a merge to main and successful catalog publication, users can select the updated item for installation. Bundled installs receive the change when users install a release containing it.

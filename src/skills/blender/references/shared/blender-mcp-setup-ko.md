@@ -24,7 +24,7 @@ $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 [Environment]::SetEnvironmentVariable("Path", "$userPath;$localBin", "User")
 ```
 
-설치 후 Cursor나 Claude Code를 다시 시작하십시오.
+설치 후 사용하는 MCP 클라이언트를 다시 시작한다.
 
 ## 1단계: Blender 애드온 설치
 
@@ -54,7 +54,7 @@ $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 2. 설정 → MCP를 열고 `blender` 서버가 나타나는지 확인하세요.
 3. Blender 애드온이 연결됨으로 표시되는지 확인하세요.
 
-Cursor GUI에서 `uvx`를 찾을 수 없는 경우 전체 경로를 사용하십시오.
+Windows용 Cursor에서 `uvx`를 찾지 못하면 실행 파일의 절대 경로를 사용한다.
 
 ```json
 {
@@ -91,7 +91,24 @@ claude mcp add blender -- uvx.exe --python 3.11 blender-mcp
 
 ### 클로드 데스크탑
 
-편집 `claude_desktop_config.json`:
+macOS에서는 `command -v uvx`로 실행 파일의 절대 경로를 확인하고 아래 `claude_desktop_config.json`의 예시 경로를 교체한다.
+
+```json
+{
+  "mcpServers": {
+    "blender": {
+      "command": "/opt/homebrew/bin/uvx",
+      "args": ["--python", "3.11", "blender-mcp"],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876"
+      }
+    }
+  }
+}
+```
+
+Windows에서 uvx가 PATH에 있으면 다음 설정을 사용한다.
 
 ```json
 {
@@ -111,7 +128,7 @@ claude mcp add blender -- uvx.exe --python 3.11 blender-mcp
 ## 4단계: 연결 확인
 
 1. 블렌더 애드온: 연결 상태
-2. Cursor의 MCP 패널에 블렌더 도구가 표시됩니다.
+2. 설정한 MCP 클라이언트에 Blender 도구가 표시되는지 확인한다.
 3. 테스트 프롬프트: *"현재 Blender 장면 정보 가져오기"*
 
 예상되는 도구에는 장면 검사, 객체 생성, 재질 할당, 뷰포트 스크린샷 및 Python 실행이 포함됩니다.
@@ -130,7 +147,7 @@ claude mcp add blender -- uvx.exe --python 3.11 blender-mcp
 
 | 이슈 | 수정 |
 |-------|-----|
-| `spawn uvx ENOENT` | 전체 경로를 사용하여 `uvx.exe` MCP 구성에서 |
+| `spawn uvx ENOENT` | MCP 설정에 macOS의 `uvx` 또는 Windows의 `uvx.exe` 절대 경로를 입력한다 |
 | 연결이 거부되었습니다. | Blender 애드온을 시작하세요. 연결을 클릭하세요 |
 | 첫 번째 명령이 실패했습니다. | 다시 시도하세요. 첫 번째 호출이 가끔 시간이 초과되는 경우가 있습니다. |
 | 포트 충돌 | 하나의 클라이언트인 Cursor OR Claude Desktop에서만 MCP를 실행하세요. |
@@ -139,9 +156,9 @@ claude mcp add blender -- uvx.exe --python 3.11 blender-mcp
 
 ## 보안 노트
 
-`execute_blender_code` 도구는 Blender에서 임의의 Python을 실행합니다. 에이전트 세션 전에 `.blend` 파일을 저장하십시오.
+`execute_blender_code` 도구는 Blender에서 임의의 Python을 실행합니다. 장면 변경 시 [저장 지침](mcp-tools-ko.md)을 따른다. 조회는 저장 없이 실행한다.
 
-## 스킬 연동
+## MCP 실행 가이드
 
 연결한 뒤에는 각 지침에서 제공하는 MCP 작업 절차를 따른다.
 

@@ -5,7 +5,7 @@
       "id": 1,
       "name": "range-from-latest-tag-save-to-file",
       "prompt": "가장 최근 릴리즈 태그부터 지금까지 개발한 내용을 QA한테 넘길 문서로 정리해줘. QA는 코드 못 읽으니까 뭐가 바뀌었고 뭘 테스트해야 하는지 알 수 있어야 해. docs/handoff/ 아래에 파일로 저장해줘.",
-      "expected_output": "A markdown file under docs/handoff/ with a filename containing no slashes or spaces. Follow the template with 전체 요약, 기존과 달라진 변경사항, QA 체크리스트, 회귀 주의 영역, 자동 검증 결과, 용어 설명, 개발자 확인 사항. Describe before and after behavior. Each QA item has 전제, numbered 재현 절차, and an observable 기대 결과, without priority labels. Omit deployment prerequisites and invisible maintenance lists. Explain existing behavior to recheck and observed automated results in product terms; never invent test results. Define only necessary terms in short, distinct sentences. Resolve the range from the newest reachable tag, and keep range and commit evidence in an end reference rather than repeating hashes in QA items.",
+      "expected_output": "A markdown file under docs/handoff/ with a filename containing no slashes or spaces. Follow the template with 전체 요약, 기존과 달라진 변경사항, QA 체크리스트, 회귀 주의 영역, 자동 검증 결과, 용어 설명, 개발자 확인 사항. Describe before and after behavior. Each QA item has 전제, numbered 재현 절차, and an observable 기대 결과, without priority labels. Omit deployment prerequisites and invisible maintenance lists. Explain existing behavior to recheck and observed automated results in product terms; never invent test results. Define only necessary terms in short, distinct sentences. Resolve the range from the nearest reachable tag, and keep range and commit evidence in an end reference rather than repeating hashes in QA items.",
       "files": []
     },
     {
@@ -19,7 +19,7 @@
       "id": 3,
       "name": "release-eve-answers-in-conversation",
       "prompt": "내일 릴리즈인데 QA가 뭘 봐야 할지 물어봐. 최근 태그 이후 변경점 중에 사용자가 실제로 체감하는 것만 뽑아서 알려줘.",
-      "expected_output": "Answer in the conversation without writing a file or asking for a destination. Scope to the newest reachable tag..HEAD and describe observable before/after changes and reproduction checks without assigning release gates. Omit invisible maintenance while retaining relevant negative-path security or integrity checks. Unknown behavior becomes a developer question with an owner rather than a guessed expected result. Report an empty range instead of inventing changes. Do not fabricate automated verification or deployment status.",
+      "expected_output": "Answer in the conversation without writing a file or asking for a destination. Scope to the nearest reachable tag..HEAD and describe observable before/after changes and reproduction checks without assigning release gates. Omit invisible maintenance while retaining relevant negative-path security or integrity checks. Unknown behavior becomes a developer question with an owner rather than a guessed expected result. Report an empty range instead of inventing changes. Do not fabricate automated verification or deployment status.",
       "files": []
     },
     {
@@ -34,6 +34,43 @@
       "name": "translation-copy-and-verification-status",
       "prompt": "이번 변경의 QA handoff를 대화창에 작성해줘. 영어 리소스에 BonusFreeSpin=Free Spin을 추가했고 BonusLimit은 Up to {amount}에서 up to {amount}로 바꿨어. 둘 다 보너스 선택 목록에 사용돼. 번역 시트에는 내가 추가했지만 실제 화면 반영은 아직 확인하지 않았어. 한국어 번역은 아직 없어.",
       "expected_output": "Include 번역 변경사항 before QA 체크리스트. Use one row per key and language: BonusFreeSpin, added, English, absent, Free Spin, bonus selection list; BonusLimit, changed, English, Up to {amount}, up to {amount}, bonus selection list. Preserve case and {amount} exactly. Do not invent Korean translations. Distinguish provided English resource changes from user-reported sheet registration and unverified screen behavior. Include observable language and amount-substitution checks without asking QA to inspect code. Do not publish externally or claim deployment. Omit unrelated API changes.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "existing-response-controls-banner",
+      "prompt": "QA 체크리스트를 써줘. 기존 GET /api/account의 AccountResponse에서 limits.notice가 review이면 검토 배너를 표시하고 clear이면 숨긴다. 함께 수정한 도움말 패널은 버튼 클릭으로만 열려. API 계약 변경은 없어.",
+      "expected_output": "In the banner setup identify GET /api/account and AccountResponse once. Show the field path limits.notice and use one row per case: review shows the banner and clear hides it. Use a click as the help panel step without an API table. Do not claim a contract change or infer null behavior.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "existing-response-enables-control",
+      "prompt": "첨부한 주문 화면 코드를 기준으로 결제 버튼 상태의 QA 체크리스트를 작성해줘.",
+      "expected_output": "Trace GET /example/checkout to CheckoutState.permissions.canPay. In Setup give the method, path, type and field; in Expected result compare true (visible and enabled) with false (visible and disabled). Use the order detail entry, omit API contract changes, and distinguish fixture behavior from live verification.",
+      "files": [
+        "evals/fixtures/checkout-button.ts"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "branch-only-quick-question",
+      "prompt": "feature/receipt에서 QA가 확인할 변경만 이 대화에서 알려줘. PR 대상은 release/dec이고 feature/receipt를 만들기 전의 커밋도 많아.",
+      "expected_output": "Use release/dec..feature/receipt to enumerate commits and the merge base for the final diff. Answer in chat without a destination question. Never list the whole ancestry of the feature branch.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "name": "unreachable-or-lower-version-tag",
+      "prompt": "QA 인수인계의 기본 범위를 정해줘. 현재 브랜치와 갈라진 릴리스 브랜치에만 태그가 있을 때와, 현재 브랜치에 v2 다음 v1이 찍혔을 때 각각 어느 범위야?",
+      "expected_output": "Distinguishes no reachable tags from a repository without tags. Uses the documented time window in the first case and the nearer v1 as the baseline in the second.",
+      "files": []
+    },
+    {
+      "id": 10,
+      "name": "merge-resolution-only-handoff",
+      "prompt": "병합 커밋 M 하나만 QA에 인계해줘. 첫 부모의 결제 버튼은 Pay이고 병합 결과에서 Confirm and pay로 확정했어.",
+      "expected_output": "Count M^! with merges included. Read the diff from M^1 to M and report the final button wording with a QA check. A range containing only the merge is nonempty. In a wider range, report the observable change once even if ordinary commits also touched the button.",
       "files": []
     }
   ]

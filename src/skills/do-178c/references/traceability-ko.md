@@ -2,7 +2,7 @@
 
 추적성, 곧 traceability는 변경이 완전하며 군더더기가 없음을 증명하는 연결 조직이다. 이 하네스에 이미 존재하는 세 가지, 곧 요구사항, 그것을 구현한 코드, 그것을 검증하는 테스트를 연결하여, 기억이 아니라 증거로 두 가지 질문에 답할 수 있게 한다: *요청받은 것을 모두 만들었는가?* 그리고 *그것만 만들었는가?*
 
-이 reference는 trace 규율만을 소유한다. 요구사항은 정의하지 않으며 CLAUDE.md section 1 "Problem 1-Pager"와 `eval-harness` skill을 참조한다. 테스트 자체도 정의하지 않으며 `tdd-workflow` skill을 참조한다. trace를 감사하는 review gate도 정의하지 않으며 CLAUDE.md section 4와 `code-reviewer` agent를 참조한다.
+요구사항은 요청이나 티켓의 인수 기준과 `eval-harness`에서 확인한다. 테스트 작성은 `tdd-workflow`, 추적성 검토는 프로젝트의 검토 지침을 따른다.
 
 ## Why Bidirectional
 
@@ -21,21 +21,21 @@ forward 검사만 수행하면 모든 테스트를 통과하는 gold-plated 코�
 |---|---|---|
 | `[TICKET]` | The ticket id in the commit/PR title | `commit-rules`, `pull-request` skills |
 | Eval id | The id of an eval case | `eval-harness` skill |
-| 1-Pager item | A Goal/requirement line from the Problem 1-Pager | CLAUDE.md section 1 |
+| Spec item | Requirement from the project specification | Project requirements baseline |
 | Test id/name | The test function name or case id | `tdd-workflow` skill |
 
-요구사항은 그 출처에 맞는 식별자로 키를 잡는다. 기능 작업에는 ticket, AI 동작 요구사항에는 eval id, 명세 항목에는 1-Pager 줄을 쓴다. 코드는 `file:symbol`로 키를 잡는다. 테스트는 그 id나 이름으로 키를 잡는다. 매트릭스는 이 키들을 연결할 뿐, 결코 대체하지 않는다.
+요구사항은 그 출처에 맞는 식별자로 키를 잡는다. 기능 작업에는 ticket, AI 동작 요구사항에는 eval id, 명세에 기록한 요구사항에는 해당 항목을 쓴다. 코드는 `file:symbol`로 키를 잡는다. 테스트는 그 id나 이름으로 키를 잡는다. 매트릭스는 이 키들을 연결할 뿐, 결코 대체하지 않는다.
 
 ## Lightweight Trace Matrix
 
 매트릭스는 도구가 아니라 작은 Markdown 표다. 변경이 리뷰되는 곳에 둔다: PR 설명에 인라인으로, 또는 더 큰 기능의 경우 선택적인 `TRACE.md`에. 요구사항 하나당 한 행이다.
 
-| Req: 1-Pager item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
+| Req: spec item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
 |---|---|---|---|
 
 작은 auth 변경에 대한 예시:
 
-| Req: 1-Pager item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
+| Req: spec item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
 |---|---|---|---|
 | `[AUTH-42]` reject empty email | `src/auth/login.ts:validateEmail` | `login.test.ts > rejects empty email` | Done |
 | `[AUTH-42]` lock account after 5 failures | `src/auth/login.ts:recordFailure` | `login.test.ts > locks after 5 failures` | Done |

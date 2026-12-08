@@ -15,6 +15,8 @@ for low-level primitives.
 **Incorrect, JS-based bottom sheet:**
 
 ```tsx
+import { useRef } from 'react'
+import { Button, Text, View } from 'react-native'
 import BottomSheet from 'custom-js-bottom-sheet'
 
 function MyScreen() {
@@ -36,6 +38,7 @@ function MyScreen() {
 **Correct, native Modal with formSheet:**
 
 ```tsx
+import { useState } from 'react'
 import { Modal, View, Text, Button } from 'react-native'
 
 function MyScreen() {
@@ -48,10 +51,12 @@ function MyScreen() {
         visible={visible}
         presentationStyle='formSheet'
         animationType='slide'
+        allowSwipeDismissal
         onRequestClose={() => setVisible(false)}
       >
         <View>
           <Text>Sheet content</Text>
+          <Button title="Close" onPress={() => setVisible(false)} />
         </View>
       </Modal>
     </View>
@@ -73,5 +78,4 @@ function MyScreen() {
 />
 ```
 
-Native modals provide swipe-to-dismiss, proper keyboard avoidance, and
-accessibility out of the box.
+On iOS, React Native versions supporting `allowSwipeDismissal` can dismiss the sheet with a swipe. The close button and system dismissal request update the same visibility state.

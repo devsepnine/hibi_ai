@@ -9,7 +9,7 @@ Dataview는 frontmatter + tag를 쿼리 가능한 데이터베이스로 바꾸�
 - `TABLE`: 선택된 컬럼이 있는 행
 - `LIST`: 평면 글머리표 리스트
 - `TASK`: vault 전반의 `- [ ]` 체크박스
-- `CALENDAR`: date field로 heat-map, DV Calendar 플러그인 필요
+- `CALENDAR`: 날짜 필드를 기준으로 노트를 표시하는 Dataview 내장 달력
 
 일반 DQL은 `dataview`, 더 많은 제어를 위한 JavaScript는 `dataviewjs`로 태그된 fenced 블록으로 모든 query를 wrap한다.
 
@@ -19,7 +19,7 @@ Dataview는 frontmatter + tag를 쿼리 가능한 데이터베이스로 바꾸�
 
 ````markdown
 ```dataview
-TABLE
+TABLE WITHOUT ID
   number AS "ID",
   status,
   file.link AS "Note",
@@ -34,7 +34,7 @@ SORT created DESC
 
 ````markdown
 ```dataview
-TABLE
+TABLE WITHOUT ID
   file.link AS "ADR",
   status,
   supersededBy AS "Superseded by"
@@ -48,10 +48,10 @@ SORT file.name ASC
 
 ````markdown
 ```dataview
-TABLE severity, created, file.link AS "Note"
+TABLE WITHOUT ID severity, created, file.link AS "Note"
 FROM #type/debug
 WHERE status = "open"
-SORT severity DESC, created DESC
+SORT default(object("critical", 4, "high", 3, "medium", 2, "low", 1)[severity], 0) DESC, created DESC
 ```
 ````
 
@@ -92,13 +92,8 @@ SORT file.name ASC
 
 ````markdown
 ```dataviewjs
-const now = new Date()
-const year = now.getUTCFullYear()
-// simple ISO week calc; for production use luxon via dv.luxon
-const firstJan = new Date(Date.UTC(year, 0, 1))
-const days = Math.floor((now - firstJan) / 86400000)
-const week = Math.ceil((days + firstJan.getUTCDay() + 1) / 7)
-const iso = `${year}-W${String(week).padStart(2, "0")}`
+const now = dv.luxon.DateTime.local()
+const iso = `${now.weekYear}-W${String(now.weekNumber).padStart(2, "0")}`
 
 dv.list(
   dv.pages('#type/daily')
@@ -113,7 +108,7 @@ dv.list(
 
 ````markdown
 ```dataview
-LIST file.link
+LIST
 FROM (#type/release OR #type/adr)
 WHERE file.cday >= date("2026-04-20") AND file.cday <= date("2026-04-26")
 SORT file.cday ASC
@@ -148,7 +143,7 @@ SORT file.cday DESC
 
 ````markdown
 ```dataview
-TABLE date, meeting_type, file.link AS "Note"
+TABLE WITHOUT ID date, meeting_type, file.link AS "Note"
 FROM #type/meeting
 WHERE contains(attendees, "alice")
 SORT date DESC
@@ -159,7 +154,7 @@ SORT date DESC
 
 ````markdown
 ```dataview
-LIST file.link
+LIST
 FROM #project/hibi-ai AND -#type/moc
 WHERE file.cday >= date(today) - dur(14 days)
 SORT file.cday DESC
@@ -170,8 +165,8 @@ LIMIT 20
 ## Common pitfalls
 
 - **Tag vs field queries**: `FROM #type/adr`와 `WHERE type = "adr"`는 둘 다 작동하지만, tag 쿼리만 Obsidian의 캐시된 tag 인덱스를 사용할 수 있다. `FROM`에서 tag를 선호한다.
-- **String fields as dates**: `created`가 문자열 `"2026-04-22"`라면, `date("2026-04-22")`와 비교한다. 사전식인 `<="..."`로 비교하지 않는다.
-- **Array contains**: `attendees: [alice, bob]`에 대해 `contains(array, value)`. 새 버전에서는 `"alice" in attendees`도 작동한다.
+- **문자열 날짜 비교.** ISO 날짜 문자열은 `WHERE date(created) <= date(today)`처럼 날짜로 변환해 비교한다.
+- **Array contains**: `attendees: [alice, bob]`에 대해 `contains(array, value)`.
 - **LIMIT before SORT is wrong**: DQL은 source 순서로 적용한다; `LIMIT 10 ... SORT ...`가 아닌 `SORT ... DESC LIMIT 10`을 작성한다.
 
 ## Performance
@@ -188,7 +183,6 @@ DQL이 형태를 표현할 수 없을 때만 JavaScript 모드를 사용한다:
 
 - `GROUP BY`를 넘어선 집계, 예를 들어 커스텀 predicate에 의한 bucketing
 - 노트 간 수학, 예를 들어 totals와 rolling averages
-- 동적 날짜 범위, 예를 들어 "this month"나 today에 상대적인 범위
 - Mutation은 드물며 Templater를 선호한다
 
 `dataview` DQL은 읽기 쉽고 플러그인 업데이트에서 더 잘 살아남는다. 정말 필요할 때만 JS에 손을 댄다.

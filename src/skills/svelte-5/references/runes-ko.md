@@ -9,13 +9,14 @@ mental model: **runes는 reactive 형태를 선언하고; 일반 JavaScript가 �
 변경되고 그 변경이 UI를 업데이트해야 하는 모든 값에 `$state`를 사용한다.
 
 ```svelte
-<script>
+<script lang="ts">
+  type Todo = { title: string; done: boolean }
   let count = $state(0)
   let todos = $state<Todo[]>([])
 </script>
 ```
 
-`$state`는 **deep proxy**를 반환한다. 어떤 property의 read도 추적되며, 중첩 property를 포함해 어떤 property에 write해도 업데이트를 트리거한다.
+`$state`는 배열과 일반 객체를 재귀적으로 프록시 처리한다. 클래스 인스턴스의 내부는 추적하지 않는다. 필드 변경을 화면에 반영하려면 아래 Counter 예제처럼 반응형 클래스 필드를 선언한다.
 
 ```ts
 let user = $state({ name: 'Ada', address: { city: 'London' } })
@@ -51,7 +52,7 @@ class Counter {
 
 - **state proxy 반복**은 reactive read를 생성한다; `$derived`에서 반복하면 배열이 변경될 때 derived가 다시 실행된다. 보통 원하는 것이지만, 인지하라.
 - **`JSON.stringify(state)`**는 모든 property를 read하므로 caller가 전체 트리에 의존하게 만든다. 로깅에는 괜찮지만; hot `$derived`에서는 피하라.
-- **`structuredClone(state)`**는 non-reactive 복사본을 준다. optimistic UI 패턴을 위한 스냅샷을 원할 때 유용하다.
+- **`$state.snapshot(state)`**는 non-reactive 복사본을 준다. optimistic UI 패턴을 위한 스냅샷을 원할 때 유용하다.
 
 ## `$derived`: computed values
 
@@ -89,7 +90,7 @@ const tax = $derived.by(() => {
 
 ## `$effect`: side effects
 
-`$effect(fn)`는 component가 mount된 후, 그리고 read한 reactive 값이 변경될 때마다 `fn`을 실행한다.
+`$effect`는 브라우저에서 마운트 후 실행되며, 동기적으로 읽은 반응형 값이 바뀌면 다시 실행된다. SSR에서 필요한 작업은 서버 실행 경로에 둔다.
 
 ```ts
 $effect(() => {
@@ -109,11 +110,15 @@ cleanup은 반환 값이다. 정리할 것이 없으면 `undefined`를 반환한
 
 드물지만 layout read, 즉 페인트 전 측정에 필요하다:
 
-```ts
-$effect.pre(() => {
-  const rect = el.getBoundingClientRect()
-  // ...
-})
+```svelte
+<script lang="ts">
+  let { label }: { label: string } = $props()
+  let el = $state<HTMLSpanElement>()
+  $effect.pre(() => {
+    if (el) console.debug(label, el.getBoundingClientRect().width)
+  })
+</script>
+<span bind:this={el}>{label}</span>
 ```
 
 대부분의 effect는 일반 `$effect`여야 한다.
@@ -129,16 +134,16 @@ const destroy = $effect.root(() => {
 })
 ```
 
-완료 시 `destroy()`를 호출한다. component 경계 밖에서 runes가 실행될 때 필요하다. 그렇지 않으면 컴파일러가 effect가 언제 멈춰야 하는지 알 수 없다.
+효과를 소유하는 코드가 끝날 때 `destroy()`를 호출해 이 루트의 구독을 해제한다.
 
 ### Golden rule
 
 **`$effect`는 외부 세계를 위한 것이다**. DOM API, 타이머, subscription, 분석, 로깅. 자신의 state 전환을 위한 re-run hook이 **아니다**.
 
 ```ts
-// ❌ loop waiting to happen
+// This guard settles once count reaches zero.
 $effect(() => {
-  if (count > 10) count = 0     // effect writes to its own dependency
+  if (count > 10) count = 0
 })
 
 // ✅ put the logic where the change originates
@@ -151,6 +156,7 @@ function increment() {
 
 ```svelte
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   type Props = {
     title: string
     count?: number
@@ -160,17 +166,17 @@ function increment() {
 </script>
 ```
 
-- 항상 destructure한다. 전달할 "props object"가 없다.
+- 이름을 아는 prop은 구조 분해하고 일괄 전달할 때는 객체로 받을 수 있다.
 - 기본값은 type이 아닌 destructure에 들어간다.
 - 타이핑은 일반 TS destructure annotation이며 특수 문법은 없다.
 
 ### Renaming, rest, forwarding
 
-```ts
-// Rename: "class" is a JS keyword
-let { class: className, ...rest } = $props()
-
-// Forward remaining props to an inner element
+```svelte
+<script lang="ts">
+  import type { HTMLButtonAttributes } from 'svelte/elements'
+  let { title, class: className, ...rest }: HTMLButtonAttributes = $props()
+</script>
 <button class={className} {...rest}>{title}</button>
 ```
 
@@ -187,7 +193,7 @@ console.log(all.title, all.count)
 
 ## `$bindable`: opt-in two-way binding
 
-평범한 prop은 read-only이다. 부모가 `bind:value`로 양방향 바인딩하게 하려면 `$bindable`로 opt-in한다:
+자식에서 일반 prop을 재할당하면 자식의 값이 바뀐다. `bind:value`를 쓰는 부모에도 변경을 전달하려면 `value`를 `$bindable`로 선언한다.
 
 ```svelte
 <!-- TextField.svelte -->
@@ -195,12 +201,18 @@ console.log(all.title, all.count)
   let { value = $bindable('') } = $props()
 </script>
 <input bind:value />
-
-<!-- parent -->
-<TextField bind:value={formState.name} />
 ```
 
-`$bindable`의 첫 인자인 기본값은 부모가 bind하지 않을 때 사용된다. `$bindable` 없이는 이 component의 부모 `bind:value={...}`는 컴파일 에러이다. 이는 좋은데, 대부분의 prop은 양방향이어서는 안 되기 때문이다.
+```svelte
+<script>
+  import TextField from './TextField.svelte'
+  let name = $state('Ada')
+</script>
+<TextField bind:value={name} />
+<p>{name}</p>
+```
+
+양방향 prop은 `$bindable`로 선언한다. 기본값을 지정했다면 부모가 바인딩하는 값도 정의되어 있어야 한다. 입력란을 수정해 부모에 새 값이 표시되는지 확인한다.
 
 ## `$inspect`: dev-only logging
 

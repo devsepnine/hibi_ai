@@ -29,19 +29,30 @@ export default function RootLayout({ children }) {
 **Correct, loads after hydration:**
 
 ```tsx
+'use client'
+
 import dynamic from 'next/dynamic'
 
-const Analytics = dynamic(
+export const DeferredAnalytics = dynamic(
   () => import('@vercel/analytics/react').then(m => m.Analytics),
   { ssr: false }
 )
 
-export default function RootLayout({ children }) {
+
+```
+
+서버 루트 레이아웃에서 위 클라이언트 모듈을 렌더한다.
+
+```tsx
+import { DeferredAnalytics } from './DeferredAnalytics'
+import type { ReactNode } from 'react'
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html>
       <body>
         {children}
-        <Analytics />
+        <DeferredAnalytics />
       </body>
     </html>
   )

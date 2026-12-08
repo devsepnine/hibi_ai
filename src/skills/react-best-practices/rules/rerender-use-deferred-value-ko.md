@@ -28,6 +28,10 @@ function Search({ items }: { items: Item[] }) {
 **올바른 예, 입력은 부드럽게 유지되고, 결과는 준비되면 렌더:**
 
 ```tsx
+import { memo, useDeferredValue, useMemo, useState } from 'react'
+
+const MemoizedResultsList = memo(ResultsList)
+
 function Search({ items }: { items: Item[] }) {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
@@ -41,7 +45,7 @@ function Search({ items }: { items: Item[] }) {
     <>
       <input value={query} onChange={e => setQuery(e.target.value)} />
       <div style={{ opacity: isStale ? 0.7 : 1 }}>
-        <ResultsList results={filtered} />
+        <MemoizedResultsList results={filtered} />
       </div>
     </>
   )
@@ -54,6 +58,6 @@ function Search({ items }: { items: Item[] }) {
 - 입력에 반응하는 비싼 시각화, 예: charts, graphs
 - 눈에 띄는 렌더 지연을 일으키는 모든 파생 state
 
-**참고:** 비싼 계산은 deferred value를 의존성으로 하는 `useMemo`로 감싼다. 그렇지 않으면 매 렌더마다 다시 실행된다.
+입력만 바뀐 렌더에서는 items와 deferredQuery가 같으면 useMemo가 같은 배열을 반환한다. 목록을 컴포넌트 밖에서 memo로 감싸 두면 같은 props로 비싼 목록을 다시 그리는 작업도 건너뛸 수 있다.
 
 참고: [React useDeferredValue](https://react.dev/reference/react/useDeferredValue)

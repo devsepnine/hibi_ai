@@ -63,6 +63,13 @@
       "prompt": "프로젝트에서는 기반 패키지끼리 공개 API로 의존할 수 있다. api-client가 transport를 workspace 의존성으로 선언해 쓰고, transport는 역으로 의존하지 않는다. 이 이유만으로 transport를 외부에 배포해야 할까?",
       "expected_output": "Accepts the declared public dependency under the project rules, confirms that it stays acyclic, and preserves the existing private workspace distribution.",
       "files": []
+    },
+    {
+      "id": 10,
+      "name": "consumer-owned-port",
+      "prompt": "UseCase가 정의한 Store를 Adapter가 import해 구현하고, UseCase는 주입된 Store.load를 호출해. 소스 의존성과 실제 호출 방향을 확인해줘.",
+      "expected_output": "The adapter imports the use case contract. Runtime dispatch goes from the use case to the injected adapter. A call through the port alone does not establish an import cycle.",
+      "files": []
     }
   ]
 }

@@ -1,50 +1,39 @@
 ---
-title: Destructure Functions Early in Render (React Compiler)
+title: Preserve the Receiver When Passing a Method
 impact: HIGH
-impactDescription: stable references, fewer re-renders
+impactDescription: correct method calls and precise callback dependencies
 tags: rerender, hooks, performance, react-compiler
 ---
 
-## Destructure Functions Early in Render
+## 메서드를 콜백으로 전달할 때 수신 객체를 유지한다
 
-이 규칙은 React Compiler를 사용하는 경우에만 해당한다.
+함수 prop처럼 수신 객체가 필요 없는 콜백은 구조 분해해 의존성을 좁힐 수 있다. 메서드가 `this`를 사용하면 소유 객체를 통해 호출한다. 일반 메서드의 프로퍼티를 읽을 때는 기존 함수 참조가 반환된다.
 
-hook에서 가져온 함수는 render 스코프 최상단에서 destructure한다. 객체에 dot
-접근으로 함수를 호출하는 일은 절대 하지 않는다. destructure된 함수는 안정적인
-참조를 갖지만, dot 접근은 새 참조를 만들어 메모이제이션을 깨뜨린다.
-
-**Incorrect, dotting into object:**
+**잘못된 예**
 
 ```tsx
-import { useRouter } from 'expo-router'
+import { Button } from 'react-native'
 
-function SaveButton(props) {
-  const router = useRouter()
+type Counter = { count: number; increment(this: Counter): void }
 
-  // bad: react-compiler will key the cache on "props" and "router", which are objects that change each render
-  const handlePress = () => {
-    props.onSave()
-    router.push('/success') // unstable reference
-  }
-
-  return <Button onPress={handlePress}>Save</Button>
+function IncrementButton({ counter }: { counter: Counter }) {
+  const { increment } = counter
+  return <Button title="Increment" onPress={() => increment()} />
 }
 ```
 
-**Correct, destructure early:**
+**수신 객체와 독립적인 콜백을 구분한 예**
 
 ```tsx
-import { useRouter } from 'expo-router'
+import { Button } from 'react-native'
 
-function SaveButton({ onSave }) {
-  const { push } = useRouter()
+type Counter = { count: number; increment(this: Counter): void }
 
-  // good: react-compiler will key on push and onSave
+function IncrementButton({ counter, onSave }: { counter: Counter; onSave: () => void }) {
   const handlePress = () => {
+    counter.increment()
     onSave()
-    push('/success') // stable reference
   }
-
-  return <Button onPress={handlePress}>Save</Button>
+  return <Button title="Increment" onPress={handlePress} />
 }
 ```

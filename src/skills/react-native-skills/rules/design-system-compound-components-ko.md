@@ -32,8 +32,8 @@ function Button({ children, icon }: ButtonProps) {
 }
 
 // Usage is ambiguous
-<Button icon={<Icon />}>Save</Button>
-<Button><CustomText>Save</CustomText></Button>
+const withIcon = <Button icon={<Icon />}>Save</Button>
+const withCustomText = <Button><CustomText>Save</CustomText></Button>
 ```
 
 **Correct, compound components:**
@@ -41,7 +41,7 @@ function Button({ children, icon }: ButtonProps) {
 ```tsx
 import { Pressable, Text } from 'react-native'
 
-function Button({ children }: { children: React.ReactNode }) {
+function Button({ children }: { children: React.ReactElement | React.ReactElement[] }) {
   return <Pressable>{children}</Pressable>
 }
 
@@ -49,17 +49,17 @@ function ButtonText({ children }: { children: React.ReactNode }) {
   return <Text>{children}</Text>
 }
 
-function ButtonIcon({ children }: { children: React.ReactNode }) {
+function ButtonIcon({ children }: { children: React.ReactElement }) {
   return <>{children}</>
 }
 
 // Usage is explicit and composable
-<Button>
+const saveButton = <Button>
   <ButtonIcon><SaveIcon /></ButtonIcon>
   <ButtonText>Save</ButtonText>
 </Button>
 
-<Button>
+const cancelButton = <Button>
   <ButtonText>Cancel</ButtonText>
 </Button>
 ```

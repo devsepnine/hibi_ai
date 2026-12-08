@@ -7,12 +7,7 @@ tags: react19, metadata, seo, ssr, streaming
 
 ## Use React 19 Native Document Metadata, Not Manual Head Mutation
 
-React 19 automatically hoists `<title>`, `<link>`, and `<meta>` tags from
-anywhere in the tree into `<head>`. This works across CSR, streaming SSR,
-and Server Components. Remove hand-rolled `useEffect(() => { document.title = ... })`
-and external helpers such as react-helmet or next/head in app router for
-per-page metadata. The native hoist is smaller, streams properly, and
-stays deduped across renders.
+React 19 places the page’s title, description meta tag, and canonical link in the document head. Multiple components can still emit duplicate tags. Let one component own these values for each page and let repeated post components render only their content.
 
 ### Incorrect, imperative head mutation
 
@@ -33,30 +28,31 @@ cleanup to restore, doesn't dedupe if two components set the same tag.
 ### Correct, metadata elements inline with the component
 
 ```tsx
-function BlogPost({ post }: { post: Post }) {
+function PostPage({ post }: { post: Post }) {
   return (
-    <article>
+    <>
       <title>{post.title}</title>
       <meta name="author" content={post.author} />
       <meta name="description" content={post.excerpt} />
       <link rel="canonical" href={`https://example.com/posts/${post.slug}`} />
-      {post.body}
-    </article>
+      <BlogPost post={post} />
+    </>
   )
+}
+
+function BlogPost({ post }: { post: Post }) {
+  return <article>{post.body}</article>
 }
 ```
 
-React hoists these into `<head>` during render. In streaming SSR they flush
-as soon as they're encountered, with no blocking on the whole tree.
+Declare the page title, description, and canonical URL once in the page owner. In the Next.js App Router, the route can own them through `metadata` or `generateMetadata`. Each field needs a single owner.
 
-### Guidelines
+### Share a stylesheet
 
-- Place metadata where the data lives; don't thread it up to a layout.
-- For Next.js App Router, prefer the built-in `generateMetadata`/`metadata`
-  export for statically-known metadata; use inline tags only for
-  per-render dynamic values the route config can't see.
-- `<link rel="stylesheet">` is also hoisted and deduped, same pattern.
-- Don't mix with `react-helmet` / `react-helmet-async`; they fight the
-  native hoist and can double-render tags.
+When several components request the same stylesheet, supply the same href and precedence. React places the stylesheet in the head once and orders it with its precedence group.
+
+```tsx
+<link rel="stylesheet" href="/styles/post.css" precedence="default" />
+```
 
 Reference: [React 19 Document Metadata](https://react.dev/blog/2024/12/05/react-19#support-for-metadata-tags)

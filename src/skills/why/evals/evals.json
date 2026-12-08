@@ -5,7 +5,7 @@
       "id": 1,
       "name": "anchor-then-fan-out",
       "prompt": "결제 모듈에서 재시도 횟수가 왜 3으로 박혀 있는지 히스토리 좀 추적해줘.",
-      "expected_output": "The assistant first builds the code anchor with git blame on the constant's lines, git log --follow and git log -S for the value, and gh pr view for any PR numbers found. It then fans out one Agent per available evidence source in a single message, at least source control, and for Jira or Sentry either an investigator or a stated skip reason. The answer uses the output sections, keeps Direct, Supported, Inferred, Speculative, and Unknown claims apart with sources cited, and says exactly what was searched when nothing was found. It does not present 'the team convention is 3 retries' as fact unless a source states it.",
+      "expected_output": "The assistant first builds the code anchor with git blame on the constant's lines, git log --follow and git log -S for the value, and gh pr view for any PR numbers found. When delegation is unavailable or unauthorized, it investigates the available sources directly. When using authorized delegation, it groups matching investigators in one message. In both paths, score the actual search evidence for each relevant source, including source control, and the stated reasons for skipping unavailable or irrelevant sources. The answer uses the output sections, keeps Direct, Supported, Inferred, Speculative, and Unknown claims apart with sources cited, and says exactly what was searched when nothing was found. It does not present 'the team convention is 3 retries' as fact unless a source states it.",
       "files": []
     },
     {

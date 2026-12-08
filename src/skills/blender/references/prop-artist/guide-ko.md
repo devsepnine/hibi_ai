@@ -52,7 +52,7 @@ Reference → Scale blockout → Primary volumes → Secondary forms
 - UV → `uv-workflow`
 - 봐 → `materials` / `lookdev`
 - 배치 → `set-dressing`
-- 선박 → `asset-optimization` → `export-pipeline` 또는 엔진 내보내기 지침
+- 선박 → [asset-optimization](../asset-optimization/guide-ko.md) → [export-pipeline](../export-pipeline/guide-ko.md) 또는 엔진 내보내기 지침
 
 ## 제약 조건
 

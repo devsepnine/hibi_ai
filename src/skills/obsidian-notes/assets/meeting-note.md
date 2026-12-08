@@ -8,7 +8,7 @@ meeting_type: sync | review | 1on1 | planning | retro | adhoc
 attendees: ["<handle>", "<handle>"]
 agenda_link: null          # "[[Agenda ...]]" or "https://..."
 created: YYYY-MM-DD
-tags: [type/meeting, project/<slug>]
+tags: [type/meeting, project/<slug>, topic/<area>]
 project: <slug>
 related: []
 ---

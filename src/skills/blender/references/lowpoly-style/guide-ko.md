@@ -104,7 +104,7 @@ PS1/PS2, Lethal Company, Mouthwashing 및 Fear to Fathom에서 영감을 받은 
 - 표면의 디테일보다 실루엣을 우선시하세요
 - 정점 색상 및 아틀라스 사용
 - 게임플레이 카메라 거리에서 테스트
-- 조명 스킬로 분위기 조화
+- [lighting](../lighting/guide-ko.md)로 장면 분위기 맞추기
 
 ### 피해야 할 작업
 - 세분화 표면

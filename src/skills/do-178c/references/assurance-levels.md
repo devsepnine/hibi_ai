@@ -10,7 +10,7 @@ Classify by the **worst-case blast radius of failure**, never by effort, code si
 
 | Tier | DO-178C | Failure impact | Examples | Required rigor, dialing existing gates |
 |---|---|---|---|---|
-| A | Catastrophic | Irreversible; data/money/security loss | auth, payments, crypto, DB migration/deletion | Max: requirements-based tests + decision/branch coverage, with MC/DC aspirational; bidirectional traceability; independent review + human review + `assurance-auditor` where available; `security-review` sign-off; full `verification-loop` |
+| A | Catastrophic | Irreversible; data/money/security loss | auth, payments, crypto, DB migration/deletion | Max: requirements-based tests + decision/branch coverage, with MC/DC recommended by default and required where the project specifies it; bidirectional traceability; independent review + human review + `assurance-auditor` where available; `security-review` sign-off; full `verification-loop` |
 | B | Hazardous | Major breakage, hard to reverse | core business logic, public API contracts, persistent state | High: decision/branch coverage; traceability matrix; independent `code-reviewer`, with `assurance-auditor` recommended; full `verification-loop` |
 | C | Major | Degraded UX, recoverable | internal features, dashboards, non-critical endpoints | Standard: baseline coverage, see `tdd-workflow`; `code-reviewer`; `/verify` |
 | D | Minor | Cosmetic, easily fixed | logging, copy, styling | Light: lint/type-check; review optional |
@@ -36,7 +36,7 @@ For tiers A and B, use `dependency-design` to check how coupling affects the imp
 
 State the tier at task start so reviewers know which gate set to check:
 
-- In the **plan**, meaning the `Problem 1-Pager` from `CLAUDE.md` section 1, for tasks that warrant planning.
+- In the **plan**, for tasks that warrant planning.
 - In the **PR description**, see `pull-request`, so reviewers verify the right gates ran.
 - In the **commit context**, see `commit-rules`, for the baseline record.
 

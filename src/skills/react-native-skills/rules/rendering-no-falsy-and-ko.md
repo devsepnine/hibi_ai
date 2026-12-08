@@ -1,17 +1,15 @@
 ---
-title: Never Use && with Potentially Falsy Values
+title: Use Boolean Conditions for Numeric JSX Children
 impact: CRITICAL
-impactDescription: prevents production crash
+impactDescription: keeps numeric text inside Text
 tags: rendering, conditional, jsx, crash
 ---
 
-## Never Use && with Potentially Falsy Values
+## Use Boolean Conditions for Numeric JSX Children
 
-`value`가 빈 문자열이나 `0`이 될 수 있을 때는 `{value && <Component />}`를
-절대 사용하지 않는다. 이 값들은 falsy지만 JSX가 렌더할 수 있어서 React Native가
-`<Text>` 바깥에서 텍스트로 렌더하려다 production에서 hard crash를 일으킨다.
+숫자를 `&&`의 조건으로 사용하면 값이 0일 때 결과도 0이다. 이를 View의 자식으로 전달하면 Text 밖에 텍스트 노드가 생길 수 있다. React Native 0.82의 Fabric은 빈 문자열 자식을 건너뛴다. 아래 프로필은 이름이 있으면 이름을, 수량이 양수이면 수량을 각각 표시한다.
 
-**Incorrect, crashes if count is 0 or name is "":**
+**잘못된 예. count가 0이면 View에 숫자를 전달한다.**
 
 ```tsx
 function Profile({ name, count }: { name: string; count: number }) {
@@ -22,7 +20,6 @@ function Profile({ name, count }: { name: string; count: number }) {
     </View>
   )
 }
-// If name="" or count=0, renders the falsy value → crash
 ```
 
 **Correct, ternary with null:**
@@ -32,7 +29,7 @@ function Profile({ name, count }: { name: string; count: number }) {
   return (
     <View>
       {name ? <Text>{name}</Text> : null}
-      {count ? <Text>{count} items</Text> : null}
+      {count > 0 ? <Text>{count} items</Text> : null}
     </View>
   )
 }
@@ -45,29 +42,29 @@ function Profile({ name, count }: { name: string; count: number }) {
   return (
     <View>
       {!!name && <Text>{name}</Text>}
-      {!!count && <Text>{count} items</Text>}
+      {count > 0 && <Text>{count} items</Text>}
     </View>
   )
 }
 ```
 
-**Best, early return:**
+**별도 자식에서 조기 반환하는 예**
 
 ```tsx
-function Profile({ name, count }: { name: string; count: number }) {
-  if (!name) return null
+function ItemCount({ count }: { count: number }) {
+  if (!(count > 0)) return null
+  return <Text>{count} items</Text>
+}
 
+function Profile({ name, count }: { name: string; count: number }) {
   return (
     <View>
-      <Text>{name}</Text>
-      {count > 0 ? <Text>{count} items</Text> : null}
+      {name ? <Text>{name}</Text> : null}
+      <ItemCount count={count} />
     </View>
   )
 }
 ```
-
-early return이 가장 명확하다. 인라인 조건을 쓰는 경우라면 ternary나 명시적인
-boolean 검사를 선호한다.
 
 **Lint rule:**
 [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react/blob/master/docs/rules/jsx-no-leaked-render.md)의

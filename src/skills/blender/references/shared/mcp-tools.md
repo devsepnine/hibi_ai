@@ -49,7 +49,7 @@ Use `execute_blender_code` for:
 - Batch rename/cleanup
 - Export operations not covered by dedicated tools
 
-**Save the blend file before running code.** **Always save `.blend` before code execution.**
+**Save before changing the scene.** Inspect scenes without saving. Before running code that changes the scene, save the `.blend` file to a destination authorized by the user.
 
 ## Common bpy Patterns, Fallback
 
@@ -124,7 +124,7 @@ bpy.ops.export_scene.fbx(
 )
 ```
 
-Adjust axis settings per target engine, see `export-pipeline` skill.
+Adjust axis settings for the target engine using the [export-pipeline](../export-pipeline/guide.md) guide.
 
 ## Error Recovery
 

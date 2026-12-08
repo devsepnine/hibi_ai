@@ -12,13 +12,13 @@ store가 작을 때, 즉 action이 3-4개일 때 건너뛴다. 추가 generic이
 ## Minimal Example
 
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 
 // ----- Slice types -----
 interface BearSlice {
   bears: number;
   addBear: () => void;
-  eatFish: () => void; // reaches into FishSlice via get()
+  eatFish: () => void;
 }
 
 interface FishSlice {
@@ -26,7 +26,12 @@ interface FishSlice {
   addFish: () => void;
 }
 
-type JungleStore = BearSlice & FishSlice;
+interface SharedSlice {
+  addBoth: () => void;
+  getBoth: () => number;
+}
+
+type JungleStore = BearSlice & FishSlice & SharedSlice;
 
 // ----- Slice creators -----
 const createBearSlice: StateCreator<JungleStore, [], [], BearSlice> = (set) => ({
@@ -40,27 +45,8 @@ const createFishSlice: StateCreator<JungleStore, [], [], FishSlice> = (set) => (
   addFish: () => set((s) => ({ fishes: s.fishes + 1 })),
 });
 
-// ----- Compose -----
-export const useJungleStore = create<JungleStore>()((...a) => ({
-  ...createBearSlice(...a),
-  ...createFishSlice(...a),
-}));
-```
-
-`StateCreator<Full, Mutators, UnusedMutators, Slice>` generic 패턴은 각 slice가 `set`/`get`을 통해 전체 store 형태를 볼 수 있게 하면서 자체 slice만 반환하게 한다. 두 번째/세 번째 generic은 middleware mutator 메타데이터이다. slice 레벨에 middleware가 적용되지 않을 때 `[]`을 사용한다.
-
-## Cross-slice dependencies
-
-cross-slice read를 action을 소유한 slice 내부에 유지한다. 컴포넌트 전반에 `get()` 호출을 흩뜨리지 마라.
-
-```typescript
-interface SharedSlice {
-  addBoth: () => void;
-  getBoth: () => number;
-}
-
 const createSharedSlice: StateCreator<
-  BearSlice & FishSlice & SharedSlice,
+  JungleStore,
   [],
   [],
   SharedSlice
@@ -71,19 +57,33 @@ const createSharedSlice: StateCreator<
   },
   getBoth: () => get().bears + get().fishes,
 });
+
+// ----- Compose -----
+export const useJungleStore = create<JungleStore>()((...a) => ({
+  ...createBearSlice(...a),
+  ...createFishSlice(...a),
+  ...createSharedSlice(...a),
+}));
 ```
+
+`StateCreator<Full, Mutators, UnusedMutators, Slice>` generic 패턴은 각 slice가 `set`/`get`을 통해 전체 store 형태를 볼 수 있게 하면서 자체 slice만 반환하게 한다. 두 번째/세 번째 generic은 middleware mutator 메타데이터이다. slice 레벨에 middleware가 적용되지 않을 때 `[]`을 사용한다.
 
 ## Composing with middleware, `devtools`
 
 최종 store가 middleware를 입을 때, 각 slice의 `StateCreator`는 타입이 일치하도록 mutator를 advertise해야 한다. `devtools`의 경우:
 
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
 type BearSlice = { bears: number; addBear: () => void };
 type FishSlice = { fishes: number; addFish: () => void };
-type JungleStore = BearSlice & FishSlice;
+interface SharedSlice {
+  addBoth: () => void;
+  getBoth: () => number;
+}
+
+type JungleStore = BearSlice & FishSlice & SharedSlice;
 
 const createBearSlice: StateCreator<
   JungleStore,
@@ -107,10 +107,24 @@ const createFishSlice: StateCreator<
     set((s) => ({ fishes: s.fishes + 1 }), undefined, 'jungle/fish/addFish'),
 });
 
+const createSharedSlice: StateCreator<
+  JungleStore,
+  [['zustand/devtools', never]],
+  [],
+  SharedSlice
+> = (_, get) => ({
+  addBoth: () => {
+    get().addBear();
+    get().addFish();
+  },
+  getBoth: () => get().bears + get().fishes,
+});
+
 export const useJungleStore = create<JungleStore>()(
   devtools((...a) => ({
     ...createBearSlice(...a),
     ...createFishSlice(...a),
+    ...createSharedSlice(...a),
   })),
 );
 ```
@@ -139,7 +153,7 @@ store/
 ## Testing a sliced store
 
 ```typescript
-import { useJungleStore } from './jungle-store';
+import { useJungleStore } from '../jungle-store';
 
 beforeEach(() => {
   useJungleStore.setState(useJungleStore.getInitialState(), true);
@@ -158,6 +172,6 @@ test('addBoth increments both counters', () => {
 ## Common mistakes
 
 - **slice 형태만으로 slice creator 타입 부여**: `get()`이 cross-slice 가시성을 잃는다. 항상 *전체* store 타입으로 매개변수화한다.
-- **`devtools`/`persist` 하에 조합할 때 mutator tuple 잊기**: mutator가 선언되어야만 세 번째 매개변수가 존재하므로 TypeScript가 `set(partial, false, 'name')`에서 에러를 낸다.
+- **`devtools` 조합 시 mutator tuple 누락**: mutator가 선언되어야만 세 번째 매개변수가 존재하므로 TypeScript가 `set(partial, false, 'name')`에서 에러를 낸다.
 - **너무 일찍 분할**: store에 action이 3개라면 inline한다. slice는 5개 이상의 action 또는 도메인 경계 전반에서 비용을 정당화한다.
 - **cross-slice state 중복**: 다른 slice의 field를 mirror하지 마라; 그것을 필요로 하는 action에서 `get()`으로 read한다.

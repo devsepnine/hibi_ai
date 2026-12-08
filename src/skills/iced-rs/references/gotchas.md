@@ -69,19 +69,23 @@ fn view(&self) -> Element<'_, Message> {
 
 **What**: You switch state from `(u64,)` to a struct holding a `Connection` and suddenly `iced::run` won't compile.
 
-**Why**: `iced::run` requires `State: Default` so it can construct the initial value. A struct with non-default fields can't impl `Default`.
-
-**Fix**: Move to `iced::application()`, where you provide the `new` function:
+**Initial state construction.** `iced::run` constructs the state through its `Default` implementation. A field without `Default` prevents an automatic derive, but the state can supply a valid default explicitly.
 
 ```rust
-iced::application(App::new, App::update, App::view).run()
+use std::num::NonZeroUsize;
 
-impl App {
-    fn new() -> (Self, Task<Message>) {
-        (Self { conn: Connection::open().unwrap(), ... }, Task::none())
+struct App {
+    page_size: NonZeroUsize,
+}
+
+impl Default for App {
+    fn default() -> Self {
+        Self { page_size: NonZeroUsize::MIN }
     }
 }
 ```
+
+When startup needs external settings or must show a connection failure, pass a boot function to `iced::application(App::new, App::update, App::view)`. Return the initial state and any startup task, including a state the app can display on failure.
 
 ## 4. `tokio::spawn` Inside `update` Vanishes Into the Void
 

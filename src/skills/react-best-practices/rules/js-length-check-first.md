@@ -15,12 +15,12 @@ In real-world applications, this optimization is especially valuable when the co
 
 ```typescript
 function hasChanges(current: string[], original: string[]) {
-  // Always sorts and joins, even when lengths differ
-  return current.sort().join() !== original.sort().join()
+  // Always sorts and serializes, even when lengths differ
+  return JSON.stringify(current.toSorted()) !== JSON.stringify(original.toSorted())
 }
 ```
 
-Two `O(n log n)` sorts run even when `current.length` is 5 and `original.length` is 100. There is also overhead of joining the arrays and comparing the strings.
+Two `O(n log n)` sorts run even when `current.length` is 5 and `original.length` is 100. There is also overhead of serializing both arrays and comparing the resulting strings.
 
 **Correct, `O(1)` length check first:**
 
@@ -43,7 +43,6 @@ function hasChanges(current: string[], original: string[]) {
 ```
 
 This new approach is more efficient because:
-- It avoids the overhead of sorting and joining the arrays when lengths differ
-- It avoids consuming memory for the joined strings, which is especially important for large arrays
-- It avoids mutating the original arrays
+- It avoids the overhead of sorting and serializing the arrays when lengths differ
+- It avoids consuming memory for the serialized strings, which is especially important for large arrays
 - It returns early when a difference is found

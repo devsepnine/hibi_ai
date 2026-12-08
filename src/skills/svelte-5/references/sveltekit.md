@@ -35,7 +35,12 @@ src/routes/
 - `[slug]`: required, `/blog/hello`
 - `[[optional]]`: optional, `/blog` or `/blog/hello`
 - `[...rest]`: catch-all, `/docs/a/b/c`
-- `[param=matcher]`: validated, see `params.*.ts` matchers
+- A route such as `[id=integer]` uses the named matcher in `src/params/integer.ts`.
+
+```ts
+// src/params/integer.ts
+export const match = (value: string) => /^\d+$/.test(value)
+```
 
 ### Route groups `(name)`
 
@@ -93,8 +98,7 @@ Rules:
 
 - Never import `$env/static/private` or `$env/dynamic/private` in a
   universal file, meaning `.ts` and not `.server.ts`. The compiler blocks it.
-- The returned object is serialized. Functions, class instances, and
-  proxies are stripped. Return plain data.
+- Server `load` must return values SvelteKit can serialize with devalue, such as plain objects, dates and maps. Return custom class data as plain objects, or on SvelteKit 2.11 and later define a transport hook that encodes and decodes the type.
 - Use `locals`, populated in the `handle` hook, for request-scoped
   services like DB connections.
 
@@ -150,8 +154,8 @@ export const load: PageServerLoad = async ({ locals }) => ({
 })
 
 export const actions: Actions = {
-  // default action: <form method="POST">
-  default: async ({ request, locals }) => {
+  // <form method="POST" action="?/create">
+  create: async ({ request, locals }) => {
     const data = await request.formData()
     const title = String(data.get('title') ?? '').trim()
     if (!title) return fail(400, { title, error: 'Title is required' })
@@ -177,7 +181,7 @@ export const actions: Actions = {
   let { data, form }: { data: PageData; form: ActionData } = $props()
 </script>
 
-<form method="POST" use:enhance>
+<form method="POST" action="?/create" use:enhance>
   <input name="title" value={form?.title ?? ''} />
   {#if form?.error}<p class="err">{form.error}</p>{/if}
   <button>Create</button>
@@ -206,12 +210,17 @@ export const actions: Actions = {
 
 ### Custom enhance behavior
 
+In the posts list above, replace the delete form to add an effect after a successful deletion.
+
 ```svelte
-<form method="POST" use:enhance={() => async ({ update, result }) => {
+<form method="POST" action="?/delete" use:enhance={() => async ({ update, result }) => {
   // Run before SvelteKit applies the result
   if (result.type === 'success') confetti()
   await update()          // apply the result (this is what default enhance does)
 }}>
+  <input type="hidden" name="id" value={p.id} />
+  <button>Delete</button>
+</form>
 ```
 
 Use custom enhance when you need side effects on success/failure,
@@ -292,15 +301,16 @@ Rules:
 
 ## `$app/state` in SvelteKit 2.12+
 
-```ts
-import { page, navigating, updated } from '$app/state'
+```svelte
+<script>
+  import { page, navigating } from '$app/state'
+  const destination = $derived(navigating.to)
+</script>
 
-// Plain reactive access — no $page prefix
-console.log(page.url.pathname, page.params, page.status, page.error)
-
-if (navigating) {
-  console.log('going to', navigating.to?.url.pathname)
-}
+<p>{page.url.pathname}</p>
+{#if destination}
+  <p>Going to {destination.url.pathname}</p>
+{/if}
 ```
 
 In a legacy component, keep the existing `$app/stores` subscription for reactive route updates. When migrating to runes on SvelteKit 2.12 or later, read `$app/state` in the markup or a derived expression.
@@ -332,18 +342,19 @@ cross-client APIs.
 
 ## Page options
 
-Per-file exports on a `+page.ts` / `+layout.ts`:
+For a static article, keep server rendering enabled and export the following from its `+page.ts`. The build writes the rendered body to HTML.
 
 ```ts
-export const prerender = true       // emit as static HTML at build
-export const ssr = false             // SPA: skip server rendering
-export const csr = true              // keep client hydration (default)
-export const trailingSlash = 'never' // url normalization
+export const prerender = true
 ```
 
-Use `prerender = true` for genuinely static pages such as marketing and docs.
-It cuts deploy size and cold-start cost. Combine with `adapter-static`
-for full SSG sites.
+For a client-only route, export the following from its `+page.ts`. The browser renders the body when JavaScript runs.
+
+```ts
+export const ssr = false
+```
+
+Set `trailingSlash` separately to match the host’s URL policy.
 
 ## Adapters: quick map
 
@@ -365,12 +376,10 @@ the target's features, such as edge runtime, ISR, and image opt, matter.
 - **Fetch without destructuring `fetch`** in a load: breaks SSR
   because the global `fetch` doesn't carry cookies and can't resolve
   relative URLs.
-- **Long-running work in `load`**: `load` runs on every navigation.
-  Cache, use `depends` + `invalidate`, or move to a background job.
+- **Reusing load data.** A shared layout can reuse its previous data when navigating between children. Its load reruns when a tracked input changes or a matching dependency is invalidated. Use `depends` and `invalidate` to refresh data after an external change.
 - **Mutating `locals` inside `load`**: `locals` is set once per
   request in `handle`; treat it as read-only from `load`/`action`.
 - In a new runes component on SvelteKit 2.12 or later, use `$app/state` for reactive route reads.
 - **Using `+server.ts` for form submissions**: loses progressive
   enhancement. Use form actions.
-- **Returning non-serializable data** from a server `load`: classes,
-  functions, and proxies silently drop. Return plain objects.
+- **Returning non-serializable data** from a server `load`: return serializable data. For a custom type that must cross the boundary, use a transport hook on SvelteKit 2.11 or later. On earlier versions, return plain data.

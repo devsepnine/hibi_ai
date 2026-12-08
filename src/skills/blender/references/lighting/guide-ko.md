@@ -62,7 +62,7 @@ Art Direction → Key Light → Fill/Rim → Accent → Environment
 
 ## 공포 조명
 
-horror-style 스킬을 참조하세요. 주요 기술:
+[horror-style](../horror-style/guide-ko.md)를 참조하세요. 주요 기술:
 - 고대비; 깊은 그림자
 - 단일 소스 동기 부여, 하나의 가시 램프
 - 강도 시 노이즈 모디파이어를 통해 깜박임
@@ -101,7 +101,7 @@ Anisotropy: 0.3–0.8 for visible light shafts
 - 모든 광원, 눈에 보이는 설비 또는 논리적 소스에 동기를 부여하세요.
 - 이름 조명 `LGT_[Role]_[Descriptor]`
 - 게임플레이에 중요한 영역의 가독성 테스트
-- 조명를 스타일 스킬, 호러, 현실감 등에 맞춰 매치해보세요.
+- 조명를 스타일 가이드, 호러, 현실감 등에 맞춰 매치해보세요.
 - 지오메트리에서 조명 컬렉션을 분리합니다.
 
 ### 피해야 할 작업

@@ -7,6 +7,8 @@ tags: composition, compound-components, architecture
 
 ## Use Compound Components
 
+컨텍스트 예제는 React 19 이상을 사용한다. React 18에서는 `<Context.Provider>`로 값을 제공하고 컴포넌트 최상위에서 `useContext(Context)`로 읽는다.
+
 복잡한 컴포넌트를 공유 context를 가진 compound component로 구조화한다. 각 하위 컴포넌트는 prop이 아닌 context를 통해 공유 상태에 접근한다. 소비자는 필요한 부분만 조합한다.
 
 **Incorrect, monolithic component with render props:**
@@ -44,6 +46,12 @@ function Composer({
 ```tsx
 const ComposerContext = createContext<ComposerContextValue | null>(null)
 
+function useComposerContext() {
+  const value = use(ComposerContext)
+  if (value === null) throw new Error('Composer.Provider is required')
+  return value
+}
+
 function ComposerProvider({ children, state, actions, meta }: ProviderProps) {
   return (
     <ComposerContext value={{ state, actions, meta }}>
@@ -61,7 +69,7 @@ function ComposerInput() {
     state,
     actions: { update },
     meta: { inputRef },
-  } = use(ComposerContext)
+  } = useComposerContext()
   return (
     <TextInput
       ref={inputRef}
@@ -74,7 +82,7 @@ function ComposerInput() {
 function ComposerSubmit() {
   const {
     actions: { submit },
-  } = use(ComposerContext)
+  } = useComposerContext()
   return <Button onPress={submit}>Send</Button>
 }
 

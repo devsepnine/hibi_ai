@@ -9,6 +9,8 @@
 
 ### 1.1 ✅ CORRECT
 
+Zustand v5는 `zustand/shallow`와 `zustand/react/shallow`에서 같은 `useShallow` 훅을 내보낸다.
+
 ```typescript
 import { create } from 'zustand';
 import { useShallow } from 'zustand/shallow';
@@ -18,22 +20,18 @@ import {
   createJSONStorage,
   subscribeWithSelector,
 } from 'zustand/middleware';
-import { immer } from 'zustand/middleware/immer';
-import type {} from '@redux-devtools/extension'; // for devtools typing
 ```
 
 ### 1.2 ❌ INCORRECT
 
 ```typescript
-// Default import removed in v4+
+// Default import removed in v5
 import create from 'zustand';
 
-// Old path — useShallow moved to 'zustand/shallow' in v5
-import { useShallow } from 'zustand/react/shallow';
-
 // `shallow` as selector equality arg removed from v5 `create`
-// (use `useShallow` hook, or `createWithEqualityFn` from `zustand/traditional`)
+// See the equality-function alternative below.
 import { shallow } from 'zustand/shallow';
+const pair = useStore((state) => [state.a, state.b], shallow);
 ```
 
 ---
@@ -61,7 +59,15 @@ export const useMyStore = create<MyStore>()((set) => ({
 ### 2.2 ✅ CORRECT: With `get()`
 
 ```typescript
-export const useMyStore = create<MyStore>()((set, get) => ({
+import { create } from 'zustand';
+
+interface CounterWithDouble {
+  count: number;
+  increment: () => void;
+  double: () => void;
+}
+
+export const useMyStore = create<CounterWithDouble>()((set, get) => ({
   count: 0,
   increment: () => set((s) => ({ count: s.count + 1 })),
   double: () => set({ count: get().count * 2 }),
@@ -74,7 +80,10 @@ export const useMyStore = create<MyStore>()((set, get) => ({
 
 ```typescript
 export const useMyStore = create<MyStore>()(
-  devtools((set) => ({ /* ... */ })),
+  devtools((set) => ({
+    count: 0,
+    increment: () => set((s) => ({ count: s.count + 1 }), false, 'counter/increment'),
+  })),
 );
 ```
 
@@ -138,20 +147,18 @@ const increment = useMyStore((s) => s.increment);
 
 ### 4.2 ✅ CORRECT: `useShallow` for arrays, tuples, objects
 
-v5는 reference equality를 사용하므로, *매 render마다 새 array/object*를 반환하는 selector는 무한 루프를 일으킨다. `useShallow`로 wrap한다.
+상태가 그대로면 selector를 여러 번 읽어도 같은 스냅샷을 반환해야 한다. 최상위 값들이 얕은 비교에서 같을 때는 `useShallow`를 쓴다. 매번 새 배열이나 객체를 만드는 멤버가 있다면 안정적인 원본을 선택하고 컴포넌트에서 결과를 계산한다.
 
 ```typescript
 import { useShallow } from 'zustand/shallow';
 
-// Object literal — wrap
-const { count, isLoading } = useMyStore(
-  useShallow((s) => ({ count: s.count, isLoading: s.isLoading })),
-);
+function useLoadStatus() {
+  return useMyStore(useShallow((s) => ({ count: s.count, isLoading: s.isLoading })));
+}
 
-// Tuple/array — wrap
-const [count, increment] = useMyStore(
-  useShallow((s) => [s.count, s.increment]),
-);
+function useCounter() {
+  return useMyStore(useShallow((s) => [s.count, s.increment] as const));
+}
 ```
 
 ### 4.3 ❌ INCORRECT: Unwrapped multi-field selector
@@ -173,16 +180,18 @@ const { count, isLoading } = useMyStore();
 
 ### 4.5 Alternative: `createWithEqualityFn`
 
-기존 코드베이스가 `create(..., shallow)` equality에 의존한다면, 모든 호출 사이트를 리팩토링하기보다 특정 store를 `zustand/traditional`의 `createWithEqualityFn`으로 마이그레이션한다.
+`zustand/traditional`을 사용하는 경우 선택적 피어 의존성 `use-sync-external-store`가 필요하다.
 
 ```typescript
-import { createWithEqualityFn as create } from 'zustand/traditional';
+import { createWithEqualityFn } from 'zustand/traditional';
 import { shallow } from 'zustand/shallow';
 
-const useStore = createWithEqualityFn<MyStore>()((set) => ({ /* ... */ }));
+const useStore = createWithEqualityFn(() => ({ count: 0, text: '' }));
 
 // v4-style selector still works
-const { count, text } = useStore((s) => ({ count: s.count, text: s.text }), shallow);
+function useSummary() {
+  return useStore((s) => ({ count: s.count, text: s.text }), shallow);
+}
 ```
 
 새 코드는 `useShallow`를 선호해야 한다.
@@ -245,7 +254,10 @@ persist(
     name: 'settings-storage',
     version: 2,
     migrate: (persisted: any, fromVersion) => {
-      if (fromVersion < 2) return { ...persisted, theme: persisted.color };
+      if (fromVersion < 2 && persisted?.theme == null && typeof persisted?.color === 'string') {
+        const { color, ...settings } = persisted;
+        return { ...settings, theme: color };
+      }
       return persisted;
     },
   },
@@ -261,7 +273,6 @@ persist(
 ```typescript
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type {} from '@redux-devtools/extension';
 
 export const useMyStore = create<MyStore>()(
   devtools(
@@ -288,18 +299,29 @@ create<MyStore>()(devtools(persist((set) => ({ /* ... */ }), { name: '...' })));
 
 ## 8. Immer Middleware
 
+`zustand/middleware/immer`를 선택한 경우 선택적 피어 의존성 `immer`를 설치한다.
+
 ### 8.1 ✅ CORRECT
+
+스토어가 소유할 스칼라 필드로 새 todo를 만들어 저장한다. 모델에 변경 가능한 중첩 데이터가 생기면 해당 필드도 복사한 뒤 Immer draft에 넣는다.
 
 ```typescript
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
+
+type Todo = { id: string; text: string; completed: boolean };
+type TodoStore = {
+  todos: Todo[];
+  addTodo: (todo: Todo) => void;
+  toggleTodo: (id: string) => void;
+};
 
 export const useTodoStore = create<TodoStore>()(
   immer((set) => ({
     todos: [],
     addTodo: (todo) =>
       set((s) => {
-        s.todos.push(todo); // mutation ok inside immer
+        s.todos.push({ id: todo.id, text: todo.text, completed: todo.completed });
       }),
     toggleTodo: (id) =>
       set((s) => {
@@ -349,7 +371,7 @@ export const useDataStore = create<DataStore>()((set, get) => ({
 ### 10.1 ✅ CORRECT
 
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 
 interface UISlice {
   isSidebarOpen: boolean;
@@ -396,7 +418,7 @@ const createUISlice = (set: SetState<AppStore>): UISlice => ({ /* ... */ });
 
 ```typescript
 beforeEach(() => {
-  // v5 API — no need to duplicate initialState manually
+  // Restore the snapshot captured by this store.
   useMyStore.setState(useMyStore.getInitialState(), true);
 });
 
@@ -409,19 +431,22 @@ test('increment advances count', () => {
 ### 11.2 ✅ CORRECT: Global reset registry, e.g., on logout
 
 ```typescript
-import { create as actualCreate, type StateCreator } from 'zustand';
+import { create, type StoreApi } from 'zustand';
 
 const storeResetFns = new Set<() => void>();
 
-export const resetAllStores = () => {
-  storeResetFns.forEach((fn) => fn());
-};
-
-export const create = (<T>() => (creator: StateCreator<T>) => {
-  const store = actualCreate<T>()(creator);
+function registerForReset<T>(store: StoreApi<T>) {
   storeResetFns.add(() => store.setState(store.getInitialState(), true));
-  return store;
-}) as typeof actualCreate;
+}
+
+export function resetAllStores() {
+  storeResetFns.forEach((reset) => reset());
+}
+
+export const useCount = create(() => ({ count: 0 }));
+export const useSettings = create<{ enabled: boolean }>()(() => ({ enabled: true }));
+registerForReset(useCount);
+registerForReset(useSettings);
 ```
 
 ---
@@ -430,20 +455,26 @@ export const create = (<T>() => (creator: StateCreator<T>) => {
 
 | v4 | v5 | Notes |
 |----|----|-------|
-| `create(..., shallow)` in selector | `useShallow((s) => ...)` hook | 권장 |
-| `create(..., shallow)` in selector | `createWithEqualityFn` + `shallow` | 레거시 경로, `zustand/traditional` 사용 |
-| `from 'zustand/react/shallow'` | `from 'zustand/shallow'` | 경로 변경 |
-| 수동 `initialState` 캡처 | `store.getInitialState()` | 새 v5 API |
-| wrapper 없는 모든 object/array selector | `useShallow`로 wrap | v5는 더 이상 기본적으로 memoize하지 않는다 |
+| `useStore(selector, shallow)` | `useShallow((s) => ...)` hook | 권장 |
+| `useStore(selector, shallow)` | `createWithEqualityFn` + `shallow` | `use-sync-external-store` 필요 |
+| 수동 `initialState` 캡처 | `store.getInitialState()` | v4.5.7에서도 제공 |
+| 새 컨테이너에 안정적인 멤버가 담긴 경우 | `useShallow` | 멤버까지 새로 만든다면 안정적인 입력을 먼저 선택 |
 
-핵심 동작 변경: v5는 React의 기본 reference equality와 일치하므로, fresh reference를 반환하는 모든 selector는 wrap되어야 한다.
+```typescript
+import { useMemo } from 'react';
+
+function useRows() {
+  const items = useMyStore((s) => s.items);
+  return useMemo(() => items.map((item) => ({ item })), [items]);
+}
+```
 
 ---
 
 ## 13. Anti-Patterns Summary
 
 ```typescript
-// ❌ Default import (pre-v4)
+// ❌ Default import (removed in v5)
 import create from 'zustand';
 
 // ❌ Whole-store destructure — re-renders on every state change
@@ -454,9 +485,6 @@ const data = useStore((s) => ({ count: s.count }));
 
 // ❌ Unwrapped tuple selector — infinite loop in v5
 const [a, b] = useStore((s) => [s.a, s.b]);
-
-// ❌ Old useShallow path
-import { useShallow } from 'zustand/react/shallow';
 
 // ❌ Mutating without immer
 set((s) => { s.items.push(item); return s; });

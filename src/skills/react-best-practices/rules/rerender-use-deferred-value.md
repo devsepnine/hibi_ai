@@ -28,6 +28,10 @@ function Search({ items }: { items: Item[] }) {
 **Correct, input stays snappy, results render when ready:**
 
 ```tsx
+import { memo, useDeferredValue, useMemo, useState } from 'react'
+
+const MemoizedResultsList = memo(ResultsList)
+
 function Search({ items }: { items: Item[] }) {
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
@@ -41,7 +45,7 @@ function Search({ items }: { items: Item[] }) {
     <>
       <input value={query} onChange={e => setQuery(e.target.value)} />
       <div style={{ opacity: isStale ? 0.7 : 1 }}>
-        <ResultsList results={filtered} />
+        <MemoizedResultsList results={filtered} />
       </div>
     </>
   )
@@ -54,6 +58,6 @@ function Search({ items }: { items: Item[] }) {
 - Expensive visualizations, e.g. charts and graphs, reacting to input
 - Any derived state that causes noticeable render delays
 
-**Note:** Wrap the expensive computation in `useMemo` with the deferred value as a dependency, otherwise it still runs on every render.
+When only the input changes, stable items and deferredQuery let useMemo return the same array. Wrapping the list in memo at module scope also lets React skip the expensive child render while its props are unchanged.
 
 Reference: [React useDeferredValue](https://react.dev/reference/react/useDeferredValue)

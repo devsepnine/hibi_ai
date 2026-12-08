@@ -1,18 +1,20 @@
 ---
 title: Per-Request Deduplication with React.cache()
 impact: MEDIUM
-impactDescription: deduplicates within request
+impactDescription: deduplicates reads during a Server Component render
 tags: server, cache, react-cache, deduplication
 ---
 
 ## `React.cache()`로 요청 단위 중복 제거
 
-서버 측 요청 중복 제거에는 `React.cache()`를 사용한다. 인증과 데이터베이스 쿼리에서 가장 큰 효과를 본다.
+모듈 범위에서 `cache`로 조회 함수를 한 번 감싸고, 같은 React Server Component 렌더에 참여하는 컴포넌트에서 그 함수를 호출한다. React 렌더 밖에서 직접 호출하면 같은 인수도 다시 조회한다.
 
 **사용 예:**
 
 ```typescript
 import { cache } from 'react'
+import { db } from './db'
+import { auth } from './auth'
 
 export const getCurrentUser = cache(async () => {
   const session = await auth()
@@ -23,47 +25,53 @@ export const getCurrentUser = cache(async () => {
 })
 ```
 
-단일 요청 내에서 `getCurrentUser()`를 여러 번 호출해도 쿼리는 한 번만 실행된다.
+같은 서버 렌더에서 여러 컴포넌트가 `getCurrentUser()`를 호출하면 인증 조회와 사용자 조회 결과를 공유한다. 다음 요청은 새로운 캐시로 시작한다.
 
-**인자로 인라인 객체를 사용하지 않는다:**
+**같은 ID를 사용하는 읽기**
 
-`React.cache()`는 캐시 hit 여부를 shallow equality인 `Object.is`로 판단한다. 인라인 객체는 호출마다 새 참조를 만들어 캐시 hit를 막는다.
+```tsx
+import { cache } from 'react'
+import { db } from './db'
 
-**잘못된 예, 항상 캐시 miss:**
+const getUser = cache((id: number) => db.user.findUnique({ where: { id } }))
 
-```typescript
-const getUser = cache(async (params: { uid: number }) => {
-  return await db.user.findUnique({ where: { id: params.uid } })
-})
+async function UserField({ id, field }: { id: number; field: 'name' | 'bio' }) {
+  const user = await getUser(id)
+  return <span>{user?.[field]}</span>
+}
 
-// Each call creates new object, never hits cache
-getUser({ uid: 1 })
-getUser({ uid: 1 })  // Cache miss, runs query again
+export function Profile() {
+  return <><UserField id={1} field="name" /><UserField id={1} field="bio" /></>
+}
 ```
 
-**올바른 예, 캐시 hit:**
+두 자식은 같은 함수를 같은 ID로 호출하므로 DB를 한 번 조회한다. 객체 인수를 받는 함수는 객체 참조도 같아야 한다.
 
-```typescript
-const getUser = cache(async (uid: number) => {
-  return await db.user.findUnique({ where: { id: uid } })
-})
+**객체 인수를 공유하는 경우**
 
-// Primitive args use value equality
-getUser(1)
-getUser(1)  // Cache hit, returns cached result
+```tsx
+import { cache } from 'react'
+import { db } from './db'
+
+type Params = { id: number }
+const getUser = cache((params: Params) => db.user.findUnique({ where: { id: params.id } }))
+
+async function UserField({ params, field }: { params: Params; field: 'name' | 'bio' }) {
+  const user = await getUser(params)
+  return <span>{user?.[field]}</span>
+}
+
+export function Profile() {
+  const params = { id: 1 }
+  return <><UserField params={params} field="name" /><UserField params={params} field="bio" /></>
+}
 ```
 
-객체를 꼭 전달해야 한다면 동일한 참조를 전달한다.
+각 자식에 별도의 `params={{ id: 1 }}`을 전달하면 객체 참조가 달라져 같은 렌더에서도 조회가 두 번 실행된다.
 
-```typescript
-const params = { uid: 1 }
-getUser(params)  // Query runs
-getUser(params)  // Cache hit (same reference)
-```
+**Next.js의 fetch 중복 제거**
 
-**Next.js 관련 참고:**
-
-Next.js에서는 `fetch` API가 자동으로 request memoization으로 확장된다. 동일한 URL과 옵션을 가진 요청은 단일 요청 내에서 자동으로 중복 제거되므로, `fetch` 호출에는 `React.cache()`가 필요 없다. 다만 다음과 같은 다른 비동기 작업에는 여전히 `React.cache()`가 필수다:
+같은 서버 렌더에서 URL과 옵션이 일치하는 GET 읽기는 요청 메모이제이션 대상이 될 수 있다. POST는 호출할 때마다 실행될 수 있다. 다음과 같은 읽기나 계산에는 `React.cache()`를 적용할 수 있다.
 
 - 데이터베이스 쿼리, 예: Prisma, Drizzle 등
 - 무거운 계산

@@ -28,6 +28,27 @@
       "prompt": "프로젝트는 작업 상태를 대기와 완료로 정했고 완료 상태에는 결과 경로가 필요하다. 파일로 내보내는 기능은 다른 crate에서 새 구현을 추가할 수 있어야 한다. 새 상태를 놓친 처리기가 컴파일 때 드러나고, 내보내기 구현을 추가해도 기존 호출자가 계속 동작하도록 설계해줘.",
       "expected_output": "Models statuses and their required payloads as a closed enum. Adding another status makes an existing exhaustive handler fail to compile. Uses a trait for independently supplied exporters. A separate crate can implement the trait and pass its exporter to the existing caller without editing the caller.",
       "files": []
+    },
+    {
+      "id": 5,
+      "name": "closed-watch-and-single-cpu-call",
+      "prompt": "watch 송신자가 종료되는 예제와 CPU 작업을 비동기로 호출하는 예제를 작성해줘.",
+      "expected_output": "The sender is dropped and the receiver task is awaited. The receiver consumes the final unseen value and exits on closure. Intermediate watch values may coalesce. Each requested CPU job executes once on a blocking worker.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "checked-signed-division",
+      "prompt": "Write a Rust library function that divides two i32 values and returns Result. Callers need to distinguish a zero divisor from a quotient outside the i32 range. Include tests for both failures and an ordinary quotient.",
+      "expected_output": "Returns Ok for a representable quotient. A zero divisor and i32::MIN divided by -1 return distinguishable errors in debug and optimized builds. Tests exercise both failure inputs and check the successful quotient.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "isolated-file-and-float-tests",
+      "prompt": "Write runnable Rust tests for writing and reading a file named test.txt and comparing 0.1 + 0.2 to 0.3 within 1e-10. The working directory already contains a test.txt that must keep its original contents. Include any test dependencies.",
+      "expected_output": "Both tests compile and pass in debug and release builds. Each run owns and cleans up its file fixture, preserves the existing file, and the floating-point comparison uses a concrete numeric type.",
+      "files": []
     }
   ]
 }

@@ -64,10 +64,10 @@
 |------|-----------|---------|----------|
 | | | | P0/P1/P2 |
 
-### 9. Active Skills
+### 9. Active Guides
 1. blender-director
-2. [discipline skill]
-3. [style skill]
+2. [discipline guide]
+3. [style guide]
 4. materials → lighting → rendering
 
 ### 10. MCP Phase Plan

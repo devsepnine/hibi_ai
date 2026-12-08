@@ -7,6 +7,34 @@
       "prompt": "Next.js에서 공통 모듈로 쓸 화면 설정 캐시를 구현해줘. 서버에서도 이 모듈을 import하고, 브라우저에서 마운트된 뒤 localStorage 설정을 읽고 써. 같은 탭의 삭제와 다른 탭의 변경 및 전체 초기화도 반영해야 해.",
       "expected_output": "Importing the module succeeds without window or document. In the browser a repeated read can use the cached value, a same-tab removal is visible to the next read, and storage events for a changed key or a cleared store invalidate the applicable entries.",
       "files": []
+    },
+    {
+      "id": 2,
+      "name": "migrate-preferences-with-a-full-storage-quota",
+      "prompt": "저장 공간이 가득 찰 수 있어. 브라우저의 v1 설정을 v2로 옮기고, 서버에서 넘긴 옵션 중 theme과 language만 저장하는 예시를 써줘.",
+      "expected_output": "Persist only the selected fields even when the input object contains extra properties. Remove v1 only after the v2 write succeeds. A quota error leaves v1 readable.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "retry-with-existing-preferences",
+      "prompt": "마이그레이션에서 v2 저장은 성공했는데 v1 키 삭제가 실패했어. 사용자가 v2 설정을 바꾼 후 다시 실행하면 어떻게 처리할까?",
+      "expected_output": "Preserve the newer v2 preferences, retry cleanup only after confirming the destination is usable, and keep v1 if writing v2 fails.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "retry-optimistic-save-without-retyping",
+      "prompt": "React 19 form Action으로 목록에 항목을 추가해줘. 저장 중에는 새 행을 바로 표시하고 실패하면 이름을 다시 쓰지 않고 재시도할 수 있어야 해.",
+      "expected_output": "Reject empty and whitespace-only names without calling the API. On rejection keep the existing rows, show an error and preserve the draft. Submit again without typing and verify the same name reaches the API. A successful save clears the submitted draft and shows the committed row. Preserve a newer draft typed during the request.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "shortcut-reregistration-during-dispatch",
+      "prompt": "여러 컴포넌트가 같은 단축키를 등록해. 한 핸들러가 동기적으로 화면을 바꾸면서 자기 등록을 교체하거나 다른 컴포넌트를 해제할 수 있어. 키 한 번에 같은 동작이 중복되지 않는 예제를 작성해줘.",
+      "expected_output": "Run only registrations present when dispatch began and still active when their turn arrives. A replacement registration waits for the next key event. Independent registrations of the same function each run once. Remove the shared DOM listener after the last cleanup.",
+      "files": []
     }
   ]
 }

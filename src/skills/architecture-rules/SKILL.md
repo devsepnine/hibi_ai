@@ -61,7 +61,7 @@ A boundary lint that already exists turns its rules into proven rules.
 
 ### 5. Settle the gray areas by Q&A
 
-Ask in batches of up to four questions with `AskUserQuestion`. Each question carries its evidence: the count, the counter-example paths, and what each answer would mean for those files. Put the recommended answer first, with the reason. The answers are usually:
+Ask up to four questions at a time using an available question tool or chat. Each question carries its evidence: the count, the counter-example paths, and what each answer would mean for those files. Put the recommended answer first, with the reason. The answers are usually:
 
 - **Make it a rule**: the counter-examples become known violations to fix.
 - **Allow an exception**: scope it to named paths and say why.
@@ -79,7 +79,7 @@ Use `assets/architecture-template.md`. For each rule:
 - **Rule**: one sentence an agent can check against a diff.
 - **Why**: the user's answer or the evidence; never an invented reason.
 - **Evidence**: the count and the command that measured it.
-- **Exceptions**: paths with their reason, or `none`.
+- **Exceptions**: paths with their reason, or `none`. Use literal paths in Exceptions and table Path columns, including brackets in route names. Describe glob patterns in Rule or Evidence. If the checker flags a legacy exception line, put each path and its reason on a separate indented line.
 - **Enforced by**: the lint rule that checks it, `draft: <tool>` when a draft is proposed, or `review` when only a reviewer can check it.
 
 Put known violations in their own section, each with the rule ID and the decision: fix or accepted. Keep the document under about 300 lines. Paths, not descriptions; no line numbers, because they drift.
@@ -90,17 +90,19 @@ For every `MUST` that a tool can check, such as import direction, a forbidden im
 
 Show the draft in the reply. Do not install a package, add a config file, or change the build without the user's agreement. If the tool is already installed, run the draft once in check mode and report what it flags; the known violations from step 6 should be exactly that list.
 
-Then make sure an agent reads the rules before it writes code. Add a one-line pointer to the project's root `AGENTS.md`, creating the file with that line when it does not exist. `AGENTS.md` is the one place the pointer lives. Codex reads it directly, and Claude Code reads it on its own when the root has no `CLAUDE.md`, so do not create one. When a root `CLAUDE.md` exists, Claude Code reads that file instead, so make it import the pointer: append an `@AGENTS.md` line unless it already imports `@AGENTS.md` or is a symlink to it. Then remove the pointer line an earlier run may have left in `CLAUDE.md`, because the import now delivers it. Change only these lines and leave the rest of each file as it was; these writes are part of the skill's output. When `AGENTS.md` already has the pointer, change it only if the document moved. Report the change in the reply:
+Then make sure an agent reads the rules before it writes code. Add a one-line pointer to the project's root `AGENTS.md`, creating the file with that line when it does not exist. Keep the pointer in the root `AGENTS.md`. For Claude Code, check the Project instructions setting and which files actually load. Under the default setting, `CLAUDE.md`, `.claude/CLAUDE.md`, and `CLAUDE.local.md` in the working directory or its ancestors affect this choice. If the root `AGENTS.md` already loads, no import is needed. Otherwise import it from the project's loaded instructions using a path relative to the importing file. Use `@AGENTS.md` in the root `CLAUDE.md` or `@../AGENTS.md` in `.claude/CLAUDE.md`. Check existing imports and symlinks first. Remove a duplicate pointer only after confirming the original loads. Report any setting that prevents project instructions from loading. [Claude Code instruction file selection](https://code.claude.com/docs/en/memory#when-claude-code-reads-agentsmd)
+
+Update an existing pointer if the document moved. Report which files changed.
 
 ```markdown
 - Before adding a module, a file in a new place, or an import across units, check `docs/ARCHITECTURE.md`.
 ```
 
-Writing the document is a content change, so the post-work review gate in `CLAUDE.md` applies.
+Review the document change according to the project instructions.
 
 ### Verify before handing back
 
-From the repository root, run the bundled [rule checker](scripts/check_rules.py) with Python 3. It exits with a nonzero status for an unreadable document, a missing path, duplicate rule IDs, or missing, empty, or repeated fields within a rule. After it passes, rerun each evidence command and confirm the counts still match.
+From the repository root, run the bundled [rule checker](scripts/check_rules.py) with Python 3. It exits with a nonzero status for an unreadable document, a missing path including one with spaces, malformed or duplicate rule IDs, or missing, empty, or repeated fields within a rule. After it passes, rerun each evidence command and confirm the counts still match.
 
 ## Update mode
 

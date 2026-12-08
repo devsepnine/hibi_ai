@@ -56,6 +56,9 @@ const [firstName, setFirstName] = useState('')
 const [lastName, setLastName] = useState('')
 const [fullName, setFullName] = useState('')
 
+```
+
+```tsx
 // Correct: derive fullName
 const [firstName, setFirstName] = useState('')
 const [lastName, setLastName] = useState('')

@@ -26,7 +26,7 @@ description: Svelte 5 + SvelteKit 2 with runes `$state`/`$derived`/`$effect`, sn
 
 | Rune | Role | When to use |
 |------|------|-------------|
-| `$state(x)` | 깊은 proxy를 가진 reactive 값 | 시간에 따라 변하면서 UI를 구동하는 모든 값 |
+| `$state(x)` | 반응형 값. 배열과 일반 객체는 재귀적으로 프록시 처리 | 시간에 따라 변하면서 UI를 구동하는 모든 값 |
 | `$state.raw(x)` | 얕음, proxy 미적용 | 깊은 proxy가 낭비인 큰 immutable 구조 |
 | `$derived(expr)` | 의존성 변화 시 재실행되는 순수 computed 값 | 다른 reactive state로부터의 expression |
 | `$derived.by(() => ...)` | 함수를 받는 `$derived` | 다중 statement body가 필요한 derived 값 |
@@ -68,7 +68,7 @@ description: Svelte 5 + SvelteKit 2 with runes `$state`/`$derived`/`$effect`, sn
   function toggle() { expanded = !expanded }
 </script>
 
-<button onclick={toggle} aria-expanded={expanded}>
+<button type="button" onclick={toggle} aria-expanded={expanded}>
   {caret} {title}
 </button>
 
@@ -96,34 +96,44 @@ description: Svelte 5 + SvelteKit 2 with runes `$state`/`$derived`/`$effect`, sn
 
 새 공유 상태는 `.svelte.ts` 또는 `.svelte.js` 모듈에 runes로 작성할 수 있다. 호출자가 store의 구독 계약에 의존하면 이를 유지한다.
 
-```ts
-// cart.svelte.ts
-type Item = { id: string; name: string; qty: number }
+[장바구니 팩터리](assets/store.svelte.ts)를 예제 컴포넌트와 같은 디렉터리에 `cart.svelte.ts`로 복사한다. 합계는 수량에 단가를 곱한 금액의 합이다. 같은 ID를 추가하면 기존 행의 수량이 늘어난다.
 
-let items = $state<Item[]>([])
-const total = $derived(items.reduce((n, it) => n + it.qty, 0))
+SvelteKit에서는 레이아웃 인스턴스마다 장바구니를 만들어 context로 전달한다. 각 SSR 요청은 독립된 장바구니로 시작한다.
 
-export const cart = {
-  get items()  { return items },
-  get total()  { return total },
-  add(item: Item)    { items.push(item) },
-  remove(id: string) { items = items.filter((it) => it.id !== id) },
-  clear()            { items = [] },
-}
+```svelte
+<!-- +layout.svelte -->
+<script>
+  import { setContext } from 'svelte'
+  import { cartKey, createCart } from './cart.svelte'
+  let { children } = $props()
+  setContext(cartKey, createCart())
+</script>
+{@render children()}
 ```
 
-이후 어떤 컴포넌트에서든: `import { cart } from './cart.svelte.ts'`. `cart.items`와 `cart.total`은 컴포넌트 경계를 넘어서도 reactive하게 유지된다. 전체 패턴: [assets/store.svelte.ts](assets/store.svelte.ts).
+```svelte
+<!-- CartSummary.svelte -->
+<script lang="ts">
+  import { getContext } from 'svelte'
+  import { cartKey, type createCart } from './cart.svelte'
+  const cart = getContext<ReturnType<typeof createCart>>(cartKey)
+  const total = $derived(cart.total)
+</script>
+<p>{total}</p>
+```
+
 
 ## SvelteKit 2: 파일 역할
 
 | File | Runs on | Purpose |
 |------|---------|---------|
-| `+page.svelte` | Client, SSR로부터 hydrate됨 | 페이지 UI |
+| `+page.svelte` | SSR 시 서버, 수화 후 브라우저 | 페이지 UI |
 | `+page.ts` | Universal, server와 client 모두 | `load`; 어느 환경에서든 안전 |
 | `+page.server.ts` | **Server only** | `load`, `actions`, secret/DB 접근 |
-| `+layout.svelte` | Client | 공유 wrapping UI, nav와 sidebar 등 |
-| `+layout.ts` / `+layout.server.ts` | 위와 동일 | 자식 라우트용 공유 데이터 |
-| `+error.svelte` | Client | `load`가 throw 했을 때 fallback UI |
+| `+layout.svelte` | SSR 시 서버, 수화 후 브라우저 | 공유 wrapping UI, nav와 sidebar 등 |
+| `+layout.ts` | 서버와 브라우저 | 공통 레이아웃 load |
+| `+layout.server.ts` | 서버 전용 | 서버 레이아웃 load |
+| `+error.svelte` | SSR 시 서버, 수화 후 브라우저 | `load`가 throw 했을 때 fallback UI |
 | `+server.ts` | Server | REST 스타일 API 엔드포인트. `GET`, `POST`, ... |
 | `hooks.server.ts` | Server | `handle`, `handleFetch`, `handleError` |
 | `hooks.client.ts` | Client | `handleError`의 클라이언트 측 |
@@ -208,10 +218,15 @@ export const actions: Actions = {
   let { onclose }: { onclose: () => void } = $props()
 </script>
 
-<button onclick={onclose}>Close</button>
+<button type="button" onclick={onclose}>Close</button>
+```
 
-<!-- usage -->
-<Modal onclose={() => (modalOpen = false)} />
+```svelte
+<script>
+  import Modal from './Modal.svelte'
+  let modalOpen = $state(true)
+</script>
+{#if modalOpen}<Modal onclose={() => (modalOpen = false)} />{/if}
 ```
 
 `createEventDispatcher` 없음. 부모가 함수를 넘기고 자식이 호출한다. 런타임에서 더 저렴하고, 완전 typed이며, 단일 인자, 다중 인자, promise 반환 등 어떤 callback shape에도 동작한다.
@@ -234,8 +249,12 @@ export const actions: Actions = {
     <li>{@render row(item, i)}</li>
   {/each}
 </ul>
+```
 
-<!-- usage -->
+```svelte
+<script>
+  import List from './List.svelte'
+</script>
 <List items={['a', 'b']}>
   {#snippet row(item, i)}
     <span>{i}: {item}</span>
@@ -249,11 +268,14 @@ Snippet은 slot과 달리 위치 인자를 받고, `Snippet<[Args]>`로 typing�
 
 컴포넌트의 runes 전환이 작업 범위에 포함될 때 적용한다.
 
+export한 prop마다 호출자가 `bind:`를 쓰는지 확인한다. 단방향 입력은 일반 prop으로 받는다. 기존 `bind:count`를 유지하려면 props 구조 분해 시 `count = $bindable(0)`으로 선언한다. 이 기본값을 유지할 때는 부모의 바인딩 값도 초기화한다.
+
 | v4 | v5 |
 |----|----|
-| `export let name` | `let { name } = $props()` |
+| `export let name`, 단방향 | `let { name } = $props()` |
+| `export let count = 0`, `bind:count` | `let { count = $bindable(0) } = $props()` |
 | `let count = 0`<br>`$: doubled = count * 2` | `let count = $state(0)`<br>`const doubled = $derived(count * 2)` |
-| `$: if (x > 10) warn()` | `$effect(() => { if (x > 10) warn() })` |
+| `$: if (x > 10) warn()` | 브라우저 전용 경고에는 `$effect`를 사용한다. SSR에서도 필요한 경고는 서버 실행 경로에 유지한다. |
 | `on:click={handler}` | `onclick={handler}` |
 | `<slot />` | `{@render children?.()}` + props에 `children?: Snippet` |
 | `<slot name="foo" />` | named-prop snippet: `foo?: Snippet` + `{@render foo?.()}` |
@@ -265,13 +287,13 @@ Snippet은 slot과 달리 위치 인자를 받고, `Snippet<[Args]>`로 typing�
 
 ## 안티패턴
 
-- **`$effect` 안에서 reactive state에 쓰지 말 것**. 재실행 루프를 일으킨다. 업데이트는 그것을 트리거한 이벤트 핸들러에 둔다. 진정한 cascade가 필요하면 `$derived`를 쓴다. 이쪽은 순수하다.
+- **효과의 의존성.** 실행할 때마다 추적하는 값을 다시 바꾸면 효과가 반복된다. 조건이 거짓이 되면 반복은 멈춘다. 사용자 입력으로 바뀌는 상태는 이벤트 핸들러에서 갱신한다.
 - legacy 컴포넌트는 기존 `$app/stores` 구독을 유지한다. 마이그레이션할 때는 경로 정보 읽기를 `$app/state`로 바꾸고 변경을 추적하는 runes도 함께 적용한다.
 - `$props()`를 사용하는 컴포넌트에 `export let`으로 prop을 선언하면 컴파일 오류가 발생한다.
-- **reactive attribute로 충분할 때 imperative DOM property 설정 금지**. `element.classList.add(...)`를 호출하는 `$effect`는 보통 `class={{ ... }}` shorthand가 어울린다.
+- **조건부 클래스.** Svelte 5.16 이상은 `class={{ active }}`로 상태에 따라 클래스를 갱신한다. 이전 Svelte 5 버전은 `class:active={active}`를 쓴다.
 
 ## 통합 노트
 
 - 테스트: snippet을 지원하는 `vitest` + `@testing-library/svelte` v5+ 사용. SvelteKit은 `playwright`로 e2e 커버.
-- 스타일링: 기본은 scoped `<style>`; escape는 `:global(...)`. Tailwind / UnoCSS는 `sv add tailwindcss`로 통합.
+- 스타일링: 기본은 scoped `<style>`; escape는 `:global(...)`. Tailwind CSS는 `sv add tailwindcss`로 추가한다.
 - 타입 생성: SvelteKit은 라우트별로 `./$types`를 자동 생성하며 `PageLoad`, `PageServerLoad`, `Actions`, `PageData`가 그 예다.

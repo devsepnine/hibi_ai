@@ -32,7 +32,7 @@ its tokens: paths and strings, not prose.
 
 ```bash
 test -f docs/FEATURES.md && grep -m1 -E '^(Verified at|검증 시점)' docs/FEATURES.md
-git rev-parse --short HEAD
+git rev-parse --verify --end-of-options "${target_ref:-HEAD}^{commit}"
 find . -path ./node_modules -prune -o -iname 'FEATURES*.md' -print
 ```
 
@@ -93,14 +93,12 @@ feature and keep them apart, because they are used differently on lookup:
 - **Literal UI strings**: exact label, button, placeholder, and error text as
   shipped, in double quotes, plus the identifier the code looks it up by: the
   key for key-based i18n, as in `deposit.memo.placeholder`, the source-language
-  `msgid` for source-as-key libraries such as Lingui and gettext. These are grep anchors,
-  so copy them verbatim; never paraphrase. Hard-coded text with no translation
+  `msgid` for source-as-key libraries such as Lingui and gettext. Copy the complete text so readers can find it in the source or the decoded catalog. Hard-coded text with no translation
   entry is marked `(untranslated)`. For an interpolated string, copy the form
   the source code holds, as in `Step ${index + 1}/${total}`, not the compiled catalog
   form `Step {0}/{1}`. The catalog form greps only in the locale files.
   When users see a translated UI, add the translation they actually read,
-  as in `"Format" · ko "포맷"`. Reporters quote the screen, not the source. A string
-  that itself contains `"` cannot be quoted; copy its longest quote-free segment.
+  as in `"Format" · ko "포맷"`. Reporters quote the screen, not the source. Write each complete label as a JSON string, escaping embedded quotes and backslashes as in `"Delete \"Draft\"?"` and `"C:\\tmp"`.
 - **Controls**: every button or input a user would name, with its label and the
   handler it calls, as in `"Copy"` → `copyHeader`. "The copy button does nothing" is
   among the most common reports, and it is unanswerable when the entry lists
@@ -160,7 +158,7 @@ wrong path with the authority of documentation behind it.
 
 ### 6. Verify, then wire it in
 
-From the repository root, run the bundled [feature map checker](scripts/check_map.py) with Python 3. Pass each directory containing code or translations as a separate argument, for example `src` and `public/locales` if both exist. Choose source directories so the map cannot match its own labels. The checker verifies cited paths, looks for the complete symbol name in the cited file, and checks UI text and the cause recorded for each pitfall. Read each symbol in context to confirm its role. On exit code zero, continue with the review below.
+From the repository root, run the bundled [feature map checker](scripts/check_map.py) with Python 3. Pass each directory containing code or translations as a separate argument, for example `src` and `public/locales` if both exist. Choose source directories so the map cannot match its own labels. Use repository-relative paths, including `./` for a root file mentioned in prose. The checker verifies the spelling and case of cited paths, checks every symbol in a comma-separated list against the cited file, and checks UI text and requires a source after each pitfall’s cause. Use the exact identifier from the source, including Unicode letters. The API hop can cite a method and route. Replace path, symbol and commit placeholders, then read the source or commit to confirm the cited behavior. A JSON catalog must parse as standard JSON before its values can verify a label. The checker compares the entire label with decoded string values, including those in nested objects and arrays. In Git, labels must occur in tracked files or nonignored new files under the selected roots. Apply those rules inside initialized submodules as well. Report an uninitialized selected submodule as unavailable for verification. Outside Git, the checker searches regular files under those roots, skipping `.git` and `node_modules` directories and symlinks. Select narrower roots to exclude other generated files or dependencies. Give each pitfall its own field or separate pitfalls with a semicolon. Put its commit or file and symbol after `source:`. The symptom and cause may quote error names and calls. On exit code zero, continue with the review below.
 
 - A missing string is paraphrased or stale: fix it, do not keep it.
 - Write paths in full from the repo root; a shortened path fails the check.
@@ -176,41 +174,39 @@ From the repository root, run the bundled [feature map checker](scripts/check_ma
 
 Then make sure an AI finds the map when a report comes in. Add a one-line
 pointer to the project's root `AGENTS.md`, under whichever section covers
-debugging, and create the file with that line when it does not exist. `AGENTS.md`
-is the one place the pointer lives. Codex reads it directly, and Claude Code
-reads it on its own when the root has no `CLAUDE.md`, so do not create one. When
-a root `CLAUDE.md` exists, Claude Code reads that file instead, so make it import
-the pointer: append an `@AGENTS.md` line unless it already imports `@AGENTS.md`
-or is a symlink to it. Then remove the pointer line an earlier run may have left
-in `CLAUDE.md`, because the import now delivers it. Change only these lines and
-leave the rest of each file as it was; these writes are part of the skill's
-output. When `AGENTS.md` already has the pointer, change it only if the map
-moved. Report the change
+debugging, and create the file with that line when it does not exist. Keep the pointer in the root `AGENTS.md`. For Claude Code, check the Project instructions setting and which files actually load. Under the default setting, `CLAUDE.md`, `.claude/CLAUDE.md`, and `CLAUDE.local.md` in the working directory or its ancestors affect this choice. If the root `AGENTS.md` already loads, no import is needed. Otherwise import it from the project's loaded instructions using a path relative to the importing file. Use `@AGENTS.md` in the root `CLAUDE.md` or `@../AGENTS.md` in `.claude/CLAUDE.md`. If the session supports only Claude instructions and the project has no such file, create a root `CLAUDE.md` with the import. Check existing imports and symlinks first. Remove a duplicate pointer only after confirming the original loads. Report any setting that prevents project instructions from loading. [Claude Code instruction file selection](https://code.claude.com/docs/en/memory#when-claude-code-reads-agentsmd)
+
+Report the change
 in the reply:
 
 ```markdown
 - Vague bug report, such as "X on the sidebar doesn't work"? Look it up in `docs/FEATURES.md` before searching the code.
 ```
 
-Writing the map is a content change, so the post-work review gate in `CLAUDE.md`
-applies.
+Follow the project's review instructions after writing the map.
 
 ## Update mode
 
-Diff from the recorded SHA: `git diff --name-status -M <sha>..HEAD`.
+Set `target_ref` to the requested revision before preflight and resolve its commit ID once. The default HEAD anchors a working tree request. For a committed snapshot, open the source and check the generated map in a separate checkout of that exact commit. Only files present at that revision contribute to the map.
+
+For the current working tree, run `git diff --name-status -M <sha>` from the repository root and include new files from `git ls-files --others --exclude-standard`. For a committed snapshot, compare only the requested commits with `git diff --name-status -M <sha>..<target_sha>`.
+
+**Inspect submodule changes.** Enumerate gitlinks within the mapped scope at each repository level. The parent repository's ignore settings can hide module changes. Read the mode 160000 commit ID using `git ls-tree <sha> -- <module>` at the recorded baseline. For a committed snapshot, read the target gitlink the same way and compare those two commits inside the module. For a working tree request, run `git diff --name-status -M <base_gitlink>` and `git ls-files --others --exclude-standard` inside each initialized module. Prefix its results with its path, include them in the update and repeat for nested modules. Rediscover entries under added, removed or moved modules. To classify the source state, compare each module's current source against the gitlink in the commit being recorded and include untracked source. If a required module or commit is unavailable, report the blocked paths and retain the last verified header.
+
+**Record the verified source state.** On creation and after each update, record `Source state: committed` in the header if the verified source matches the recorded commit. Use `Source state: working tree` if it includes uncommitted tracked changes or untracked source. On the next update, if the state is `working tree` or absent from an older header, rediscover screens and routes and reverify every entry, including pitfall evidence, even when the diff is empty. Reverted changes can disappear from the comparison.
 
 - Entries whose files appear in the diff are suspect, so re-verify those. Renamed
   files, marked `R`, get their paths repointed, entries whose files were all deleted,
   marked `D`, are dropped, and new routes, screens, or UI strings become new entries.
 - Do not rewrite an entry that still verifies. A rewrite of a correct entry
   only adds review noise.
-- **Wide diff**, where most entries are suspect: run the step-6 checks over the whole
+- **Wide diff from a verified commit**, where most entries are suspect: run the step-6 checks over the whole
   map, and re-open pitfall evidence only where the cited file or commit is in
   the diff. Re-reading every pitfall when nothing under it moved is cost with
   no finding.
 - **Recorded SHA unreachable**, as after a rebase or in a shallow clone: say so and re-verify
   every entry, rather than rebuilding silently.
-- Report entries added, changed, and removed, then move the header SHA to HEAD.
+- Report entries added, changed, and removed, then record the verified target commit ID in the header.
 
 ## Document template
 

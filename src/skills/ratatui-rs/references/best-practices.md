@@ -24,7 +24,7 @@ src/
 └── fs/              // File-system effects (install, scan)
 ```
 
-**Keep rendering read only.** A file in `ui/` should never spawn a thread, write to disk, or mutate `App`. It only reads `&App` and renders. This makes UI testable with `TestBackend` and lets you swap renderers later if needed.
+**Keep rendering read only.** Render application data through `&App`. The loop owns widget state such as the list scroll offset and passes it by mutable reference across frames. Keep file writes and background work in event handlers.
 
 ## State: One App Struct, One View Enum
 
@@ -66,12 +66,15 @@ pub struct ProcessingChannels {
 
 fn run_loop(terminal: &mut DefaultTerminal, app: &mut App) -> anyhow::Result<()> {
     let mut channels = ProcessingChannels::new();
+    let mut list_state = ratatui::widgets::ListState::default();
     loop {
-        terminal.draw(|f| ui::draw(f, app))?;
+        terminal.draw(|f| ui::draw(f, app, &mut list_state))?;
         drain_channels(app, &mut channels);
         if event::poll(Duration::from_millis(50))? {
             if let Event::Key(key) = event::read()? {
-                cli::dispatch_key(app, key.code, &channels)?;
+                if key.kind == event::KeyEventKind::Press {
+                    cli::dispatch_key(app, key.code, &channels);
+                }
             }
         }
         if app.should_quit { return Ok(()); }

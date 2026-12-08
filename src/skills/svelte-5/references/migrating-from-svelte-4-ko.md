@@ -4,13 +4,16 @@
 
 ## Quick reference
 
+export한 prop마다 호출자가 `bind:`를 쓰는지 확인한다. 단방향 입력은 일반 prop으로 받는다. 기존 `bind:count`를 유지하려면 props 구조 분해 시 `count = $bindable(0)`으로 선언한다. 이 기본값을 유지할 때는 부모의 바인딩 값도 초기화한다.
+
 | v4 | v5 |
 |----|----|
-| `export let name` | `let { name } = $props()` |
-| `export let count = 0` | `let { count = 0 } = $props()` |
+| `export let name`, 단방향 | `let { name } = $props()` |
+| `export let count = 0`, `bind:count` | `let { count = $bindable(0) } = $props()` |
+| `export let count = 0`, 단방향 | `let { count = 0 } = $props()` |
 | `let x = 0`<br>`$: y = x * 2` | `let x = $state(0)`<br>`const y = $derived(x * 2)` |
-| `$: if (x > 10) warn()` | `$effect(() => { if (x > 10) warn() })` |
-| `$: { /* multi-line */ }` | `$effect(() => { /* multi-line */ })` |
+| `$: if (x > 10) warn()` | 브라우저 전용 경고에는 `$effect`를 사용한다. SSR에서도 필요한 경고는 서버 실행 경로에 유지한다. |
+| `$: { /* multi-line */ }` | 계산에는 `$derived.by`를 쓴다. 부수 효과는 필요한 실행 환경을 먼저 확인한다. |
 | `on:click={fn}` | `onclick={fn}` |
 | `on:click\|preventDefault={fn}` | `onclick={(e) => { e.preventDefault(); fn(e) }}` |
 | `createEventDispatcher(); dispatch('save', x)` | `onsave: (x) => void` callback prop |
@@ -36,10 +39,12 @@
 
 ### v5
 
+이 예제에서 호출자는 `count`를 양방향으로 바인딩하고 `title`을 단방향으로 전달한다.
+
 ```svelte
 <script lang="ts">
   type Props = { title: string; count?: number }
-  let { title, count = 0 }: Props = $props()
+  let { title, count = $bindable(0) }: Props = $props()
 </script>
 ```
 
@@ -69,7 +74,7 @@ v5:
 v4의 `$:`는 두 가지를 했고 runes는 이를 분리한다:
 
 - **계산된 값** → `$derived`
-- **사이드 이펙트** → `$effect`
+- **브라우저 부수 효과** → `$effect`
 
 ### v4, mixed
 
@@ -77,7 +82,7 @@ v4의 `$:`는 두 가지를 했고 runes는 이를 분리한다:
 <script>
   let count = 0
   $: doubled = count * 2                           // computation
-  $: console.log('count changed:', count)          // side effect
+  $: if (typeof window !== 'undefined') console.log('count changed:', count)          // side effect
   $: if (count > 10) count = 0                     // side effect that writes
 </script>
 ```
@@ -90,14 +95,13 @@ v4의 `$:`는 두 가지를 했고 runes는 이를 분리한다:
   const doubled = $derived(count * 2)
   $effect(() => { console.log('count changed:', count) })
 
-  // Don't write to a dependency inside $effect — lift to the event handler
   function increment() {
     count = count >= 10 ? 0 : count + 1
   }
 </script>
 ```
 
-세 번째 경우인 `$:` 내부에서 dep에 write하는 것은 v4에서 미묘하게 깨졌으며 v5에서는 명시적으로 패턴 냄새이다. 기계적으로 `$effect`로 옮기면 무한 루프가 된다. 조건을 업데이트를 트리거한 이벤트로 옮긴다.
+리셋으로 count가 0이 되면 조건은 거짓이 된다. 반면 실행할 때마다 로그 배열을 읽어 새 배열로 교체하는 효과는 계속 자신을 예약한다. 리셋과 로그 추가는 증가 핸들러에서 처리한다.
 
 ## Events
 
@@ -106,42 +110,47 @@ v4는 `on:click` 같은 event directive를 modifier 단축형과 함께 사용�
 ### v4
 
 ```svelte
-<button on:click={handle} on:click|preventDefault={handle2} />
+<button on:click={handle} on:click|preventDefault={handle2}>Run</button>
 ```
 
 ### v5
 
 ```svelte
-<button onclick={handle} />
-<button onclick={(e) => { e.preventDefault(); handle2(e) }} />
+<button onclick={(e) => { handle(e); e.preventDefault(); handle2(e) }}>Run</button>
 ```
 
-Modifier인 `|preventDefault`, `|stopPropagation`, `|once`, `|capture`, `|self`, `|trusted`, `|nonpassive`, `|passive`는 v5에 없다. 일반 JS로 교체:
+Modifier인 `|preventDefault`, `|stopPropagation`, `|once`, `|capture`, `|self`, `|trusted`, `|nonpassive`, `|passive`는 `onclick` 같은 이벤트 속성에 붙일 수 없다. 핸들러에서 동작을 유지한다.
 
 | v4 modifier | v5 equivalent |
 |-------------|---------------|
-| `preventDefault` | 상단에서 `e.preventDefault()` 호출 |
+| `preventDefault` | 대상 핸들러 직전에 `e.preventDefault()` 호출 |
 | `stopPropagation` | `e.stopPropagation()` 호출 |
 | `once` | 첫 호출 후 unsubscribe하도록 핸들러 wrap |
-| `capture` | `addEventListener('click', h, true)`로 수동 추가하거나 attachment 사용 |
+| `capture` | `onclickcapture` 같은 capture 이벤트 속성을 사용한다 |
 | `self` | `e.target === e.currentTarget` 확인 |
 | `trusted` | `e.isTrusted` 확인 |
-| `passive` / `nonpassive` | 명시적 `addEventListener(..., { passive: ... })`로 `@attach` 사용 |
+| `passive` / `nonpassive` | 아래 버전별 방식으로 리스너를 등록하고 `passive` 옵션을 명시한다 |
+
+Svelte 5.29 이상에서는 `{@attach listen}`이 요소를 attachment에 전달한다. 리스너를 해제하는 함수를 반환한다. 이전 Svelte 5 버전에서는 `use:listen` 액션을 쓰고 리스너를 해제하는 `destroy` 메서드를 가진 객체를 반환한다. 등록과 해제에는 같은 핸들러와 capture 설정을 쓴다.
 
 ## Event dispatchers → callback props
 
 v4:
 ```svelte
 <!-- Counter.svelte -->
-<script>
+<script lang="ts">
   import { createEventDispatcher } from 'svelte'
   const dispatch = createEventDispatcher<{ change: number }>()
   let n = 0
   function inc() { n++; dispatch('change', n) }
 </script>
-<button on:click={inc}>{n}</button>
+<button type="button" on:click={inc}>{n}</button>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import Counter from './Counter.svelte'
+</script>
 <Counter on:change={(e) => console.log(e.detail)} />
 ```
 
@@ -153,9 +162,13 @@ v5:
   let n = $state(0)
   function inc() { n++; onchange?.(n) }
 </script>
-<button onclick={inc}>{n}</button>
+<button type="button" onclick={inc}>{n}</button>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import Counter from './Counter.svelte'
+</script>
 <Counter onchange={(n) => console.log(n)} />
 ```
 
@@ -169,8 +182,12 @@ v4:
 ```svelte
 <!-- Card.svelte -->
 <div class="card"><slot /></div>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import Card from './Card.svelte'
+</script>
 <Card>Hello</Card>
 ```
 
@@ -182,8 +199,12 @@ v5:
   let { children }: { children?: Snippet } = $props()
 </script>
 <div class="card">{@render children?.()}</div>
+```
 
-<!-- parent (unchanged syntax) -->
+```svelte
+<script>
+  import Card from './Card.svelte'
+</script>
 <Card>Hello</Card>
 ```
 
@@ -192,13 +213,21 @@ v5:
 v4:
 ```svelte
 <!-- List.svelte -->
+<script>
+  export let items
+</script>
 <ul>
   {#each items as item}
     <li><slot {item} /></li>
   {/each}
 </ul>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import List from './List.svelte'
+  const items = [{ url: '/docs', name: 'Docs' }]
+</script>
 <List {items} let:item>
   <a href={item.url}>{item.name}</a>
 </List>
@@ -217,8 +246,13 @@ v5:
     <li>{@render row(item)}</li>
   {/each}
 </ul>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import List from './List.svelte'
+  const items = [{ url: '/docs', name: 'Docs' }]
+</script>
 <List {items}>
   {#snippet row(item)}
     <a href={item.url}>{item.name}</a>
@@ -241,9 +275,10 @@ v4의 `<slot name="header" />` → 타입 `Snippet`인 named prop, `{@render hea
 ```ts
 // cart.ts
 import { writable, derived } from 'svelte/store'
+type Item = { id: string; name: string; qty: number; unitPrice: number }
 export const items = writable<Item[]>([])
 export const total = derived(items, ($items) =>
-  $items.reduce((n, it) => n + it.qty, 0),
+  $items.reduce((n, it) => n + it.qty * it.unitPrice, 0),
 )
 ```
 
@@ -256,24 +291,7 @@ export const total = derived(items, ($items) =>
 
 ### v5
 
-```ts
-// cart.svelte.ts
-let items = $state<Item[]>([])
-const total = $derived(items.reduce((n, it) => n + it.qty, 0))
-
-export const cart = {
-  get items() { return items },
-  get total() { return total },
-  add(it: Item) { items.push(it) },
-}
-```
-
-```svelte
-<script>
-  import { cart } from './cart.svelte'
-</script>
-<p>Total: {cart.total}</p>   <!-- no $ prefix -->
-```
+SSR에서는 위 v4 모듈도 요청 간에 공유된다. [레이아웃 context 예제](../SKILL-ko.md)처럼 각 레이아웃에서 `createCart()`를 호출하고 자식에서 context로 읽는다.
 
 이점:
 

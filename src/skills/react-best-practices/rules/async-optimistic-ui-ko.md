@@ -1,14 +1,13 @@
 ---
 title: Use useOptimistic for Responsive Mutations
 impact: MEDIUM
-impactDescription: perceived latency drops to zero; automatic rollback on failure
+impactDescription: shows pending changes while a save is in progress
 tags: react19, actions, useOptimistic, mutations, perceived-performance
 ---
 
 ## Use useOptimistic for Responsive Mutations
 
-React 19의 `useOptimistic`은 비동기 액션이 진행되는 동안 컴포넌트가 잠정 값을 보여주고, 액션이 실패하면 자동으로 되돌린다.
-종료 상태가 예측 가능한 mutation이라면, 수동 "낙관적 업데이트" 패턴인 `await` 전에 `setState` 후 `catch`에서 롤백하는 방식보다 이 hook을 사용한다.
+React 19의 `useOptimistic`은 Action이 진행되는 동안 잠정 값을 표시하고, 완료되면 부모가 넘긴 확정 값으로 돌아간다. 저장 실패 후에도 목록을 표시하려면 Action에서 오류를 처리한다.
 
 `<form action={...}>` 또는 `startTransition` 같은 Action과 함께 사용하면, hook이 pending 경계를 추적하고 커밋된 서버 상태와 자동으로 화해, 즉 reconcile한다.
 
@@ -25,7 +24,7 @@ async function addItem(name: string) {
     setItems((prev) => prev.map((it) => (it.id === temp.id ? saved : it)))
   } catch (err) {
     setItems((prev) => prev.filter((it) => it.id !== temp.id))
-    showToast(err.message)
+    showToast(err instanceof Error ? err.message : 'Could not add item')
   }
 }
 ```
@@ -35,22 +34,38 @@ async function addItem(name: string) {
 ### Correct: useOptimistic inside an Action
 
 ```tsx
+import { useOptimistic, useState } from 'react'
+
 function ItemList({ items }: { items: Item[] }) {
+  const [draft, setDraft] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [optimisticItems, addOptimistic] = useOptimistic(
     items,
     (state, pending: Item) => [...state, { ...pending, pending: true }],
   )
 
   async function addAction(formData: FormData) {
-    const name = String(formData.get('name'))
+    const submitted = formData.get('name')
+    if (typeof submitted !== 'string' || !submitted.trim()) {
+      setError('Enter an item name.')
+      return
+    }
+    const name = submitted.trim()
+    setError(null)
     addOptimistic({ id: crypto.randomUUID(), name })
-    await createItem(name) // server revalidates, parent re-passes new items
+    try {
+      await createItem(name)
+      setDraft(current => current === submitted ? '' : current)
+    } catch {
+      setError('Could not save the item. Try again.')
+    }
   }
 
   return (
     <form action={addAction}>
-      <input name="name" />
+      <input name="name" value={draft} onChange={event => setDraft(event.target.value)} />
       <button type="submit">Add</button>
+      {error && <p role="alert">{error}</p>}
       <ul>
         {optimisticItems.map((it) => (
           <li key={it.id} style={{ opacity: it.pending ? 0.5 : 1 }}>
@@ -63,7 +78,7 @@ function ItemList({ items }: { items: Item[] }) {
 }
 ```
 
-`createItem`이 throw하면 React가 낙관적 상태를 폐기하고 실제 `items`로 다시 렌더링한다. 성공하면 부모인 Server Component 또는 mutating reducer가 새 리스트를 제공하고, `optimisticItems`는 자연스럽게 그 값으로 수렴한다.
+저장에 실패하면 Action이 오류를 표시하고 완료된다. 잠정 항목은 사라지고 기존 목록과 입력값은 유지되어 같은 이름으로 재시도할 수 있다. 저장에 성공하면 부모가 갱신한 `items`를 넘겨야 추가 항목이 계속 보인다.
 
 ### Guidelines
 

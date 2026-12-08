@@ -13,7 +13,7 @@ These recipes assume the skill's frontmatter schema, described in
 - `TABLE`: rows with chosen columns
 - `LIST`: flat bulleted list
 - `TASK`: `- [ ]` checkboxes across the vault
-- `CALENDAR`: heat-map by date field, needs the DV Calendar plugin
+- `CALENDAR`: built-in Dataview calendar that places notes by a date field
 
 Wrap any query in a fenced block tagged `dataview` for regular DQL or
 `dataviewjs` for JavaScript with more control.
@@ -24,7 +24,7 @@ Wrap any query in a fenced block tagged `dataview` for regular DQL or
 
 ````markdown
 ```dataview
-TABLE
+TABLE WITHOUT ID
   number AS "ID",
   status,
   file.link AS "Note",
@@ -39,7 +39,7 @@ SORT created DESC
 
 ````markdown
 ```dataview
-TABLE
+TABLE WITHOUT ID
   file.link AS "ADR",
   status,
   supersededBy AS "Superseded by"
@@ -53,10 +53,10 @@ SORT file.name ASC
 
 ````markdown
 ```dataview
-TABLE severity, created, file.link AS "Note"
+TABLE WITHOUT ID severity, created, file.link AS "Note"
 FROM #type/debug
 WHERE status = "open"
-SORT severity DESC, created DESC
+SORT default(object("critical", 4, "high", 3, "medium", 2, "low", 1)[severity], 0) DESC, created DESC
 ```
 ````
 
@@ -97,13 +97,8 @@ Dynamic "current week", using dataviewjs:
 
 ````markdown
 ```dataviewjs
-const now = new Date()
-const year = now.getUTCFullYear()
-// simple ISO week calc; for production use luxon via dv.luxon
-const firstJan = new Date(Date.UTC(year, 0, 1))
-const days = Math.floor((now - firstJan) / 86400000)
-const week = Math.ceil((days + firstJan.getUTCDay() + 1) / 7)
-const iso = `${year}-W${String(week).padStart(2, "0")}`
+const now = dv.luxon.DateTime.local()
+const iso = `${now.weekYear}-W${String(now.weekNumber).padStart(2, "0")}`
 
 dv.list(
   dv.pages('#type/daily')
@@ -118,7 +113,7 @@ dv.list(
 
 ````markdown
 ```dataview
-LIST file.link
+LIST
 FROM (#type/release OR #type/adr)
 WHERE file.cday >= date("2026-04-20") AND file.cday <= date("2026-04-26")
 SORT file.cday ASC
@@ -153,7 +148,7 @@ SORT file.cday DESC
 
 ````markdown
 ```dataview
-TABLE date, meeting_type, file.link AS "Note"
+TABLE WITHOUT ID date, meeting_type, file.link AS "Note"
 FROM #type/meeting
 WHERE contains(attendees, "alice")
 SORT date DESC
@@ -164,7 +159,7 @@ SORT date DESC
 
 ````markdown
 ```dataview
-LIST file.link
+LIST
 FROM #project/hibi-ai AND -#type/moc
 WHERE file.cday >= date(today) - dur(14 days)
 SORT file.cday DESC
@@ -177,11 +172,9 @@ LIMIT 20
 - **Tag vs field queries**: `FROM #type/adr` and `WHERE type = "adr"`
   both work, but only the tag query can use Obsidian's cached tag
   index. Prefer tags in `FROM`.
-- **String fields as dates**: if `created` is a string
-  `"2026-04-22"`, compare with `date("2026-04-22")` and not `<="..."`,
-  which is lexicographic.
+- **Compare dates stored as text.** Convert an ISO date string before comparing it, as in `WHERE date(created) <= date(today)`.
 - **Array contains**: `contains(array, value)` for `attendees:
-  [alice, bob]`. `"alice" in attendees` also works in newer versions.
+  [alice, bob]`.
 - **LIMIT before SORT is wrong**: DQL applies them in source order;
   write `SORT ... DESC LIMIT 10`, not `LIMIT 10 ... SORT ...`.
 
@@ -200,7 +193,6 @@ Use the JavaScript mode only when DQL can't express the shape:
 
 - Aggregations beyond `GROUP BY`, such as bucketing by custom predicate
 - Cross-note math, such as totals and rolling averages
-- Dynamic date ranges, such as "this month" or relative to today
 - Mutations, which are rare, where Templater is preferred
 
 `dataview` DQL is readable and survives plugin updates better. Reach

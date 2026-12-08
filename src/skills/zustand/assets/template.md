@@ -3,7 +3,6 @@ import { fetchItems } from './api.js';
 import { create } from 'zustand';
 import { devtools, persist, createJSONStorage } from 'zustand/middleware';
 import { useShallow } from 'zustand/shallow';
-import type {} from '@redux-devtools/extension';
 
 // ============================================================================
 // Types
@@ -136,7 +135,7 @@ export const use{{StoreName}}Store = create<{{StoreName}}Store>()(
         reset: () => set(initialState, false, '{{StoreName}}/reset'),
       }),
       {
-        name: '{{storeName}}-storage',
+        name: '{{StoreName}}-storage',
         storage: createJSONStorage(() => localStorage),
         // Persist only user-facing selections; drop transient state
         partialize: (s) => ({ selectedId: s.selectedId }),

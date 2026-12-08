@@ -11,4 +11,4 @@ Implement the requested behavior and verify it under the project’s TDD and cov
 
 ## Invoke
 
-Dispatch the requested scope to `tdd-guide`. Apply the test cycle or permitted substitute check from `tdd-workflow` to each behavior and report the affected files and verification results.
+Dispatch the requested scope to `tdd-guide`. Apply the test cycle, passing refactor baseline, or permitted substitute check from `tdd-workflow` to each behavior and report the affected files and verification results.

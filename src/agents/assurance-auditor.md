@@ -25,9 +25,9 @@ If you are invoked for a C/D/E change, say so and defer to `code-reviewer` rathe
 ## Audit Checklist
 
 1. Enumerate the changed functions and branches from the requested base and target. Include committed changes for a branch review. When local work is in scope, include staged and unstaged changes and relevant untracked files.
-   - **Forward**: every requirement in the spec baseline, that is CLAUDE.md "Problem 1-Pager" or the `eval-harness` skill, has at least one covering test. Flag uncovered requirements.
+   - **Forward**: Enumerate the requirements and acceptance criteria from the supplied request or ticket. Include any specification and evals the project adopted. Identify a covering test for each requirement and acceptance criterion. Flag uncovered requirements.
    - **Backward**: every changed function/branch traces to a stated requirement. Flag orphans, meaning code that exists but no requirement asked for.
-2. **Structural-coverage adequacy.** Run the project's coverage command if one is available via Bash, for example the test runner's `--coverage`. Gate at statement then decision/branch coverage per tier. Defer the actual percentage thresholds to the `tdd-workflow` skill, do not invent numbers. MC/DC is the A-tier ideal but most JS/TS/Python stacks cannot measure true MC/DC, so treat it as aspirational and do not gate on it. Classify every uncovered line/branch as one of:
+2. **Structural-coverage adequacy.** Run the project's coverage command if one is available via Bash, for example the test runner's `--coverage`. Gate at statement then decision/branch coverage per tier. Defer the actual percentage thresholds to the `tdd-workflow` skill, do not invent numbers. MC/DC is an A-tier recommendation by default. When the project requires it, keep the criterion unverified until evidence shows each condition independently affects its decision or the requirements owner revises the criterion. Branch coverage alone cannot establish MC/DC. Classify every uncovered line/branch as one of:
    - **needs-test**: reachable behavior lacking a test, so add one.
    - **dead-code**: unreachable; remove it.
    - **deactivated**: intentionally inactive, for example feature-flagged; require a written justification.

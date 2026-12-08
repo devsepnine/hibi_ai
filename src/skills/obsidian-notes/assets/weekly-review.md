@@ -5,7 +5,7 @@ week: YYYY-Wnn
 week_start: YYYY-MM-DD
 week_end:   YYYY-MM-DD
 created: YYYY-MM-DD
-tags: [type/weekly, project/<slug-or-none>]
+tags: [type/weekly, project/<slug-or-none>, topic/<area>]
 project: <slug or none>
 related: []
 ---
@@ -21,7 +21,7 @@ related: []
 Embed a live list so the review note stays current:
 
 ```dataview
-LIST file.link
+LIST
 FROM #type/daily
 WHERE week = "YYYY-Wnn"
 SORT file.name ASC
@@ -35,7 +35,7 @@ SORT file.name ASC
 Auto-feed from release / ADR frontmatter, replacing the dates:
 
 ```dataview
-LIST file.link
+LIST
 FROM (#type/release OR #type/adr)
 WHERE file.cday >= date("YYYY-MM-DD") AND file.cday <= date("YYYY-MM-DD")
 SORT file.cday ASC

@@ -1,26 +1,26 @@
-# Skill Routing Reference
+# Guide Routing Reference
 
 Extended routing tables for the Blender Director.
 
 ## By Engine Target
 
-| Engine | Export Skill | Notes |
+| Engine | Export Guide | Notes |
 |--------|--------------|-------|
 | Unity | [unity-export](../unity-export/guide.md) | GLB/GLTF modern; FBX for humanoid/legacy |
 | Unreal | [unreal-export](../unreal-export/guide.md) | FBX; UCX collision; verify cm scale |
 | Godot | [godot-export](../godot-export/guide.md) | GLTF/GLB preferred |
-| Generic / multi | [export-pipeline](../export-pipeline/guide.md) | Confirm axis and scale; then engine skill if known |
+| Generic / multi | [export-pipeline](../export-pipeline/guide.md) | Confirm axis and scale; then engine guide if known |
 
 ## By Production Phase
 
-| Phase | Lead Skill | Validators |
+| Phase | Lead Guide | Validators |
 |-------|------------|------------|
 | Reference analysis | [blender-director](../blender-director/guide.md) + [reference-image-match](../shared/reference-image-match.md) | [reference-analysis-template](../shared/reference-analysis-template.md) |
-| Genre / style / world lock | matching genre/style/world/mood skill | production brief |
-| Blockout | [blender-modeler](../blender-modeler/guide.md) / discipline skill | [blender-director](../blender-director/guide.md) |
-| Detail pass | discipline skill | [asset-optimization](../asset-optimization/guide.md) |
+| Genre / style / world lock | matching genre/style/world/mood guide | production brief |
+| Blockout | [blender-modeler](../blender-modeler/guide.md) / discipline guide | [blender-director](../blender-director/guide.md) |
+| Detail pass | discipline guide | [asset-optimization](../asset-optimization/guide.md) |
 | UV pass | [uv-workflow](../uv-workflow/guide.md) | [texture-workflow](../texture-workflow/guide.md) |
-| Look dev | [lookdev](../lookdev/guide.md) + [materials](../materials/guide.md) | style skill, [qa-review](../qa-review/guide.md) |
+| Look dev | [lookdev](../lookdev/guide.md) + [materials](../materials/guide.md) | style guide, [qa-review](../qa-review/guide.md) |
 | Camera / shot | [camera-cinematography](../camera-cinematography/guide.md) | [rendering](../rendering/guide.md) |
 | FX / sim | [vfx-fx](../vfx-fx/guide.md) / [physics-sim](../physics-sim/guide.md) / [cloth-sim](../cloth-sim/guide.md) | [compositing](../compositing/guide.md) |
 | Reference compare | [rendering](../rendering/guide.md) + [lighting](../lighting/guide.md) | [visual-match-checklist](../shared/visual-match-checklist.md) |

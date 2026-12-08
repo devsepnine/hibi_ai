@@ -1,16 +1,15 @@
 ---
 title: Wrap Strings in Text Components
 impact: CRITICAL
-impactDescription: prevents runtime crash
+impactDescription: keeps raw text inside text components
 tags: rendering, text, core
 ---
 
 ## Wrap Strings in Text Components
 
-문자열은 반드시 `<Text>` 안에서 렌더해야 한다. `<View>`의 직접 자식으로
-문자열이 들어가면 React Native는 크래시한다.
+표시할 문자열은 `<Text>` 안에 둔다. 비어 있지 않은 문자열을 `<View>` 바로 아래에 두면 텍스트 컴포넌트 밖에 텍스트 노드가 생긴다.
 
-**Incorrect, crashes:**
+**잘못된 예. 문자열을 View에 직접 전달한다.**
 
 ```tsx
 import { View } from 'react-native'
@@ -18,7 +17,6 @@ import { View } from 'react-native'
 function Greeting({ name }: { name: string }) {
   return <View>Hello, {name}!</View>
 }
-// Error: Text strings must be rendered within a <Text> component.
 ```
 
 **Correct:**

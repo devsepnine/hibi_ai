@@ -7,10 +7,7 @@ tags: layout, measurement, onLayout, useLayoutEffect
 
 ## Measuring View Dimensions
 
-Use both `useLayoutEffect` for synchronous measurement and `onLayout` for updates. The sync
-measurement gives you the initial size immediately; `onLayout` keeps it current
-when the view changes. For non-primitive states, use a dispatch updater to
-compare values and avoid unnecessary re-renders.
+For an untransformed View, onLayout provides the initial layout dimensions and subsequent changes. If the size is needed during mount and the host exposes `getBoundingClientRect`, also read it in useLayoutEffect. Otherwise the first onLayout supplies the size. Transformed visual bounds can differ from layout dimensions.
 
 **Height only:**
 
@@ -23,10 +20,10 @@ function MeasuredBox({ children }: { children: React.ReactNode }) {
   const [height, setHeight] = useState<number | undefined>(undefined)
 
   useLayoutEffect(() => {
-    // Sync measurement on mount (RN 0.82+)
-    const rect = ref.current?.getBoundingClientRect()
-    if (rect) setHeight(rect.height)
-    // Pre-0.82: ref.current?.measure((x, y, w, h) => setHeight(h))
+    const node = ref.current
+    if (!node || !('getBoundingClientRect' in node) || typeof node.getBoundingClientRect !== 'function') return
+    const rect = node.getBoundingClientRect()
+    setHeight(rect.height)
   }, [])
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -54,8 +51,10 @@ function MeasuredBox({ children }: { children: React.ReactNode }) {
   const [size, setSize] = useState<Size | undefined>(undefined)
 
   useLayoutEffect(() => {
-    const rect = ref.current?.getBoundingClientRect()
-    if (rect) setSize({ width: rect.width, height: rect.height })
+    const node = ref.current
+    if (!node || !('getBoundingClientRect' in node) || typeof node.getBoundingClientRect !== 'function') return
+    const rect = node.getBoundingClientRect()
+    setSize({ width: rect.width, height: rect.height })
   }, [])
 
   const onLayout = (e: LayoutChangeEvent) => {

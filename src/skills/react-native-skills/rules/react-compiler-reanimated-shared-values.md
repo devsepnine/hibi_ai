@@ -7,39 +7,43 @@ tags: reanimated, react-compiler, shared-values
 
 ## Use `.get()` and `.set()` for Shared Values with React Compiler
 
-With React Compiler enabled, use `.get()` and `.set()` instead of reading or
-writing `.value` directly on Reanimated shared values. The compiler can't track
-property access, so explicit methods ensure correct behavior.
+Update the shared value in the event handler and read it inside an animated style. With React Compiler, use the supported `.get()` and `.set()` accessors.
 
 **Incorrect, breaks with React Compiler:**
 
 ```tsx
-import { useSharedValue } from 'react-native-reanimated'
+import { Button } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 
-function Counter() {
-  const count = useSharedValue(0)
+function ExpandBar() {
+  const width = useSharedValue(40)
+  const style = useAnimatedStyle(() => ({ width: width.value }))
 
-  const increment = () => {
-    count.value = count.value + 1 // opts out of react compiler
-  }
-
-  return <Button onPress={increment} title={`Count: ${count.value}`} />
+  return (
+    <>
+      <Button title="Expand" onPress={() => { width.value += 10 }} />
+      <Animated.View style={[{ height: 16, backgroundColor: 'blue' }, style]} />
+    </>
+  )
 }
 ```
 
 **Correct, React Compiler compatible:**
 
 ```tsx
-import { useSharedValue } from 'react-native-reanimated'
+import { Button } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 
-function Counter() {
-  const count = useSharedValue(0)
+function ExpandBar() {
+  const width = useSharedValue(40)
+  const style = useAnimatedStyle(() => ({ width: width.get() }))
 
-  const increment = () => {
-    count.set(count.get() + 1)
-  }
-
-  return <Button onPress={increment} title={`Count: ${count.get()}`} />
+  return (
+    <>
+      <Button title="Expand" onPress={() => { width.set(value => value + 10) }} />
+      <Animated.View style={[{ height: 16, backgroundColor: 'blue' }, style]} />
+    </>
+  )
 }
 ```
 

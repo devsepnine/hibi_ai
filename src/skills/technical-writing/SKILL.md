@@ -25,6 +25,10 @@ Before sharing, scan the headings and opening sentences for the answer and its b
 
 When you save the document, link to it in a short reply. Give the main takeaway and any verification the user needs. Leave the detailed findings in the document.
 
+**Align values readers compare.** When readers need to look up what changes across conditions, put one case in each row and name the comparable properties in the column headings. A single condition and outcome fit in a sentence.
+
+**Caption visual comparisons.** When comparing images, label each one immediately above it with the case and the detail to inspect. For a button layout comparison, name the viewport and the button.
+
 ## Name new rules
 
 When you add or propose a rule meant to guide future work, give it a short, distinct name that describes the decision or behavior it governs. Use the name as the rule’s heading or label, with its condition and action nearby. Follow the document’s existing format, including rule IDs where used.
@@ -48,9 +52,21 @@ For example, **Review the full requested scope** identifies a rule about what ea
 
 Give each idea a natural sentence and keep its condition or cause attached. In instructions, place a prerequisite before the action and keep simultaneous actions together. Name the actor when known and use one term per concept. For a draft that still reads awkwardly, consult the [sentence revision examples](references/slop-patterns.md).
 
-### Make Slack updates easy to scan
+## Korean voice and flow
 
-Use short paragraphs with a blank line between distinct points. In a technical update, give each event or behavior its own paragraph. Keep a condition or exception with the behavior it qualifies. Use bullets when readers need to scan or compare parallel items.
+**Match the relationship with the reader.** Write new Korean prose as you would address its recipient. Follow the conversation’s level of politeness in a reply to a colleague. Use a voice that readers across teams can follow in a shared record. When editing, keep the author’s speech level and tone unless asked to change them.
+
+**Revise the phrase that interrupts the flow.** Read the paragraph as if speaking it. Trim a repeated subject or a formal transition when it gets in the way. For example, a colleague’s “로컬에서 두 번 확인을 진행해 봤어요” can become “로컬에서 두 번 확인해 봤어요”. Compare the revision with the original for uncertainty, obligations, commitments, numbers, and exact quotations. Keep sentences that already sound natural and precise.
+
+## Start a new paragraph when the point changes
+
+In every reply and document, group sentences that answer the same question. Start a new paragraph with a blank line when the reader moves to a different point, such as from what changed to how it was verified. Keep a condition or exception with the behavior it qualifies. A single point can stand as one paragraph. Use bullets when readers need to scan or compare parallel items.
+
+## Start with the ticket symptom
+
+When posting a fix on a bug ticket, open with the affected screen or operation and the symptom someone could observe. Mention the reporter’s role only when it helps readers interpret the result or decide what to do next.
+
+## Make Slack updates easy to scan
 
 Use plain text for field names and literal values in short Slack replies. Reserve backticks for commands, code snippets, or values whose exact syntax needs to stand out. Use bold sparingly to highlight a decision or action.
 

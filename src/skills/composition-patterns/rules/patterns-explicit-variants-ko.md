@@ -64,8 +64,8 @@ function EditMessageComposer({ messageId }: { messageId: string }) {
         <Composer.Footer>
           <Composer.Formatting />
           <Composer.Emojis />
-          <Composer.CancelEdit />
-          <Composer.SaveEdit />
+          <CancelEdit />
+          <SaveEdit />
         </Composer.Footer>
       </Composer.Frame>
     </EditMessageProvider>
@@ -76,17 +76,19 @@ function ForwardMessageComposer({ messageId }: { messageId: string }) {
   return (
     <ForwardMessageProvider messageId={messageId}>
       <Composer.Frame>
-        <Composer.Input placeholder="Add a message, if you'd like." />
+        <Composer.Input />
         <Composer.Footer>
           <Composer.Formatting />
           <Composer.Emojis />
-          <Composer.Mentions />
+          <Mentions />
         </Composer.Footer>
       </Composer.Frame>
     </ForwardMessageProvider>
   )
 }
 ```
+
+편집·전달 화면에서 쓰는 `CancelEdit`, `SaveEdit`, `Mentions`는 해당 기능 모듈에서 가져온다.
 
 각 변형은 다음에 대해 명시적이다:
 

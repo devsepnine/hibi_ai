@@ -36,6 +36,7 @@ eval set 은 `{"query": ..., "should_trigger": true|false}` 의 JSON 리스트�
 측정 대상 스킬 옆 `<skill>/evals/trigger-eval.json` 에 둔다. 실행 산출물이 아니라
 추적되는 입력이므로 gitignore 대상인 `workspace/` 에는 둘 수 없다. 남이 clone
 할 수 없는 세트는 회귀 게이트를 재실행 불가능하게 만든다.
+자체 점검과 평가 질의는 각각 빈 임시 디렉터리에서 시작한다. 초기 파일이 필요하면 `--cwd`로 픽스처 디렉터리를 지정한다. 각 질의에 같은 파일을 복사한다. 기존 디렉터리를 지정한다. 복사본 안을 가리키는 상대 symlink와 파일 간 hard link 관계도 유지한다. 절대 symlink와 복사본 밖을 가리키는 링크는 코드 4로 거부한다. linked worktree와 서브모듈의 `.git` 파일은 원본 index를 가리키므로 독립 픽스처를 사용한다. 복사한 모든 Git 저장소의 작업 트리와 Git 메타데이터는 복사본 안에 있어야 한다. 외부를 가리키는 `core.worktree`가 있으면 질문을 실행하기 전에 종료한다.
 각 질의를 nested `claude -p` 로 실행하고, 스트림에서 `input.skill` 이 스킬
 **디렉터리명**과 일치하는 `Skill` tool_use 를 찾는다. 런타임이 내보내는 값은
 frontmatter 의 `name:` 이 아니라 디렉터리명이다.
@@ -57,13 +58,11 @@ frontmatter 의 `name:` 이 아니라 디렉터리명이다.
   PASS 다. 이것이 없으면 모든 should-NOT 질의가 공허하게 통과한다.
 
 거짓 실패를 만들어내는 가장 흔한 설정은 기본값이 6인 `--max-turns`다. nested 세션은
-당신의 `CLAUDE.md` 를 그대로 상속하므로, 스킬을 저울질하기 전에 그 파일이
-지시하는 사전 점검인 `git status` 류에 앞선 턴을 쓴다. subtype 규칙이 없던 때는
+`CLAUDE.md`를 로드하면 스킬을 평가하기 전에 그 파일이 지시하는 `git status` 같은 사전 점검에 턴을 쓸 수 있다. subtype 규칙이 없던 때는
 `--max-turns 2` 로 돌리면 eval set 전체가 `tools=["Bash","Bash"], skills=[]` 인
 FAIL 로 돌아왔다. 현재 규칙에서는 그런 행이 exit 3의 INCONCLUSIVE이고, 게이트
 탐침이 같은 식으로 죽으면 exit 2 다. 어느 쪽이든 설명에 대한 판정이 아니라 턴
-예산이 만든 인공물이다. `error_max_turns` 행은 일어나지 않은 측정으로 취급하고
-예산을 늘려 재실행한다.
+예산이 만든 인공물이다. 미발동 상태에서 `error_max_turns`로 끝난 INCONCLUSIVE 행만 예산을 늘려 다시 실행한다. 이미 발동한 행의 판정은 유지한다.
 
 Exit status: 0 정상, 1 FAIL 존재, 2 자기검증 게이트 실패, 3 INCONCLUSIVE 존재,
 4 하네스 자체가 실행되지 못함. PATH 에 `claude` 가 없거나 eval set 을 쓸 수 없는 경우다.
@@ -98,7 +97,7 @@ python3 "$skills_dir/eval-harness/scripts/skill_budget.py" "$skills_dir"
 
 저장소의 한 줄 문자열은 Python 표준 라이브러리로 측정한다. 블록 스칼라 등 복합 YAML은 PyYAML이 있는 Python으로 실행한다. `uv`를 사용할 때는 위 명령의 `python3`를 `uv run --with pyyaml python`으로 바꾼다. 지원하지 않는 구문이나 잘못된 frontmatter는 해당 파일과 종료 코드 2로 보고한다.
 
-모델이 보는 스킬 목록에는 하드 문자 예산이 있고, 그 값은
+`SLASH_COMMAND_TOOL_CHAR_BUDGET`에 양의 정수를 지정하면 해당 글자 수를 상한으로 검사한다. 기본 상한은
 `floor(context_window * 4 * 0.01)`, 200K 윈도우에서 8,000자. 초과 시 절삭은
 **스킬 단위 전부-아니면-전무**다: 예산에 들어가지 못한 스킬은 `- name` 만 남고
 설명을 잃으므로 자동 트리거가 완전히 멈춘다. 초과면 exit 1, 사용 오류는 exit 2

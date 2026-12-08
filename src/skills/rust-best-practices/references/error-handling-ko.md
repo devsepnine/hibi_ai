@@ -27,7 +27,7 @@ fn divide(a: i32, b: i32) -> Result<i32, String> {
     if b == 0 {
         Err("Division by zero".to_string())
     } else {
-        Ok(a / b)
+        a.checked_div(b).ok_or_else(|| "Division overflow".to_string())
     }
 }
 
@@ -345,9 +345,11 @@ fn main() -> Result<()> {
 ### The ? Operator
 
 ```rust
+use std::io::Read;
+
 // Manual error handling
 fn read_file_manual(path: &str) -> Result<String, std::io::Error> {
-    let file = match std::fs::File::open(path) {
+    let mut file = match std::fs::File::open(path) {
         Ok(f) => f,
         Err(e) => return Err(e),
     };

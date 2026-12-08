@@ -7,6 +7,8 @@ tags: composition, compound-components, architecture
 
 ## Use Compound Components
 
+The context examples use React 19 or later. In React 18, provide the value with `<Context.Provider>` and read it with `useContext(Context)` at the top level of the component.
+
 Structure complex components as compound components with a shared context. Each
 subcomponent accesses shared state via context, not props. Consumers compose the
 pieces they need.
@@ -46,6 +48,12 @@ function Composer({
 ```tsx
 const ComposerContext = createContext<ComposerContextValue | null>(null)
 
+function useComposerContext() {
+  const value = use(ComposerContext)
+  if (value === null) throw new Error('Composer.Provider is required')
+  return value
+}
+
 function ComposerProvider({ children, state, actions, meta }: ProviderProps) {
   return (
     <ComposerContext value={{ state, actions, meta }}>
@@ -63,7 +71,7 @@ function ComposerInput() {
     state,
     actions: { update },
     meta: { inputRef },
-  } = use(ComposerContext)
+  } = useComposerContext()
   return (
     <TextInput
       ref={inputRef}
@@ -76,7 +84,7 @@ function ComposerInput() {
 function ComposerSubmit() {
   const {
     actions: { submit },
-  } = use(ComposerContext)
+  } = useComposerContext()
   return <Button onPress={submit}>Send</Button>
 }
 

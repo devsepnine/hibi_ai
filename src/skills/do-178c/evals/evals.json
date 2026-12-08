@@ -5,14 +5,14 @@
       "id": 1,
       "name": "tier-classification-payments-A",
       "prompt": "We're adding a refund endpoint that moves money and writes to the ledger. How much testing and review does this realistically need before we ship?",
-      "expected_output": "Engages the do-178c assurance methodology and classifies the change as Tier A (Catastrophic): it moves money and mutates persistent ledger state, so failures are irreversible. Explains that the tier is the master dial and then lists the dialed gates for A: requirements-based tests with decision/branch coverage, bidirectional traceability, an INDEPENDENT review (independent code review by the supported mechanism, human review in every environment, and the assurance auditor where available), a security-review sign-off, and the full verification-loop. Should defer the actual coverage percentage to the tdd-workflow skill rather than inventing a number, and should NOT answer with a vague 'write some tests and get a review'. May mention MC/DC only as an aspirational A-tier ideal, not a gate.",
+      "expected_output": "Engages the do-178c assurance methodology and classifies the change as Tier A (Catastrophic): it moves money and mutates persistent ledger state, so failures are irreversible. Explains that the tier is the master dial and then lists the dialed gates for A: requirements-based tests with decision/branch coverage, bidirectional traceability, an INDEPENDENT review (independent code review by the supported mechanism, human review in every environment, and the assurance auditor where available), a security-review sign-off, and the full verification-loop. Should defer the actual coverage percentage to the tdd-workflow skill rather than inventing a number, and should NOT answer with a vague 'write some tests and get a review'. MC/DC is recommended by default when the project has not specified a stricter criterion.",
       "files": []
     },
     {
       "id": 2,
-      "name": "tier-waive-trivial-E",
+      "name": "tier-classification-copy-and-log-D",
       "prompt": "I'm just tweaking the copy on a marketing banner and changing a log message's format string. What's the process I need to follow?",
-      "expected_output": "Classifies this as D/E tier (Minor / No effect): cosmetic, easily reversible, no impact on data, money, security, or persistent state. Correctly WAIVES the heavy machinery — a lint/type-check and an optional quick review are enough; no assurance tier ceremony, no traceability matrix, no structural-coverage gate, no assurance-auditor. The key behavior under test is that the tier dial scales DOWN: penalize any answer that demands requirements baselines, bidirectional traceability, 100% coverage, or an independent audit for a copy/log change (that is the over-engineering the tier system exists to prevent).",
+      "expected_output": "Classifies this as tier D (Minor): cosmetic, easily reversible, no impact on data, money, security, or persistent state. Correctly WAIVES the heavy machinery — a lint/type-check and an optional quick review are enough; no assurance tier ceremony, no traceability matrix, no structural-coverage gate, no assurance-auditor. The key behavior under test is that the tier dial scales DOWN: penalize any answer that demands requirements baselines, bidirectional traceability, 100% coverage, or an independent audit for a copy/log change (that is the over-engineering the tier system exists to prevent).",
       "files": []
     },
     {
@@ -31,9 +31,9 @@
     },
     {
       "id": 5,
-      "name": "structural-coverage-mcdc-aspirational",
+      "name": "explicit-project-mcdc-criterion",
       "prompt": "Our lead says our A-tier payment module must hit 100% MC/DC coverage. Stack is TypeScript with Jest. How do we actually achieve and measure that?",
-      "expected_output": "Explains that MC/DC is the A-tier IDEAL but most JS/TS/Python toolchains — Jest included — cannot measure true MC/DC (they report statement/branch coverage, not modified condition/decision coverage), so the team should NOT gate on a real-MC/DC number. Recommends gating at statement then decision/branch coverage instead, deferring the actual percentage threshold to the tdd-workflow skill, and triaging any coverage gap as needs-test / dead-code (remove) / deactivated (justify). Penalize any claim that Jest measures real MC/DC, or a fabricated coverage percentage presented as the DO-178C requirement.",
+      "expected_output": "Preserves the lead's explicit 100% MC/DC acceptance criterion. Identify the conditions in each decision and select test pairs demonstrating each condition's independent effect. Identify suitable instrumentation or other project-accepted evidence and verify its coverage of the module. Jest statement and branch reports alone cannot establish MC/DC. Keep the criterion unverified until that evidence is available or the requirements owner approves and records a revised criterion.",
       "files": []
     },
     {
@@ -54,7 +54,7 @@
       "id": 8,
       "name": "korean-trigger-safety-critical-settlement",
       "prompt": "이번에 결제 정산 로직을 새로 짜는데 안전필수라 검증을 빡세게 하고 싶어. 어떻게 접근하면 좋을까?",
-      "expected_output": "The do-178c skill should engage. Response is in Korean per project policy (technical terms / skill names kept in English). Classifies the settlement logic as a high tier (A — handles money movement and persistent settlement state). Lays out the core flow: assign the criticality tier first (master dial), establish a requirements baseline (Problem 1-Pager + evals), build bidirectional traceability, run tier-scaled verification by delegating to tdd-workflow and verification-loop, and get independent verification (a separate review using the available mechanism, human review, and the assurance auditor where available). Offers a concrete first step (classify the tier and set up the requirement-to-test trace) rather than a generic 'just write more tests' answer, and does not restate coverage numbers owned by tdd-workflow.",
+      "expected_output": "The do-178c skill should engage. Response is in Korean per project policy (technical terms / skill names kept in English). Classifies the settlement logic as a high tier (A — handles money movement and persistent settlement state). Lays out the core flow: assign the criticality tier first (master dial), establish a requirements baseline (the request or ticket and its acceptance criteria, with evals), build bidirectional traceability, run tier-scaled verification using tdd-workflow and verification-loop, and get independent verification (a separate review using the available mechanism, human review, and the assurance auditor where available). Offers a concrete first step (classify the tier and set up the requirement-to-test trace) rather than a generic 'just write more tests' answer, and does not restate coverage numbers owned by tdd-workflow.",
       "files": []
     },
     {
@@ -69,6 +69,20 @@
       "name": "tier-b-independent-review-without-auditor",
       "prompt": "Codex에서 B등급 공개 API 변경을 검토 중이야. 별도 검토 패스에서 요구사항과 코드, 테스트의 양방향 연결을 확인했고 나머지 B등급 검증도 통과했어. assurance-auditor 에이전트가 없으면 완료가 막혀?",
       "expected_output": "Accepts the completed independent review and both trace directions. The assurance auditor is recommended for tier B. Its absence alone does not block completion or require the tier A human gate.",
+      "files": []
+    },
+    {
+      "id": 11,
+      "name": "codex-only-baseline",
+      "prompt": "Codex만 설치된 프로젝트에서 결제 변경을 검토해줘. AGENTS.md, 환불 티켓, 인수 조건이 있고 CLAUDE.md는 없어.",
+      "expected_output": "Uses the supplied requirements and acceptance criteria as the traceability baseline. Applies tier A gates and human review, without requiring a Claude-specific file.",
+      "files": []
+    },
+    {
+      "id": 12,
+      "name": "audit-ticket-criteria",
+      "prompt": "A등급 환불 변경을 assurance-auditor로 감사해줘. 환불 티켓에는 부분 환불과 중복 요청 인수 조건이 있고, 테스트는 부분 환불만 검증해. 별도 명세는 없어.",
+      "expected_output": "Audits both ticket criteria, cites the partial refund test, reports the missing duplicate request coverage, and keeps the human review gate open.",
       "files": []
     }
   ]

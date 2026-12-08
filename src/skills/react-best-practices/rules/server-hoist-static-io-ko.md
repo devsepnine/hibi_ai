@@ -9,56 +9,75 @@ tags: server, io, performance, next.js, route-handlers, og-image
 
 **Impact: HIGH, 요청마다 반복되는 파일/네트워크 I/O를 회피**
 
-route handler나 server function에서 폰트, 로고, 이미지, 설정 파일 같은 정적 자산을 로딩할 때는 I/O 연산을 모듈 레벨로 호이스트한다. 모듈 레벨 코드는 모듈이 처음 import될 때 한 번만 실행되며, 매 요청에서 실행되지 않는다. 이로써 호출마다 발생하는 중복된 파일 시스템 읽기나 네트워크 fetch를 제거한다.
+첫 요청에서 정적 자산을 읽고 진행 중인 Promise를 모듈에 보관한다. 동시 요청은 같은 읽기를 기다린다. 읽기가 실패하면 요청에 오류를 전달하고 캐시를 비워 다음 요청이 다시 시도할 수 있게 한다. 아래 fetch 예제는 Node.js 런타임과 폰트·로고를 제공하는 HTTPS 주소인 `ASSET_ORIGIN`을 사용한다.
 
 **잘못된 예, 매 요청마다 폰트 파일을 읽음:**
 
-```typescript
-// app/api/og/route.tsx
+```tsx
+import { Buffer } from 'node:buffer'
 import { ImageResponse } from 'next/og'
 
-export async function GET(request: Request) {
-  // Runs on EVERY request - expensive!
-  const fontData = await fetch(
-    new URL('./fonts/Inter.ttf', import.meta.url)
-  ).then(res => res.arrayBuffer())
+export const runtime = 'nodejs'
 
-  const logoData = await fetch(
-    new URL('./images/logo.png', import.meta.url)
-  ).then(res => res.arrayBuffer())
+async function loadBytes(path: string) {
+  const response = await fetch(new URL(path, process.env.ASSET_ORIGIN))
+  if (!response.ok) throw new Error(`Could not load ${path}: HTTP ${response.status}`)
+  return response.arrayBuffer()
+}
 
+async function loadAssets() {
+  const [font, logo] = await Promise.all([
+    loadBytes('/fonts/Inter.ttf'),
+    loadBytes('/images/logo.png'),
+  ])
+  return { font, logoSrc: `data:image/png;base64,${Buffer.from(logo).toString('base64')}` }
+}
+
+export async function GET() {
+  const { font, logoSrc } = await loadAssets()
   return new ImageResponse(
-    <div style={{ fontFamily: 'Inter' }}>
-      <img src={logoData} />
+    <div style={{ display: 'flex', fontFamily: 'Inter' }}>
+      <img src={logoSrc} width={48} height={48} />
       Hello World
     </div>,
-    { fonts: [{ name: 'Inter', data: fontData }] }
+    { fonts: [{ name: 'Inter', data: font }] }
   )
 }
 ```
 
-**올바른 예, 모듈 초기화 시 한 번만 로드:**
+**올바른 예, 첫 요청에서 시작한 로드를 공유:**
 
-```typescript
-// app/api/og/route.tsx
+```tsx
+import { Buffer } from 'node:buffer'
 import { ImageResponse } from 'next/og'
 
-// Module-level: runs ONCE when module is first imported
-const fontData = fetch(
-  new URL('./fonts/Inter.ttf', import.meta.url)
-).then(res => res.arrayBuffer())
+export const runtime = 'nodejs'
 
-const logoData = fetch(
-  new URL('./images/logo.png', import.meta.url)
-).then(res => res.arrayBuffer())
+async function loadBytes(path: string) {
+  const response = await fetch(new URL(path, process.env.ASSET_ORIGIN))
+  if (!response.ok) throw new Error(`Could not load ${path}: HTTP ${response.status}`)
+  return response.arrayBuffer()
+}
 
-export async function GET(request: Request) {
-  // Await the already-started promises
-  const [font, logo] = await Promise.all([fontData, logoData])
+async function loadAssets() {
+  const [font, logo] = await Promise.all([
+    loadBytes('/fonts/Inter.ttf'),
+    loadBytes('/images/logo.png'),
+  ])
+  return { font, logoSrc: `data:image/png;base64,${Buffer.from(logo).toString('base64')}` }
+}
 
+let assets: ReturnType<typeof loadAssets> | undefined
+
+export async function GET() {
+  assets ??= loadAssets().catch(error => {
+    assets = undefined
+    throw error
+  })
+  const { font, logoSrc } = await assets
   return new ImageResponse(
-    <div style={{ fontFamily: 'Inter' }}>
-      <img src={logo} />
+    <div style={{ display: 'flex', fontFamily: 'Inter' }}>
+      <img src={logoSrc} width={48} height={48} />
       Hello World
     </div>,
     { fonts: [{ name: 'Inter', data: font }] }
@@ -68,28 +87,24 @@ export async function GET(request: Request) {
 
 **올바른 예, 모듈 레벨에서 동기 fs:**
 
-```typescript
-// app/api/og/route.tsx
+```tsx
 import { ImageResponse } from 'next/og'
-import { readFileSync } from 'fs'
-import { join } from 'path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-// Synchronous read at module level - blocks only during module init
-const fontData = readFileSync(
-  join(process.cwd(), 'public/fonts/Inter.ttf')
-)
+export const runtime = 'nodejs'
 
-const logoData = readFileSync(
-  join(process.cwd(), 'public/images/logo.png')
-)
+const font = readFileSync(join(process.cwd(), 'public/fonts/Inter.ttf'))
+const logo = readFileSync(join(process.cwd(), 'public/images/logo.png'))
+const logoSrc = `data:image/png;base64,${logo.toString('base64')}`
 
-export async function GET(request: Request) {
+export async function GET() {
   return new ImageResponse(
-    <div style={{ fontFamily: 'Inter' }}>
-      <img src={logoData} />
+    <div style={{ display: 'flex', fontFamily: 'Inter' }}>
+      <img src={logoSrc} width={48} height={48} />
       Hello World
     </div>,
-    { fonts: [{ name: 'Inter', data: fontData }] }
+    { fonts: [{ name: 'Inter', data: font }] }
   )
 }
 ```
@@ -114,17 +129,22 @@ export async function processRequest(data: Data) {
 ```typescript
 import fs from 'node:fs/promises'
 
-const configPromise = fs
-  .readFile('./config.json', 'utf-8')
-  .then(JSON.parse)
-const templatePromise = fs.readFile('./template.html', 'utf-8')
+async function loadStaticFiles() {
+  const [text, template] = await Promise.all([
+    fs.readFile('./config.json', 'utf-8'),
+    fs.readFile('./template.html', 'utf-8'),
+  ])
+  return { config: JSON.parse(text), template }
+}
+
+let files: ReturnType<typeof loadStaticFiles> | undefined
 
 export async function processRequest(data: Data) {
-  const [config, template] = await Promise.all([
-    configPromise,
-    templatePromise,
-  ])
-
+  files ??= loadStaticFiles().catch(error => {
+    files = undefined
+    throw error
+  })
+  const { config, template } = await files
   return render(template, data, config)
 }
 ```
@@ -144,6 +164,4 @@ export async function processRequest(data: Data) {
 - 유지하면 메모리를 과도하게 소비할 큰 파일
 - 메모리에 남아 있어서는 안 되는 민감 정보
 
-Vercel의 [Fluid Compute](https://vercel.com/docs/fluid-compute)에서는 여러 동시 요청이 같은 함수 인스턴스를 공유하므로 모듈 레벨 캐싱이 특히 효과적이다. 정적 자산은 cold start 패널티 없이 메모리에 유지된다.
-
-전통적인 서버리스에서는 cold start마다 모듈 레벨 코드가 다시 실행되지만, 후속 warm invocation은 인스턴스가 회수될 때까지 로드된 자산을 재사용한다.
+모듈 캐시는 같은 서버 인스턴스에서 재사용된다. 새 인스턴스는 자체 자산을 읽는다. 동기식 예제는 배포물에 두 파일이 포함되어 있고, 파일을 읽지 못하면 모듈 초기화를 실패시켜야 할 때 사용한다.

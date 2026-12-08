@@ -35,7 +35,7 @@ Docs: https://clickhouse.com/docs/en/engines/table-engines/mergetree-family
 
 ## Query Optimization
 
-**Filter order matters.** Put indexed columns first, meaning the PARTITION BY and ORDER BY prefix; avoid leading `LIKE '%...%'` on non-indexed columns.
+**Check index pruning.** Filter on the partition key and the sorting key prefix where applicable. Use `EXPLAIN indexes = 1` to inspect the selected parts and granules.
 
 ```sql
 -- Good: hits partition + sort key
@@ -48,9 +48,10 @@ ORDER BY date DESC LIMIT 100;
 
 | Goal | Function |
 |---|---|
-| Distinct count | `uniq(col)` for HLL approximation / `uniqExact` |
+| Distinct count | [`uniq(col)`](https://clickhouse.com/docs/reference/functions/aggregate-functions/uniq) uses adaptive sampling for an estimate. Use `uniqExact` for an exact count. |
 | Percentile | `quantile(0.95)(col)` |
-| Conditional count | `countIf(cond)` / `sumIf(col, cond)` |
+| Conditional row count | `countIf(cond)` |
+| Conditional sum | `sumIf(col, cond)` |
 | Time bucket | `toStartOfHour/Day/Month(ts)` |
 
 **Window functions** work with standard SQL syntax, for example `OVER (PARTITION BY ... ORDER BY ...)`.
@@ -117,8 +118,8 @@ Docs: https://clickhouse.com/docs/en/operations/system-tables
 SELECT toDate(timestamp) day, uniq(user_id) dau
 FROM events WHERE timestamp >= today() - 30 GROUP BY day ORDER BY day;
 
--- Funnel (per session)
-SELECT countIf(step='view') v, countIf(step='click') c, countIf(step='buy') b
+-- Event counts by step for each session
+SELECT session_id, countIf(step='view') v, countIf(step='click') c, countIf(step='buy') b
 FROM events WHERE event_date = today() GROUP BY session_id;
 
 -- Cohort retention by signup month

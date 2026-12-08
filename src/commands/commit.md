@@ -8,9 +8,9 @@ effort: low
 Thin entry point for creating a commit. Invoke when the user explicitly asks to commit.
 
 **Three non-negotiable reminders. They always apply and are never stripped:**
-1. **NO emojis, NO generation markers**. Never add `Co-Authored-By` or "Generated with Claude Code" / AI attribution.
+1. **Omit emojis and AI attribution.** Omit AI coauthor trailers and generation markers. Record human coauthors according to repository conventions.
 2. **Commit ONLY when the user explicitly asks**. Never auto-commit after finishing work.
-3. **Format:** `<type>: [<ticket>] <title>`. The types are feat, fix, refactor, style, docs, test, chore. Extract the ticket from the branch and history; **omit the prefix entirely when neither yields one**. Never invent a placeholder.
+3. **Commit format.** Follow the repository’s contribution guidelines. Use the defaults and ticket rules in `commit-rules` where the repository leaves the format open.
 
 If secrets are found, **stop the commit immediately** and specify the location.
 

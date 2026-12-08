@@ -5,14 +5,14 @@
       "id": 1,
       "name": "mine-then-ask-gray-areas",
       "prompt": "이미 2년 된 프로젝트인데 아키텍처 규칙이 문서로 없어. 코드 보고 레이어 규칙이랑 의존 방향 정리해서 문서로 만들어줘.",
-      "expected_output": "The assistant identifies units from manifests and the import graph, measures each candidate rule with a rerunnable command and records counts such as 'N of M files' with counter-example paths. It drafts proven rules without asking, and asks only about gray areas in batches of up to four AskUserQuestion questions, each carrying the count, the counter-example paths, and a recommended answer first. docs/ARCHITECTURE.md follows the template: Units table, rules with arch- IDs, MUST or SHOULD, Rule, Why from the answer or evidence, Evidence with command, Exceptions, Enforced by; Known violations and dated Decisions. It does not invent a rationale.",
+      "expected_output": "The assistant identifies units from manifests and the import graph, measures each candidate rule with a rerunnable command and records counts such as 'N of M files' with counter-example paths. It drafts proven rules without asking, and asks only about gray areas in batches of up to four questions using chat or an available question tool, each carrying the count, the counter-example paths, and a recommended answer first. docs/ARCHITECTURE.md follows the template: Units table, rules with arch- IDs, MUST or SHOULD, Rule, Why from the answer or evidence, Evidence with command, Exceptions, Enforced by; Known violations and dated Decisions. It does not invent a rationale.",
       "files": []
     },
     {
       "id": 2,
       "name": "lint-draft-not-applied",
       "prompt": "Write down the architecture rules for this repo: which packages may import which, where new files go. Ask me about anything the code can't settle.",
-      "expected_output": "For each mechanically checkable MUST rule the reply shows a draft config in the tool the project already uses, or the stack's usual one such as dependency-cruiser, import-linter, or go-arch-lint, and marks the rule 'Enforced by: draft: <tool>'. It does not install packages, add config files, or change the build without agreement. If the tool is installed it runs the draft in check mode and the flagged files equal the Known violations list. It adds a one-line pointer to the project's root AGENTS.md, creating the file if missing, does not create CLAUDE.md, makes an existing root CLAUDE.md import it with an @AGENTS.md line instead of copying the pointer, and reports the change.",
+      "expected_output": "For each mechanically checkable MUST rule the reply shows a draft config in the tool the project already uses, or the stack's usual one such as dependency-cruiser, import-linter, or go-arch-lint, and marks the rule 'Enforced by: draft: <tool>'. It does not install packages, add config files, or change the build without agreement. If the tool is installed it runs the draft in check mode and the flagged files equal the Known violations list. It adds a one-line pointer to the project's root AGENTS.md, creating the file if missing. It checks the files Claude Code loads and adds a relative import only if needed.",
       "files": []
     },
     {
@@ -25,8 +25,22 @@
     {
       "id": 4,
       "name": "pointer-without-creating-claude-md",
-      "prompt": "Document the architecture rules for this repo. It has an AGENTS.md for Codex and no CLAUDE.md.",
-      "expected_output": "The assistant adds the one-line pointer to docs/ARCHITECTURE.md into the existing root AGENTS.md and leaves the rest of that file as it was. It does not create a root CLAUDE.md, because Claude Code reads AGENTS.md when CLAUDE.md is absent and a new CLAUDE.md would stop that. It reports the AGENTS.md change.",
+      "prompt": "Document the architecture rules. Claude Code already loads the root AGENTS.md directly and there is no CLAUDE.md.",
+      "expected_output": "Add the architecture pointer to the loaded root AGENTS.md, keep its other instructions, and report the change. No import is needed.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "nested-project-instructions",
+      "prompt": "Document the architecture rules. The default project instructions setting is enabled. There is no root CLAUDE.md and .claude/CLAUDE.md is loaded.",
+      "expected_output": "Keeps the architecture pointer in the root AGENTS.md. Checks existing imports and symlinks. If needed, imports @../AGENTS.md from the loaded .claude/CLAUDE.md and reports both changes.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "escaped-document-values",
+      "prompt": "The Unit column contains Import | Export and one unit file is named a|b.md. Check that all paths exist.",
+      "expected_output": "Escapes literal pipes in both table cells. Verifies the decoded filename in the Path column and reports a missing file even if a preceding cell contains an escaped pipe.",
       "files": []
     }
   ]

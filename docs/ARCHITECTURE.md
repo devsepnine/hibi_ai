@@ -70,7 +70,8 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Rule**: `ui`는 `App` 상태를 읽어 그리기만 하고, `fs`의 함수를 호출하거나 파일 I/O를 하지 않는다.
 - **Why**: 코드가 증명함, 위반 0건. 렌더링이 부수 효과를 가지면 다시 그릴 때마다 동작이 바뀐다.
 - **Evidence**: `fs` 참조는 상수 `fs::VERSION` 하나뿐, 파일 I/O 0건 · `grep -rn "crate::fs" tools/installer/src/ui | grep -v VERSION` · `grep -rn "std::fs::" tools/installer/src/ui`
-- **Exceptions**: `fs::VERSION` 상수 읽기, 버전 표시용
+- **Exceptions**:
+  `tools/installer/src/fs/mod.rs`, 버전 표시에 필요한 `fs::VERSION` 상수 읽기
 - **Enforced by**: `tools/lint-arch.py`
 
 ### `arch-leaf-modules-no-crate-import`
@@ -87,7 +88,7 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Level**: MUST
 - **Rule**: 외부 프로세스 실행 호출 `.spawn()`, `.status()`, `.output()`은 `tools/installer/src/exec.rs`와 `tools/installer/src/fs/installer/process.rs`에만 둔다. `Command`를 만드는 것은 어디서든 된다.
 - **Why**: 실행 지점을 모아 타임아웃, stdin 차단, 자식 프로세스 정리를 통일한다. 2026-10-04 결정은 `fs`로 통일이었지만 `source`가 내부 import를 하지 않는 leaf라서, 공용 실행기는 내부 의존이 없는 leaf 모듈 `exec`에 두었다. 설치·제거처럼 취소와 정리 콜백이 필요한 프로세스는 `process.rs`가 맡는다.
-- **Evidence**: 린트가 검사하는 프로덕션 코드에서 위반 0건. 업데이트 재실행과 릴리스 페이지 열기는 `exec.rs`의 `launch`를 사용한다. · `python3 tools/lint-arch.py`
+- **Evidence**: 린트가 검사하는 프로덕션 코드에서 위반 0건. 업데이트 재실행과 릴리스 페이지 열기는 `tools/installer/src/exec.rs`의 `launch`를 사용한다. · `python3 tools/lint-arch.py`
 - **Exceptions**: none
 - **Enforced by**: `tools/lint-arch.py`
 
@@ -96,7 +97,7 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Level**: MUST
 - **Rule**: 홈 디렉터리 경로는 `tools/installer/src/paths.rs`에서만 얻는다.
 - **Why**: 경로 계산이 흩어져 있으면 테스트에서 HOME을 바꾸기 어렵고 규칙이 어긋난다. 2026-10-04 결정. 접근 지점은 어떤 unit이든 순환 없이 쓸 수 있도록 내부 의존이 없는 leaf 모듈 `paths`로 정했다.
-- **Evidence**: `paths.rs` 밖 호출 0건 · `grep -rn "dirs::home_dir(" tools/installer/src`
+- **Evidence**: `tools/installer/src/paths.rs` 밖 호출 0건 · `grep -rn "dirs::home_dir(" tools/installer/src`
 - **Exceptions**: none
 - **Enforced by**: `tools/lint-arch.py`
 
@@ -115,7 +116,12 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Rule**: 단위 테스트는 대상 파일 안의 `#[cfg(test)] mod tests`에 두고, 모듈 전체를 엮는 테스트만 `<module>/tests.rs`로 분리한다.
 - **Why**: Rust의 일반 관례. 2026-10-04 결정. 렌더링과 키 라우팅 테스트는 파일 하나에 속하지 않아 분리돼 있다.
 - **Evidence**: 이름이 `tests`인 인라인 모듈은 파일 57개에서, 같은 이름의 외부 테스트 선언은 파일 3개에서 확인했다. `work_tests`와 `keyboard_tests`처럼 역할을 이름에 넣은 테스트도 있다. · `rg -l "^\s*mod tests\s*\{" tools/installer/src | wc -l` · `rg -l "^\s*mod tests\s*;" tools/installer/src | wc -l`
-- **Exceptions**: `tools/installer/src/ui/tests.rs`, `tools/installer/src/cli/tests.rs`, 모듈 전체 테스트. GUI 키보드 회귀 테스트는 `tools/installer/src/gui/keyboard_tests.rs`, 프로세스와 화면을 띄우는 스모크 테스트는 `tools/installer/tests/`, 공용 App 픽스처는 `tools/installer/src/app/test_support.rs`
+- **Exceptions**:
+  `tools/installer/src/ui/tests.rs`, 모듈 전체 테스트
+  `tools/installer/src/cli/tests.rs`, 모듈 전체 테스트
+  `tools/installer/src/gui/keyboard_tests.rs`, GUI 키보드 회귀 테스트
+  `tools/installer/tests/`, 프로세스와 화면을 띄우는 스모크 테스트
+  `tools/installer/src/app/test_support.rs`, 공용 App 픽스처
 - **Enforced by**: review
 
 ### `arch-file-size`
@@ -124,7 +130,9 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Rule**: Rust 파일의 프로덕션 코드는 빈 줄, 주석, 인라인 `mod tests` 블록을 뺀 300줄 이하로 유지한다. 500줄을 넘으면 결함이다.
 - **Why**: `coding-standards`의 soft 300, hard 500 한도. 테스트는 픽스처처럼 길이에서 빠진다. 2026-10-04 rustfmt 도입으로 줄이 늘어 측정 기준을 프로덕션 코드로 맞췄다.
 - **Evidence**: 300줄 초과 10개, 500줄 초과 0개. 인스톨러와 상태줄의 `src`에서 Rust 구문 트리로 `#[cfg(test)]` 항목과 주석 줄을 제외하고 비어 있지 않은 줄을 셌다. 전용 테스트 파일과 픽스처도 제외했다.
-- **Exceptions**: 테스트 파일 `tools/installer/src/ui/tests.rs`, `tools/installer/src/cli/tests.rs`
+- **Exceptions**:
+  `tools/installer/src/ui/tests.rs`, 테스트 파일
+  `tools/installer/src/cli/tests.rs`, 테스트 파일
 - **Enforced by**: review
 
 ### `arch-statusline-standalone`
@@ -169,7 +177,13 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Rule**: 정책과 규범은 skill에 두고, 커맨드는 skill이나 agent에 위임하거나 다른 skill을 참조하는 절차만 담는다.
 - **Why**: 정책의 단일 원천을 skill로 유지한다. 2026-10-04 결정, 절차형 커맨드 허용.
 - **Evidence**: 위임형과 절차형 분류 · `grep -Li "source of truth" $(ls src/commands/*.md | grep -v -- -ko.md)`
-- **Exceptions**: 절차형 `src/commands/bugfix.md`, `src/commands/checkpoint.md`, `src/commands/orchestrate.md`, `src/commands/perf.md`, `src/commands/plan.md`, `src/commands/refactor.md`
+- **Exceptions**:
+  `src/commands/bugfix.md`, 절차형 커맨드
+  `src/commands/checkpoint.md`, 절차형 커맨드
+  `src/commands/orchestrate.md`, 절차형 커맨드
+  `src/commands/perf.md`, 절차형 커맨드
+  `src/commands/plan.md`, 절차형 커맨드
+  `src/commands/refactor.md`, 절차형 커맨드
 - **Enforced by**: review
 
 ### `arch-skill-layout`

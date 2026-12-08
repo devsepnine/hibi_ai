@@ -34,7 +34,7 @@ the version history is in git.
 ## Architecture Decisions
 
 ```dataview
-TABLE number AS "ID", status, file.link AS "Note"
+TABLE WITHOUT ID number AS "ID", status, file.link AS "Note"
 FROM #type/adr AND #project/<slug>
 SORT number ASC
 ```
@@ -45,7 +45,7 @@ weeks; either accept, reject, or supersede.
 ## Releases
 
 ```dataview
-TABLE version, release_date, file.link AS "Notes"
+TABLE WITHOUT ID version, release_date, file.link AS "Notes"
 FROM #type/release AND #project/<slug>
 SORT release_date DESC
 LIMIT 10
@@ -56,7 +56,7 @@ LIMIT 10
 Notes added in the last two weeks touching this project:
 
 ```dataview
-LIST file.link
+LIST
 FROM #project/<slug>
 WHERE file.cday >= date(today) - dur(14 days)
 SORT file.cday DESC
@@ -66,10 +66,10 @@ LIMIT 20
 ## Open debug logs
 
 ```dataview
-TABLE severity, created, file.link AS "Note"
+TABLE WITHOUT ID severity, created, file.link AS "Note"
 FROM #type/debug AND #project/<slug>
 WHERE status = "open"
-SORT severity DESC, created DESC
+SORT default(object("critical", 4, "high", 3, "medium", 2, "low", 1)[severity], 0) DESC, created DESC
 ```
 
 ## Known risks / watchlist

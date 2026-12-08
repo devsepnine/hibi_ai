@@ -1,50 +1,39 @@
 ---
-title: Destructure Functions Early in Render (React Compiler)
+title: Preserve the Receiver When Passing a Method
 impact: HIGH
-impactDescription: stable references, fewer re-renders
+impactDescription: correct method calls and precise callback dependencies
 tags: rerender, hooks, performance, react-compiler
 ---
 
-## Destructure Functions Early in Render
+## Preserve the Receiver When Passing a Method
 
-This rule is only applicable if you are using the React Compiler.
+Destructure receiver-independent callbacks such as function props to narrow the dependencies React Compiler tracks. Call methods that use `this` through their owning object. Reading an ordinary method property returns the existing function reference.
 
-Destructure functions from hooks at the top of render scope. Never dot into
-objects to call functions. Destructured functions are stable references; dotting
-creates new references and breaks memoization.
-
-**Incorrect, dotting into object:**
+**Incorrect**
 
 ```tsx
-import { useRouter } from 'expo-router'
+import { Button } from 'react-native'
 
-function SaveButton(props) {
-  const router = useRouter()
+type Counter = { count: number; increment(this: Counter): void }
 
-  // bad: react-compiler will key the cache on "props" and "router", which are objects that change each render
-  const handlePress = () => {
-    props.onSave()
-    router.push('/success') // unstable reference
-  }
-
-  return <Button onPress={handlePress}>Save</Button>
+function IncrementButton({ counter }: { counter: Counter }) {
+  const { increment } = counter
+  return <Button title="Increment" onPress={() => increment()} />
 }
 ```
 
-**Correct, destructure early:**
+**Preserve the method receiver and extract the independent callback**
 
 ```tsx
-import { useRouter } from 'expo-router'
+import { Button } from 'react-native'
 
-function SaveButton({ onSave }) {
-  const { push } = useRouter()
+type Counter = { count: number; increment(this: Counter): void }
 
-  // good: react-compiler will key on push and onSave
+function IncrementButton({ counter, onSave }: { counter: Counter; onSave: () => void }) {
   const handlePress = () => {
+    counter.increment()
     onSave()
-    push('/success') // stable reference
   }
-
-  return <Button onPress={handlePress}>Save</Button>
+  return <Button title="Increment" onPress={handlePress} />
 }
 ```

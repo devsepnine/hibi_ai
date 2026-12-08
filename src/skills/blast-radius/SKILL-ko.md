@@ -1,6 +1,6 @@
 ---
 name: blast-radius
-description: "Pre-merge blast radius: what a diff breaks beyond itself, proven by running real code. Use when asked what a change could break or if a small diff is safe to merge. 블라스트 레디어스, 뭐가 깨질까, 머지해도 안전해, 사이드 이펙트 검증."
+description: "Pre-merge blast radius: what a diff breaks beyond itself, verified by risk tier. Use when asked what a change could break or if a small diff is safe to merge. 블라스트 레디어스, 뭐가 깨질까, 머지해도 안전해, 사이드 이펙트 검증."
 ---
 
 # Blast Radius
@@ -11,7 +11,7 @@ description: "Pre-merge blast radius: what a diff breaks beyond itself, proven b
 
 ## 자기 보고서를 믿지 않는다
 
-그럴듯하게 들리는 blast-radius 보고서는 가치가 없다. 사실이든 아니든 설득력 있게 읽히기 때문이다. 변경의 안전이 기대는 사실 한두 개를 찾아, 코드를 실행해서 증명한다.
+그럴듯하게 들리는 blast-radius 보고서는 가치가 없다. 사실이든 아니든 설득력 있게 읽히기 때문이다. 변경의 안전이 기대는 사실 한두 개를 찾아, 해당 등급의 근거를 제시한다.
 
 ### 증거 사다리
 
@@ -34,23 +34,23 @@ description: "Pre-merge blast radius: what a diff breaks beyond itself, proven b
    - 언제 실행되는지: microtask, effect, unmount·teardown, 재시도, 프로세스 재시작.
    - 심볼 검색이 놓치는 것: API가 반환하는 JSON, DB 컬럼, wire·파일 포맷, 같은 바이트를 읽는 다른 언어, feature flag, 설정, 세 단계 아래의 코드.
 4. **각 위험을 정직하게 평가한다.** 실제 발생 가능성과 발생 시 실제 비용을 본다. 확인된 위험은 남기고, 확인 후 해소된 것은 따로 나열한다. 실제 `file:line`을 인용하고, 아무것도 찾지 못한 검색도 답이며, 호출자나 API를 지어내지 않는다.
-5. **안전 사실을 증명한다.** 실제 코드를 실행하는 스크립트나 테스트를 쓰고, 실행하고, 출력을 붙인다.
+5. **안전 사실을 증명한다.** 도달한 단계와 그 근거를 제시한다. 4단계 이상이면 실행 명령과 출력을 포함한다.
 6. 넓은 변경은 영속성, API, 동시성과 타이밍, UI로 나눠 확인한다. 위임할 수 있고 권한이 있으면 각 영역을 병렬로 조사한다. 그 외에는 직접 같은 영역을 추적한다. 어느 쪽이든 증거 단계를 적용하고 한 영역에서만 발견한 위험은 보고 전에 다시 검증한다.
 
 ## 반환 형식
 
 ```
 What it does:   <what changed, including the non-obvious part>
-Safe because:   <the one fact>: ladder step N, <proof: command + output, or UNPROVEN>
+Safe because:   <the one fact>: ladder step N, <evidence for this step, or UNPROVEN>
 Risks:
   [HIGH|MED|LOW] <how it breaks>: file:line, likelihood / cost, how to check
 Cleared:
   <what was checked>: <why it is fine>
 Before you merge:
-  <the cheapest test or repro that catches the real bug, including the script you wrote>
+  <the cheapest test or repro that catches the real bug, including any proof script>
 ```
 
-**A와 B등급의 최소 입증 수준.** A나 B등급의 변경에서 안전성 근거가 4단계에 못 미치면 `UNPROVEN`으로 보고한다.
+**등급별 최소 입증 수준.** 해당 등급의 증거 사다리 하한에 못 미치면 `UNPROVEN`으로 보고한다.
 
 **공개 전 비공개 정보 제거.** 보고서를 공개하기 전에 비공개 정보를 제거한다.
 

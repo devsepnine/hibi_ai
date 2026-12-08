@@ -249,5 +249,5 @@ Palette roles `primary`/`secondary`/`success`/`danger`/`background` × strength 
 ## Related Skills
 
 - General Rust idioms: `rust-best-practices`
-- If the UI is a terminal instead: `ratatui` from this project
+- If the UI is a terminal instead: `ratatui-rs` from this project
 - Testing/error patterns shared with iced state logic: `rust-best-practices` / `tdd-workflow`

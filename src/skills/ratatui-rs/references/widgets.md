@@ -22,26 +22,33 @@ For rich text with mixed styles per span, use `Text::from(vec![Line::from(vec![S
 use ratatui::widgets::{Block, List, ListItem, ListState};
 use ratatui::style::{Color, Style, Modifier};
 
-let items: Vec<ListItem> = app.items
-    .iter()
-    .map(|i| ListItem::new(i.as_str()))
-    .collect();
+pub fn draw_list(
+    f: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    items: &[String],
+    selected: Option<usize>,
+    state: &mut ListState,
+) {
+    let rows: Vec<ListItem> = items
+        .iter()
+        .map(|i| ListItem::new(i.as_str()))
+        .collect();
 
-let list = List::new(items)
-    .block(Block::bordered().title("Items"))
-    .highlight_style(
-        Style::new()
-            .bg(Color::DarkGray)
-            .add_modifier(Modifier::BOLD)
-    )
-    .highlight_symbol("> ");
+    let list = List::new(rows)
+        .block(Block::bordered().title("Items"))
+        .highlight_style(
+            Style::new()
+                .bg(Color::DarkGray)
+                .add_modifier(Modifier::BOLD)
+        )
+        .highlight_symbol("> ");
 
-let mut state = ListState::default();
-state.select(Some(app.selected));
-f.render_stateful_widget(list, area, &mut state);
+    state.select(selected.filter(|index| *index < items.len()));
+    f.render_stateful_widget(list, area, state);
+}
 ```
 
-**Key point**: `ListState` lives outside the widget so the selection persists across redraws. Store it in `App`.
+Create one `ListState::default()` before entering the render loop and pass the same state to `draw_list` each frame. The widget records its scroll offset there. Pass the items and selection as read-only inputs.
 
 ## Table
 

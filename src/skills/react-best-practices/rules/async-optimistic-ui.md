@@ -1,16 +1,13 @@
 ---
 title: Use useOptimistic for Responsive Mutations
 impact: MEDIUM
-impactDescription: perceived latency drops to zero; automatic rollback on failure
+impactDescription: shows pending changes while a save is in progress
 tags: react19, actions, useOptimistic, mutations, perceived-performance
 ---
 
 ## Use useOptimistic for Responsive Mutations
 
-React 19's `useOptimistic` lets a component show a provisional value
-during an async action and automatically reverts if the action rejects.
-Prefer it over manual "optimistic" patterns, such as `setState` before `await`
-with rollback in `catch`, for any mutation that has a predictable end state.
+React 19’s `useOptimistic` displays a provisional value while an Action is pending. When the Action finishes, the hook uses the committed value from the parent. Handle save failures in the Action to keep the list on screen.
 
 Pair with Actions, meaning `<form action={...}>` or `startTransition`, so the
 hook can track pending boundaries and reconcile with the committed
@@ -29,7 +26,7 @@ async function addItem(name: string) {
     setItems((prev) => prev.map((it) => (it.id === temp.id ? saved : it)))
   } catch (err) {
     setItems((prev) => prev.filter((it) => it.id !== temp.id))
-    showToast(err.message)
+    showToast(err instanceof Error ? err.message : 'Could not add item')
   }
 }
 ```
@@ -40,22 +37,38 @@ on double-submit, state diverges from server if an error is missed.
 ### Correct: useOptimistic inside an Action
 
 ```tsx
+import { useOptimistic, useState } from 'react'
+
 function ItemList({ items }: { items: Item[] }) {
+  const [draft, setDraft] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [optimisticItems, addOptimistic] = useOptimistic(
     items,
     (state, pending: Item) => [...state, { ...pending, pending: true }],
   )
 
   async function addAction(formData: FormData) {
-    const name = String(formData.get('name'))
+    const submitted = formData.get('name')
+    if (typeof submitted !== 'string' || !submitted.trim()) {
+      setError('Enter an item name.')
+      return
+    }
+    const name = submitted.trim()
+    setError(null)
     addOptimistic({ id: crypto.randomUUID(), name })
-    await createItem(name) // server revalidates, parent re-passes new items
+    try {
+      await createItem(name)
+      setDraft(current => current === submitted ? '' : current)
+    } catch {
+      setError('Could not save the item. Try again.')
+    }
   }
 
   return (
     <form action={addAction}>
-      <input name="name" />
+      <input name="name" value={draft} onChange={event => setDraft(event.target.value)} />
       <button type="submit">Add</button>
+      {error && <p role="alert">{error}</p>}
       <ul>
         {optimisticItems.map((it) => (
           <li key={it.id} style={{ opacity: it.pending ? 0.5 : 1 }}>
@@ -68,10 +81,7 @@ function ItemList({ items }: { items: Item[] }) {
 }
 ```
 
-If `createItem` throws, React discards the optimistic state and re-renders
-with the real `items`. On success, the parent, either a Server Component or a
-mutating reducer, provides the new list, and `optimisticItems` naturally
-converges back to it.
+On failure, the Action displays an error and finishes. The provisional item disappears and the original list and draft remain available for retry. On success, the parent must supply the updated `items` so the saved item remains visible.
 
 ### Guidelines
 

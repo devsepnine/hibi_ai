@@ -57,11 +57,11 @@ See [Facial Topology](facial-topology.md) for face-specific loops.
 3. Solidify/extrude for cloth thickness
 4. Separate mesh: `SM_Char_[Name]_Body`, `SM_Char_[Name]_Cloth_[Piece]`
 5. Cloth does NOT share UVs with body
-6. Weight paint transfers from body, via rigging skill
+6. Weight paint transfers from body, via the [rigging](../rigging/guide.md) guide
 
 ## Hair Approaches
 
-| Method | Use Case | Skill |
+| Method | Use Case | Guide |
 |--------|----------|-------|
 | Hair cards | Game-realistic | uv-workflow + texture-workflow |
 | Strand curves | Cinematic | particle/curve systems |
@@ -89,7 +89,7 @@ See [Facial Topology](facial-topology.md) for face-specific loops.
 - Establish proportions before facial detail
 - Plan edge loops for planned deformations
 - Separate clothing/accessories as unique meshes
-- Match style skill direction, stylized vs realistic
+- Match style guide direction, stylized vs realistic
 - Validate topology before rigging handoff
 
 ### MUST NOT DO

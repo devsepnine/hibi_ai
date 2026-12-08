@@ -7,6 +7,10 @@ tags: composition, state, context, providers
 
 ## Lift State into Provider Components
 
+컨텍스트 예제는 React 19 이상을 사용한다. React 18에서는 `<Context.Provider>`로 값을 제공하고 컴포넌트 최상위에서 `useContext(Context)`로 읽는다.
+
+컨텍스트를 읽는 `useComposerContext`는 [컨텍스트 인터페이스 예제](state-context-interface.md)에 정의되어 있다.
+
 상태 관리를 전용 provider 컴포넌트로 옮긴다. 이를 통해 메인 UI 외부의 형제 컴포넌트가 prop drilling이나 어색한 ref 없이 상태에 접근하고 수정할 수 있다.
 
 **Incorrect, state trapped inside component:**
@@ -77,10 +81,10 @@ function ForwardMessageDialog() {
 **Correct, state lifted to provider:**
 
 ```tsx
-function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
+function ForwardMessageProvider({ messageId, children }: { messageId: string; children: React.ReactNode }) {
   const [state, setState] = useState(initialState)
-  const forwardMessage = useForwardMessage()
-  const inputRef = useRef(null)
+  const forwardMessage = useForwardMessage(messageId)
+  const inputRef = useRef<TextInput | null>(null)
 
   return (
     <Composer.Provider
@@ -93,11 +97,13 @@ function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-function ForwardMessageDialog() {
+function ForwardMessageDialog({ messageId }: { messageId: string }) {
   return (
-    <ForwardMessageProvider>
+    <ForwardMessageProvider messageId={messageId}>
       <Dialog>
-        <ForwardMessageComposer />
+        <Composer.Frame>
+          <Composer.Input />
+        </Composer.Frame>
         <MessagePreview /> {/* Custom components can access state and actions */}
         <DialogActions>
           <CancelButton />
@@ -109,7 +115,7 @@ function ForwardMessageDialog() {
 }
 
 function ForwardButton() {
-  const { actions } = use(Composer.Context)
+  const { actions } = useComposerContext()
   return <Button onPress={actions.submit}>Forward</Button>
 }
 ```

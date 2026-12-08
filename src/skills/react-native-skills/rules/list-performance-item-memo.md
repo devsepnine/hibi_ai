@@ -11,7 +11,7 @@ When possible, pass only primitive values such as strings, numbers, and booleans
 to list item components. Primitives enable shallow comparison in `memo()` to
 work correctly, skipping re-renders when values haven't changed.
 
-**Incorrect, object prop requires deep comparison:**
+**A new object reference triggers a row render:**
 
 ```tsx
 type User = { id: string; name: string; email: string; avatar: string }
@@ -22,58 +22,40 @@ const UserRow = memo(function UserRow({ user }: { user: User }) {
   return <Text>{user.name}</Text>
 })
 
-renderItem={({ item }) => <UserRow user={item} />}
+const renderItem = ({ item }: { item: User }) => <UserRow user={item} />
 ```
 
-This can still be optimized, but it is harder to memoize properly.
+Keeping the same object for an unchanged row also lets memo skip its render.
 
 **Correct, primitive props enable shallow comparison:**
 
 ```tsx
-const UserRow = memo(function UserRow({
-  id,
-  name,
-  email,
-}: {
-  id: string
-  name: string
-  email: string
-}) {
-  // memo() compares each primitive directly
-  // Re-renders only if id, name, or email actually changed
+const UserRow = memo(function UserRow({ name }: { name: string }) {
   return <Text>{name}</Text>
 })
 
-renderItem={({ item }) => (
-  <UserRow id={item.id} name={item.name} email={item.email} />
-)}
+const renderItem = ({ item }: { item: User }) => <UserRow name={item.name} />
 ```
 
 **Pass only what you need:**
 
 ```tsx
-// Incorrect: passing entire item when you only need name
-<UserRow user={item} />
-
-// Correct: pass only the fields the component uses
-<UserRow name={item.name} avatarUrl={item.avatar} />
+const objectProp = <UserRowWithObject user={item} />
+const nameProp = <UserRowWithName name={item.name} />
 ```
 
 **For callbacks, hoist or use item ID:**
 
 ```tsx
-// Incorrect: inline function creates new reference
-<UserRow name={item.name} onPress={() => handlePress(item.id)} />
+type RowProps = { id: string; name: string; onSelect: (id: string) => void }
 
-// Correct: pass ID, handle in child
-<UserRow id={item.id} name={item.name} />
-
-const UserRow = memo(function UserRow({ id, name }: Props) {
-  const handlePress = useCallback(() => {
-    // use id here
-  }, [id])
-  return <Pressable onPress={handlePress}><Text>{name}</Text></Pressable>
+const UserRow = memo(function UserRow({ id, name, onSelect }: RowProps) {
+  return <Pressable onPress={() => onSelect(id)}><Text>{name}</Text></Pressable>
 })
+
+const renderItem = ({ item }: { item: User }) => (
+  <UserRow id={item.id} name={item.name} onSelect={handlePress} />
+)
 ```
 
 Primitive props make memoization predictable and effective.

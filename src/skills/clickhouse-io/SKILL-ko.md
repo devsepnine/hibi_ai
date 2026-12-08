@@ -35,7 +35,7 @@ SETTINGS index_granularity = 8192;
 
 ## 쿼리 최적화
 
-**필터 순서가 중요하다.** 인덱스된 컬럼, 즉 PARTITION BY와 ORDER BY 접두사를 먼저 두고, 비인덱스 컬럼에 선행 `LIKE '%...%'`는 피한다.
+**인덱스가 줄이는 읽기 범위를 확인한다.** 파티션 키와 정렬 키의 접두사에 맞는 필터를 사용하고 `EXPLAIN indexes = 1`에서 선택된 파트와 granule 수를 확인한다.
 
 ```sql
 -- Good: hits partition + sort key
@@ -48,9 +48,10 @@ ORDER BY date DESC LIMIT 100;
 
 | Goal | Function |
 |---|---|
-| Distinct count | `uniq(col)` HLL 근사 / `uniqExact` |
+| Distinct count | [`uniq(col)`](https://clickhouse.com/docs/reference/functions/aggregate-functions/uniq)는 적응형 표본 추출로 추정한다. 정확한 개수는 `uniqExact`로 구한다. |
 | Percentile | `quantile(0.95)(col)` |
-| Conditional count | `countIf(cond)` / `sumIf(col, cond)` |
+| 조건을 만족하는 행 수 | `countIf(cond)` |
+| 조건을 만족하는 값의 합계 | `sumIf(col, cond)` |
 | Time bucket | `toStartOfHour/Day/Month(ts)` |
 
 **윈도우 함수**는 표준 SQL 문법과 동작한다. 예: `OVER (PARTITION BY ... ORDER BY ...)`.
@@ -117,8 +118,8 @@ FROM system.parts WHERE active GROUP BY database, table ORDER BY sum(bytes) DESC
 SELECT toDate(timestamp) day, uniq(user_id) dau
 FROM events WHERE timestamp >= today() - 30 GROUP BY day ORDER BY day;
 
--- Funnel (per session)
-SELECT countIf(step='view') v, countIf(step='click') c, countIf(step='buy') b
+-- 세션별 단계 이벤트 수
+SELECT session_id, countIf(step='view') v, countIf(step='click') c, countIf(step='buy') b
 FROM events WHERE event_date = today() GROUP BY session_id;
 
 -- Cohort retention by signup month

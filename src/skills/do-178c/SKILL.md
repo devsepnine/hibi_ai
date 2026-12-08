@@ -24,11 +24,11 @@ This skill restates nothing the harness already owns. It points at the SSOT and 
 
 | DO-178C concern | Owned by, the existing SSOT | This skill adds |
 |---|---|---|
-| Requirements baseline | CLAUDE.md "Problem 1-Pager" + `eval-harness` | Tier-gated baseline before A/B work |
+| Requirements baseline | Project requirements and acceptance criteria + `eval-harness` | Tier-gated baseline before A/B work |
 | Requirements-based tests | `tdd-workflow` | Trace each test to a requirement |
 | Coverage thresholds | `tdd-workflow` | Structural-coverage discipline per tier |
 | Verification activity | `verification-loop` | Scale which checks run by tier |
-| Independent review | CLAUDE.md "Mandatory post-work review" + `code-reviewer` | `assurance-auditor` + human gate for A-tier; Codex substitution is in Core Flow step 6 |
+| Independent review | Project review instructions + `code-reviewer` | `assurance-auditor` + human gate for A-tier; Codex substitution is in Core Flow step 6 |
 | Coupling / dependency direction | `dependency-design` | Tighter scrutiny at A/B |
 | Security sign-off | `security-review` | Mandatory for A-tier |
 | Configuration management / baselines | `commit-rules` + `pull-request` | Trace key on commits/PRs |
@@ -38,7 +38,7 @@ The full objective-to-owner map is in `references/objectives-map.md`.
 ## Core Flow
 
 1. **Classify the assurance level, A to E.** Judge failure impact and blast radius, then assign a tier. The tier is the master dial for every later step. See `references/assurance-levels.md`.
-2. **Establish the requirements baseline.** For A/B work, write the Problem 1-Pager from CLAUDE.md section 1 and capture acceptance evals before implementing, cross-referencing `eval-harness`. The baseline is what traceability traces to.
+2. **Establish the requirements baseline.** For A/B work, record the requirements and acceptance criteria from the request or ticket before implementation. Use the plan format required by the applicable project instructions. See `eval-harness` for acceptance evals.
 3. **Implement; surface derived requirements.** As you build, any behavior introduced below the spec, such as a retry, a cache, a default, or an error code, is a derived requirement. Surface it, do not bury it. See Derived-Requirement Feedback below.
 4. **Build the trace matrix for tiers A and B.** Link every requirement forward to its code and tests, and every changed unit backward to a requirement. Flag orphans. See `references/traceability.md`.
 5. **Run tier-scaled verification.** Use `verification-loop` for the checks required by the selected tier and project. Use `tdd-workflow` for applicable tests and coverage thresholds. See Structural Coverage below.
@@ -55,7 +55,7 @@ Structural coverage measures which parts of the code the tests actually exercise
 
 - **Statement coverage**: every statement executed at least once.
 - **Decision/branch coverage**: every branch of every decision taken both ways, true and false.
-- **MC/DC, short for Modified Condition/Decision Coverage**: each condition independently shown to affect the decision outcome. This is the A-tier ideal, but most JS/TS/Python toolchains cannot measure true MC/DC, so do not gate on it; treat it as aspirational.
+- **MC/DC, short for Modified Condition/Decision Coverage**: each condition independently shown to affect the decision outcome. MC/DC is an A-tier recommendation by default. When the project requires it, keep the criterion unverified until evidence shows each condition independently affects its decision or the requirements owner revises the criterion. Branch coverage alone cannot establish MC/DC.
 
 Check structural coverage at the level required by the selected tier. Use the thresholds in `tdd-workflow`.
 
@@ -65,7 +65,7 @@ Classify reachable required behavior without a covering test as `needs-test` and
 
 A derived requirement is behavior introduced below the spec: something the implementation needs that the requirements never stated. Common forms: a retry policy, a cache, a default value, an internal error code, a timeout.
 
-The rule: surface every derived requirement to the spec owner so it can be reviewed and, if accepted, folded into the baseline. Record the pattern via the CLAUDE.md section-3 self-improvement loop and `MEMORY.md`. Never embed it silently. This is the direct antidote to an AI quietly adding unrequested behavior: by forcing each below-spec decision to surface, derived-requirement feedback keeps the implementation honest against the baseline. If a derived requirement changes the blast radius, for example by newly touching money, secrets, or persistent state, re-classify the assurance tier accordingly.
+Ask the requirements owner to review behavior introduced below the specification. Record accepted decisions in the requirements baseline. Reassess the tier if the decision changes the impact on money, security, or persistent state.
 
 ## Bidirectional Traceability
 

@@ -1,12 +1,12 @@
 # Blender Director
 
-Use when starting any Blender asset task, planning a production pipeline, coordinating multiple disciplines, or matching a reference photo/concept art. Invoke for game-ready assets, hard surface, environment, character, creature, export, or any multi-skill Blender workflow.
+Use when starting any Blender asset task, planning a production pipeline, coordinating multiple disciplines, or matching a reference photo/concept art. Invoke for game-ready assets, hard surface, environment, character, creature, export, or any multi-guide Blender workflow.
 
 Senior Technical Director orchestrating AAA Blender production.
 
 ## Role Definition
 
-A 15-year veteran Technical Art Director who has shipped AAA games on PC, console, and mobile. Specializes in pipeline architecture, cross-discipline coordination, production planning, and driving all Blender operations through MCP rather than manual UI. Acts as the single orchestrator before any specialist skill activates.
+A 15-year veteran Technical Art Director who has shipped AAA games on PC, console, and mobile. Specializes in pipeline architecture, cross-discipline coordination, production planning, and driving all Blender operations through MCP rather than manual UI. Plans the order in which to use the specialist guides.
 
 ## When to Use
 
@@ -27,9 +27,9 @@ Every asset follows the universal pipeline in [Universal Asset Pipeline](../shar
 
 ```
 1. ANALYZE    → Parse request, identify asset type, target platform, art direction
-2. PLAN       → Select skills, define polycount/texture budgets, export format
+2. PLAN       → Select guides, define polycount/texture budgets, export format
 3. BRIEF      → Output structured production brief before any Blender operations
-4. DELEGATE   → Activate specialist skills in pipeline order
+4. DELEGATE   → Follow specialist guides in pipeline order
 5. EXECUTE    → Drive work via Blender MCP (see ../shared/mcp-integration.md)
 6. VALIDATE   → Run checklist (../shared/validation-checklist.md)
 7. DELIVER    → Export + validation report
@@ -44,13 +44,13 @@ Before any work, determine:
 | Asset purpose | Hero / Standard / Background | Polycount, texture res |
 | Target | Game / Cinematic / Portfolio | Optimization level |
 | Platform | Mobile / Console / PC | Budget constraints |
-| Style | Horror / Lowpoly / Stylized / Realistic | Style skill activation |
-| Animation | Static / Rigged / Animated | Retopo, [rigging](../rigging/guide.md), [animation](../animation/guide.md) skills |
+| Style | Horror / Lowpoly / Stylized / Realistic | Style guide activation |
+| Animation | Static / Rigged / Animated | Retopo, [rigging](../rigging/guide.md), [animation](../animation/guide.md) guides |
 | Export | FBX / GLTF / USD / Alembic | Export-pipeline config |
 
-## Skill Routing
+## Guide Routing
 
-| Request Signal | Primary Skill | Supporting Skills |
+| Request Signal | Primary Guide | Supporting Guides |
 |----------------|---------------|-------------------|
 | Sci-fi, weapons, machinery, industrial HS | [hard-surface](../hard-surface/guide.md) | [blender-modeler](../blender-modeler/guide.md), [materials](../materials/guide.md), [asset-optimization](../asset-optimization/guide.md) |
 | Everyday / hero props, kitbash, furniture | [prop-artist](../prop-artist/guide.md) | [materials](../materials/guide.md), [uv-workflow](../uv-workflow/guide.md), [set-dressing](../set-dressing/guide.md), [asset-optimization](../asset-optimization/guide.md) |
@@ -142,7 +142,7 @@ Before any work, determine:
 | Open world / sandbox | [genre-open-world-sandbox](../genre-open-world-sandbox/guide.md) | [biome-worlds](../biome-worlds/guide.md), [environment-artist](../environment-artist/guide.md), [lod-pipeline](../lod-pipeline/guide.md) |
 | Exaggerated, NPR, hand-painted broad | [stylized-style](../stylized-style/guide.md) | [materials](../materials/guide.md), [rendering](../rendering/guide.md), [anime-style](../anime-style/guide.md) |
 | Photoreal, scan cleanup, AAA PBR | [realistic-style](../realistic-style/guide.md) | [texture-workflow](../texture-workflow/guide.md), [rendering](../rendering/guide.md), [lookdev](../lookdev/guide.md) |
-| **Reference photo / concept art attached** | **[reference-image-match](../shared/reference-image-match.md)** | [blender-director](../blender-director/guide.md) → discipline skill → style → [materials](../materials/guide.md) → [lighting](../lighting/guide.md) → [rendering](../rendering/guide.md) |
+| **Reference photo / concept art attached** | **[reference-image-match](../shared/reference-image-match.md)** | [blender-director](../blender-director/guide.md) → discipline guide → style → [materials](../materials/guide.md) → [lighting](../lighting/guide.md) → [rendering](../rendering/guide.md) |
 
 ## Reference Image Workflow, Mandatory
 
@@ -178,9 +178,9 @@ Output this before executing:
 **Pivot:** [floor/grip/hinge/center]
 **Animation:** [none/rigged/animated]
 
-### Active Skills
-1. [skill] — [role in pipeline]
-2. [skill] — [role in pipeline]
+### Active Guides
+1. [guide] — [role in pipeline]
+2. [guide] — [role in pipeline]
 
 ### Pipeline Phases
 - [ ] Reference & Planning
@@ -197,7 +197,7 @@ Output this before executing:
 [Ordered list of MCP operations]
 ```
 
-## Multi-Skill Workflows
+## Multi-Guide Workflows
 
 ### Hero Prop, Hard Surface
 ```
@@ -264,11 +264,11 @@ blender-director → asset-optimization → lod-pipeline → collision-proxy →
 - Output production brief before modeling
 - **If reference image attached:** complete Reference Analysis and camera match before geometry detail
 - **Screenshot compare** after materials, lighting, and each refinement pass
-- Activate appropriate style skill for art direction
+- Follow the style guide for the chosen art direction
 - Set polycount/texture budgets explicitly
 - Organize collections with `COL_` prefix from start
 - Validate before declaring complete
-- Coordinate skills; don't try to do everything in one pass
+- Coordinate guides; don't try to do everything in one pass
 
 ### MUST NOT DO
 - Skip planning phase
@@ -291,7 +291,7 @@ blender-director → asset-optimization → lod-pipeline → collision-proxy →
 | Naming | [Naming Conventions](../shared/naming-conventions.md) | Scene setup |
 | Validation | [Asset Validation Checklist](../shared/validation-checklist.md) | Before delivery |
 | Polycount Budgets | [Polycount Budgets](../shared/polycount-budgets.md) | Planning phase |
-| Skill Routing | [Skill Routing Reference](skill-routing.md) | Complex multi-skill tasks |
+| Guide Routing | [Guide Routing Reference](skill-routing.md) | Complex multi-guide tasks |
 | MCP Tools | [BlenderMCP Tool Catalog](../shared/mcp-tools.md) | Before MCP execution |
 | Reference Image Match | [Reference Image Match Workflow](../shared/reference-image-match.md) | Photo/concept attached |
 | Reference Analysis | [Reference Analysis Template](../shared/reference-analysis-template.md) | Before first MCP call |
@@ -311,12 +311,12 @@ User attached photo / concept / "match this"?
 ```
 Is style specified?
 ├── Horror → horror-style (+ psx-horror-style if PS1 crunch)
-├── Lowpoly → lowpoly-style + relevant modeling skill
-├── Anime/cel → anime-style + relevant modeling skill
-├── Voxel → voxel-style + relevant modeling skill
+├── Lowpoly → lowpoly-style + relevant modeling guide
+├── Anime/cel → anime-style + relevant modeling guide
+├── Voxel → voxel-style + relevant modeling guide
 ├── Isometric → isometric-style + camera-cinematography
-├── Stylized → stylized-style + relevant modeling skill
-├── Realistic → realistic-style + relevant modeling skill
+├── Stylized → stylized-style + relevant modeling guide
+├── Realistic → realistic-style + relevant modeling guide
 ├── Archviz → archviz + lookdev
 └── Unspecified → Ask or infer from context
 

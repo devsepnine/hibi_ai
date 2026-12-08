@@ -2,16 +2,18 @@
 title: Deduplicate Global Event Listeners
 impact: LOW
 impactDescription: single listener for N components
-tags: client, swr, event-listeners, subscription
+tags: client, event-listeners, subscription
 ---
 
 ## Deduplicate Global Event Listeners
 
-`useSWRSubscription()`을 사용해 컴포넌트 인스턴스 사이에서 전역 이벤트 리스너를 공유한다.
+첫 단축키 등록 시 window 리스너를 추가하고 마지막 등록 해제 시 제거한다.
 
 **Incorrect, N instances = N listeners:**
 
 ```tsx
+import { useEffect } from 'react'
+
 function useKeyboardShortcut(key: string, callback: () => void) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -30,39 +32,37 @@ function useKeyboardShortcut(key: string, callback: () => void) {
 **Correct, N instances = 1 listener:**
 
 ```tsx
-import useSWRSubscription from 'swr/subscription'
+import { useEffect } from 'react'
 
-// Module-level Map to track callbacks per key
 const keyCallbacks = new Map<string, Set<() => void>>()
 
+function handleKeyDown(event: KeyboardEvent) {
+  if (!event.metaKey) return
+  const callbacks = keyCallbacks.get(event.key)
+  if (!callbacks) return
+  for (const callback of Array.from(callbacks)) {
+    if (callbacks.has(callback)) callback()
+  }
+}
+
 function useKeyboardShortcut(key: string, callback: () => void) {
-  // Register this callback in the Map
   useEffect(() => {
-    if (!keyCallbacks.has(key)) {
-      keyCallbacks.set(key, new Set())
+    if (keyCallbacks.size === 0) {
+      window.addEventListener('keydown', handleKeyDown)
     }
-    keyCallbacks.get(key)!.add(callback)
+    const callbacks = keyCallbacks.get(key) ?? new Set<() => void>()
+    const registration = () => callback()
+    callbacks.add(registration)
+    keyCallbacks.set(key, callbacks)
 
     return () => {
-      const set = keyCallbacks.get(key)
-      if (set) {
-        set.delete(callback)
-        if (set.size === 0) {
-          keyCallbacks.delete(key)
-        }
+      callbacks.delete(registration)
+      if (callbacks.size === 0) keyCallbacks.delete(key)
+      if (keyCallbacks.size === 0) {
+        window.removeEventListener('keydown', handleKeyDown)
       }
     }
   }, [key, callback])
-
-  useSWRSubscription('global-keydown', () => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.metaKey && keyCallbacks.has(e.key)) {
-        keyCallbacks.get(e.key)!.forEach(cb => cb())
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  })
 }
 
 function Profile() {

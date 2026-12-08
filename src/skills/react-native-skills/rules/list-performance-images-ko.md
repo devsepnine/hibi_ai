@@ -14,6 +14,8 @@ tags: lists, images, performance, optimization
 **Incorrect, full-resolution images:**
 
 ```tsx
+import { Image, Text, View } from 'react-native'
+
 function ProductItem({ product }: { product: Product }) {
   return (
     <View>
@@ -28,19 +30,20 @@ function ProductItem({ product }: { product: Product }) {
 }
 ```
 
+목록 API가 2배 밀도 화면의 100×100 칸에 맞는 200×200 이미지 주소를 `product.thumbnailUrl`에 제공한다고 가정한다.
+
 **Correct, request appropriately-sized image:**
 
 ```tsx
-function ProductItem({ product }: { product: Product }) {
-  // Request a 200x200 image (2x for retina)
-  const thumbnailUrl = `${product.imageUrl}?w=200&h=200&fit=cover`
+import { Image, Text, View } from 'react-native'
 
+function ProductItem({ product }: { product: Product }) {
   return (
     <View>
       <Image
-        source={{ uri: thumbnailUrl }}
+        source={{ uri: product.thumbnailUrl }}
         style={{ width: 100, height: 100 }}
-        contentFit='cover'
+        resizeMode="cover"
       />
       <Text>{product.name}</Text>
     </View>

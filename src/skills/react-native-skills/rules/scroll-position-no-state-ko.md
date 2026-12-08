@@ -52,8 +52,7 @@ function Feed() {
   return (
     <Animated.ScrollView
       onScroll={onScroll}
-      // higher number has better performance, but it fires less often.
-      // unset this if you need higher precision over performance.
+      // Values <= 16 ms disable throttling. Larger intervals can reduce event frequency.
       scrollEventThrottle={16}
     />
   )

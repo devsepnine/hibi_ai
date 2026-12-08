@@ -11,7 +11,7 @@ tags: javascript, cache, memoization, performance
 
 **Incorrect, redundant computation:**
 
-```typescript
+```tsx
 function ProjectList({ projects }: { projects: Project[] }) {
   return (
     <div>
@@ -28,7 +28,7 @@ function ProjectList({ projects }: { projects: Project[] }) {
 
 **Correct, cached results:**
 
-```typescript
+```tsx
 // Module-level cache
 const slugifyCache = new Map<string, string>()
 

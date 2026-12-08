@@ -2,23 +2,13 @@
 detect_framework() {
     local pkg_json="$1"
 
-    if [ ! -f "$pkg_json" ]; then
-        echo "null"
+    local dependencies
+    dependencies=$(python3 "$(dirname "${BASH_SOURCE[0]}")/framework-inputs.py" "$pkg_json") || return 1
+
+    if [[ "$dependencies" == framework=* ]]; then
+        echo "${dependencies#framework=}"
         return
     fi
-
-    local dependencies
-    dependencies=$(python3 - "$pkg_json" <<'PYTHON'
-import json
-import sys
-
-with open(sys.argv[1]) as source:
-    manifest = json.load(source)
-for field in ["dependencies", "devDependencies"]:
-    for name in manifest.get(field, {}):
-        print(name)
-PYTHON
-    ) || return 1
 
     has_dep_exact() {
         grep -Fxq -- "$1" <<< "$dependencies"
@@ -126,7 +116,7 @@ PYTHON
     if has_dep_prefix "@sanity/"; then echo "sanity"; return; fi
 
     # Storybook
-    if has_dep_prefix "@storybook/"; then echo "storybook"; return; fi
+    if has_dep_exact "storybook" || has_dep_prefix "@storybook/"; then echo "storybook"; return; fi
 
     # NestJS
     if has_dep_exact "@nestjs/core"; then echo "nestjs"; return; fi
@@ -169,8 +159,19 @@ file_helper="$(dirname "${BASH_SOURCE[0]}")/deployment-files.py"
 export COPYFILE_DISABLE=1
 
 if [[ -f "$INPUT_PATH" && "$INPUT_PATH" == *.tgz ]]; then
+    archive_python=""
+    while IFS= read -r candidate; do
+        if "$candidate" -c 'import tarfile; import sys; sys.exit(not hasattr(tarfile, "data_filter"))'; then
+            archive_python="$candidate"
+            break
+        fi
+    done < <(type -aP python3)
+    if [[ -z "$archive_python" ]]; then
+        echo "Archive input requires python3 with tarfile.data_filter. Add Python 3.12 or newer to PATH, or pass the project directory." >&2
+        exit 1
+    fi
     mkdir "$TEMP_DIR/input"
-    python3 "$file_helper" --extract "$INPUT_PATH" "$TEMP_DIR/input"
+    "$archive_python" "$file_helper" --extract "$INPUT_PATH" "$TEMP_DIR/input"
     INPUT_PATH="$TEMP_DIR/input"
     shopt -s nullglob dotglob
     roots=("$INPUT_PATH"/*)

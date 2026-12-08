@@ -14,6 +14,8 @@ The formula, as the client computes it:
     budget  = floor(context_window * chars_per_token * budget_fraction)
             = floor(200000 * 4 * 0.01) = 8000
 
+SLASH_COMMAND_TOOL_CHAR_BUDGET overrides the calculated budget.
+
 Two consequences worth keeping in mind while writing descriptions:
 
 - Moving trigger vocabulary into `when_to_use` saves nothing; it is
@@ -31,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -136,6 +139,14 @@ def main() -> int:
     budget = args.context_window * CHARS_PER_TOKEN * BUDGET_PERCENT // 100
     if budget < 1:
         ap.error("--context-window must allow a skill listing budget of at least one character")
+    override = os.environ.get("SLASH_COMMAND_TOOL_CHAR_BUDGET")
+    if override is not None:
+        try:
+            budget = int(override)
+        except ValueError:
+            ap.error("SLASH_COMMAND_TOOL_CHAR_BUDGET must be a positive integer")
+        if budget < 1:
+            ap.error("SLASH_COMMAND_TOOL_CHAR_BUDGET must be a positive integer")
     rows = []
     for skill_md in sorted(args.skills_dir.glob("*/SKILL.md")):
         name = skill_md.parent.name

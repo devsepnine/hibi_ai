@@ -16,14 +16,14 @@ Use `$state` for any value that changes and whose change should update
 the UI.
 
 ```svelte
-<script>
+<script lang="ts">
+  type Todo = { title: string; done: boolean }
   let count = $state(0)
   let todos = $state<Todo[]>([])
 </script>
 ```
 
-`$state` returns a **deep proxy**. Reads of any property are tracked;
-writes to any property, including nested ones, trigger updates.
+`$state` recursively proxies arrays and plain objects. At a class instance it stops. Use reactive class fields as in the Counter example below when changes to those fields must update the UI.
 
 ```ts
 let user = $state({ name: 'Ada', address: { city: 'London' } })
@@ -68,7 +68,7 @@ like a class, including `new Counter()` and `extends`.
 - **`JSON.stringify(state)`** reads every property and so makes the
   caller depend on the whole tree. Fine for logging; avoid in hot
   `$derived`s.
-- **`structuredClone(state)`** gives you a non-reactive copy. Useful
+- **`$state.snapshot(state)`** gives you a non-reactive copy. Useful
   when you want a snapshot for optimistic UI patterns.
 
 ## `$derived`: computed values
@@ -111,8 +111,7 @@ A `$derived` that logs, fetches, or mutates is a bug. Move that to
 
 ## `$effect`: side effects
 
-`$effect(fn)` runs `fn` after the component mounts, and again whenever
-any reactive value it read changes.
+Effects run in the browser after mount and rerun when a reactive value read synchronously changes. Keep required SSR work on the server execution path.
 
 ```ts
 $effect(() => {
@@ -133,11 +132,15 @@ clean up.
 
 Rare, but needed for layout reads, meaning measuring before paint:
 
-```ts
-$effect.pre(() => {
-  const rect = el.getBoundingClientRect()
-  // ...
-})
+```svelte
+<script lang="ts">
+  let { label }: { label: string } = $props()
+  let el = $state<HTMLSpanElement>()
+  $effect.pre(() => {
+    if (el) console.debug(label, el.getBoundingClientRect().width)
+  })
+</script>
+<span bind:this={el}>{label}</span>
 ```
 
 Most effects should be plain `$effect`.
@@ -154,9 +157,7 @@ const destroy = $effect.root(() => {
 })
 ```
 
-Call `destroy()` when done. Required when runes run outside a
-component boundary. The compiler otherwise can't tell when the
-effect should stop.
+Call `destroy()` when the owner finishes to dispose of this root and its effects.
 
 ### Golden rule
 
@@ -165,9 +166,9 @@ subscriptions, analytics, logging. It is **not** a re-run hook for
 your own state transitions.
 
 ```ts
-// ❌ loop waiting to happen
+// This guard settles once count reaches zero.
 $effect(() => {
-  if (count > 10) count = 0     // effect writes to its own dependency
+  if (count > 10) count = 0
 })
 
 // ✅ put the logic where the change originates
@@ -180,6 +181,7 @@ function increment() {
 
 ```svelte
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   type Props = {
     title: string
     count?: number
@@ -189,17 +191,17 @@ function increment() {
 </script>
 ```
 
-- Always destructure. There's no "props object" to pass around.
+- Destructure named props or keep the whole object for forwarding.
 - Defaults go on the destructure, not in the type.
 - Typing is a regular TS destructure annotation, with no special syntax.
 
 ### Renaming, rest, forwarding
 
-```ts
-// Rename: "class" is a JS keyword
-let { class: className, ...rest } = $props()
-
-// Forward remaining props to an inner element
+```svelte
+<script lang="ts">
+  import type { HTMLButtonAttributes } from 'svelte/elements'
+  let { title, class: className, ...rest }: HTMLButtonAttributes = $props()
+</script>
 <button class={className} {...rest}>{title}</button>
 ```
 
@@ -217,8 +219,7 @@ Rarely useful. Prefer destructuring so props are visible at a glance.
 
 ## `$bindable`: opt-in two-way binding
 
-A plain prop is read-only. To let the parent two-way bind with
-`bind:value`, opt in with `$bindable`:
+Reassigning a plain prop changes the child’s local value. To propagate the change to a parent using `bind:value`, declare `value` with `$bindable`.
 
 ```svelte
 <!-- TextField.svelte -->
@@ -226,15 +227,18 @@ A plain prop is read-only. To let the parent two-way bind with
   let { value = $bindable('') } = $props()
 </script>
 <input bind:value />
-
-<!-- parent -->
-<TextField bind:value={formState.name} />
 ```
 
-The default, the first arg to `$bindable`, is used when the parent didn't
-bind. Without `$bindable`, parent `bind:value={...}` on this
-component is a compile error, which is good, because most props
-shouldn't be two-way.
+```svelte
+<script>
+  import TextField from './TextField.svelte'
+  let name = $state('Ada')
+</script>
+<TextField bind:value={name} />
+<p>{name}</p>
+```
+
+Declare the bound prop with `$bindable`. If a fallback is declared, the bound parent value must be defined. Type in the input and verify that the parent displays the new value.
 
 ## `$inspect`: dev-only logging
 

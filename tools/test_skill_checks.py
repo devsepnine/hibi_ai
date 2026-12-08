@@ -11,9 +11,32 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from xml.etree import ElementTree
+
+from markdown_it import MarkdownIt
 
 
 SKILLS = Path(__file__).resolve().parents[1] / "src" / "skills"
+
+
+class QaHandoffTemplateChecks(unittest.TestCase):
+    def test_branch_table_shows_values_and_outcomes_in_both_languages(self):
+        renderer = MarkdownIt("commonmark").enable("table")
+        cases = [
+            ("handoff-template.md", "QA checklist", "Shown", "Hidden"),
+            ("handoff-template-ko.md", "QA 체크리스트", "표시", "숨김"),
+        ]
+        for name, heading, shown, hidden in cases:
+            with self.subTest(name=name):
+                template = (SKILLS / "qa-handoff/assets" / name).read_text(encoding="utf-8")
+                checklist = template.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+                html = renderer.render(checklist)
+                table = html[html.index("<table>"):html.index("</table>") + len("</table>")]
+                rows = ElementTree.fromstring(table).findall("./tbody/tr")
+                self.assertEqual(
+                    [["".join(cell.itertext()) for cell in row.findall("td")] for row in rows],
+                    [["review", shown], ["clear", hidden]],
+                )
 
 
 class BlenderGuideChecks(unittest.TestCase):
@@ -87,6 +110,108 @@ class TriggerChecks(unittest.TestCase):
         with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("claude", 10, output=success)):
             self.assertEqual(run_query("sample", False, "how", Path("."), 10, 6).verdict, "INCONCLUSIVE")
 
+    @unittest.skipUnless(os.name == "posix", "fake Claude CLI uses a shebang")
+    def test_trigger_queries_start_with_independent_fixture_copies(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            fixture = root / "fixture"
+            fixture.mkdir()
+            (fixture / "initial").touch()
+            (fixture / "alias").symlink_to("initial")
+            (fixture / "links").mkdir()
+            (fixture / "links/chain").symlink_to("../alias")
+            os.link(fixture / "initial", fixture / "hard")
+            cli = root / "claude"
+            cli.write_text(
+                f"#!{sys.executable}\n"
+                "import json, pathlib, subprocess, sys\n"
+                "assert pathlib.Path('initial').is_file()\n"
+                "assert pathlib.Path('alias').is_symlink()\n"
+                "assert pathlib.Path('initial').read_text() == ''\n"
+                "pathlib.Path('initial').write_text('updated')\n"
+                "assert pathlib.Path('links/chain').read_text() == 'updated'\n"
+                "assert pathlib.Path('hard').read_text() == 'updated'\n"
+                "assert not pathlib.Path('previous').exists()\n"
+                "pathlib.Path('previous').touch()\n"
+                "if pathlib.Path('.git').is_dir():\n"
+                "    assert not subprocess.check_output(['git', 'diff', '--cached', '--name-only'])\n"
+                "    subprocess.run(['git', 'add', 'previous'], check=True)\n"
+                "if sys.argv[2].startswith('how '):\n"
+                "    print(json.dumps({'message': {'content': [{'type': 'tool_use', "
+                "'name': 'Skill', 'input': {'skill': 'how'}}]}}))\n"
+                "print(json.dumps({'type': 'result', 'subtype': 'success'}))\n",
+                encoding="utf-8",
+            )
+            cli.chmod(0o755)
+            queries = root / "queries.json"
+            queries.write_text(json.dumps([{"query": q, "should_trigger": False}
+                                           for q in ("first", "second")]), encoding="utf-8")
+            for jobs in ("1", "2"):
+                with self.subTest(jobs=jobs):
+                    result = subprocess.run(
+                        [sys.executable, SKILLS / "eval-harness/scripts/trigger_eval.py",
+                         "--skill", "how", "--eval-set", queries, "--cwd", fixture, "--jobs", jobs],
+                        env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"]},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn("2/2 PASS", result.stdout)
+                    self.assertFalse((fixture / "previous").exists())
+
+            def run_with_fixture(path, **environment):
+                return subprocess.run(
+                    [sys.executable, SKILLS / "eval-harness/scripts/trigger_eval.py",
+                     "--skill", "how", "--eval-set", queries, "--cwd", path, "--jobs", "1"],
+                    env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"], **environment},
+                    capture_output=True, text=True,
+                )
+
+            self.assertEqual((fixture / "initial").read_text(), "")
+            for target in ("../outside", str(fixture / "initial")):
+                (fixture / "external").symlink_to(target)
+                rejected = run_with_fixture(fixture)
+                self.assertEqual(rejected.returncode, 4)
+                self.assertIn("fixture symlink", rejected.stderr)
+                self.assertNotIn("PASS", rejected.stdout)
+                (fixture / "external").unlink()
+            missing = root / "typo"
+            for invalid in (missing, fixture / "initial"):
+                self.assertEqual(run_with_fixture(invalid).returncode, 4)
+            self.assertFalse(missing.exists())
+            subprocess.run(["git", "init", "-q", fixture], check=True)
+            subprocess.run(["git", "-C", fixture, "-c", "user.name=Test",
+                            "-c", "user.email=test@example.invalid", "commit",
+                            "--allow-empty", "-qm", "initial"], check=True)
+            index_path = fixture / ".git/index"
+            self.assertEqual(run_with_fixture(fixture, GIT_INDEX_FILE=str(index_path)).returncode, 0)
+            self.assertEqual(subprocess.check_output(["git", "-C", fixture, "diff",
+                                                      "--cached", "--name-only"]), b"")
+            nested = fixture / "nested"
+            subprocess.run(["git", "init", "-q", nested], check=True)
+            for repository in (fixture, nested):
+                with self.subTest(repository=repository):
+                    subprocess.run(["git", "-C", repository, "config", "core.worktree", repository],
+                                   check=True)
+                    failed = run_with_fixture(fixture)
+                    self.assertEqual(failed.returncode, 4, failed.stdout + failed.stderr)
+                    self.assertIn("points outside its copy", failed.stderr)
+                    self.assertNotIn("PASS", failed.stdout)
+                    subprocess.run(["git", "-C", repository, "config", "core.worktree", ".."],
+                                   check=True)
+                    self.assertEqual(run_with_fixture(fixture).returncode, 0)
+            linked = root / "linked"
+            subprocess.run(["git", "-C", fixture, "worktree", "add", "--detach", "-q", linked], check=True)
+            (linked / "staged").touch()
+            subprocess.run(["git", "-C", linked, "add", "staged"], check=True)
+            for _ in range(2):
+                rejected = run_with_fixture(linked)
+                self.assertEqual(rejected.returncode, 4)
+                self.assertIn("shared Git metadata", rejected.stderr)
+                self.assertNotIn("PASS", rejected.stdout)
+                index = subprocess.check_output(["git", "-C", linked, "diff", "--cached",
+                                                 "--name-only"], text=True)
+                self.assertEqual(index, "staged\n")
+
 
 class DocumentChecks(unittest.TestCase):
     def setUp(self):
@@ -119,6 +244,47 @@ class DocumentChecks(unittest.TestCase):
         self.assertEqual(report["matching_bodies"], [[
             "dispatch-export/references/status.md", "dispatch-review/references/status.md",
         ]])
+
+    def test_audit_inventory_preserves_markdown_whitespace(self):
+        catalog = self.repo / "catalog"
+        for name, body in {
+            "indented": "    Run the check.",
+            "plain": "Run the check.",
+            "wrapped": "Run the\ncheck.",
+            "hard": "Run the  \ncheck.",
+            "hard-copy": "Run the  \ncheck.",
+            "code": "Use `a b`.",
+            "code-wrapped": "Use `a  \n  b`.",
+            "html": "Use <code>a b</code>.",
+            "html-wrapped": "Use <code>a  \n  b</code>.",
+            "open-fence": "```\nvalue",
+            "open-fence-blank": "```\nvalue\n",
+        }.items():
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(body + "\n", encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["matching_bodies"], [["hard/SKILL.md", "hard-copy/SKILL.md"]])
+        self.assertCountEqual(report["matching_paragraphs"], [
+            {"paragraph": "Run the check.", "files": ["plain/SKILL.md", "wrapped/SKILL.md"]},
+            {"paragraph": "Run the  \ncheck.", "files": ["hard-copy/SKILL.md", "hard/SKILL.md"]},
+        ])
+
+    def test_audit_inventory_keeps_distinct_literal_labels_for_shared_rule(self):
+        catalog = self.repo / "catalog"
+        for name, label in [("one", "Use `a b`"), ("two", "Use `a  \n  b`")]:
+            folder = catalog / name
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(f"**{label}.** Review the result.\n", encoding="utf-8")
+        result = self.run_check("skill-audit/scripts/inventory.py", catalog)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["matching_paragraphs"], [])
+        self.assertEqual(report["matching_rule_bodies"], [
+            {"paragraph": "Review the result.", "files": ["one/SKILL.md", "two/SKILL.md"]},
+        ])
 
     def test_audit_inventory_finds_shared_prose_in_distinct_bodies(self):
         catalog = self.repo / "catalog"
@@ -416,6 +582,98 @@ class DocumentChecks(unittest.TestCase):
                                             cwd=self.repo, capture_output=True)
                     self.assertEqual(result.returncode, expected)
 
+    def test_escaped_table_cells_keep_citations_in_their_columns(self):
+        fields = "".join(f"- **{key}**: example\n" for key in
+                         ("Level", "Rule", "Why", "Evidence", "Exceptions", "Enforced by"))
+        (self.repo / "a|b.md").touch()
+        for doc, checker, extra, args in (
+            ("ARCHITECTURE.md", "architecture-rules/scripts/check_rules.py", "\n### `arch-example`\n" + fields, ()),
+            ("FEATURES.md", "feature-map/scripts/check_map.py", "", (".",)),
+        ):
+            content = ("| Unit \\| ID | Path | Detail \\| Notes |\n|---|---|---|\n"
+                       "| Import \\| Export | `missing.md` | `unrelated` |\n"
+                       "| Other | `a\\|b.md` | example |\n")
+            path = self.repo / "docs" / doc
+            path.write_text(content + extra, encoding="utf-8")
+            result = self.run_check(checker, *args)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("MISSING missing.md", result.stdout)
+            self.assertNotIn("a\\|b", result.stdout)
+            (self.repo / "missing.md").touch()
+            self.assertEqual(self.run_check(checker, *args).returncode, 0)
+            (self.repo / "missing.md").unlink()
+
+    def test_feature_map_reads_complete_quoted_labels(self):
+        checker = "feature-map/scripts/check_map.py"
+        doc = self.repo / "docs/FEATURES.md"
+        source = self.repo / "screen.txt"
+        label = r'Delete "Draft" from C:\tmp?'
+        quoted = json.dumps(label)
+        for field in ("UI strings", "Controls", "UI 문구", "컨트롤"):
+            for spelling in (quoted, f"`{quoted}`"):
+                doc.write_text(f'- **{field}**: {spelling} → `handler`, "Done"\n', encoding="utf-8")
+                source.write_text(label + "\nDone", encoding="utf-8")
+                self.assertEqual(self.run_check(checker, source).returncode, 0)
+                source.write_text("Delete archive\nOpen?\nDone", encoding="utf-8")
+                result = self.run_check(checker, source)
+                self.assertIn("MISSING-STRING " + label, result.stdout)
+            doc.write_text(f'- **{field}**: `"Done" · ko "완료"`, "Send" (untranslated)\n', encoding="utf-8")
+            source.write_text("Done\n완료\nSend", encoding="utf-8")
+            self.assertEqual(self.run_check(checker, source).returncode, 0)
+            for malformed in ('"Delete "Draft"?"', '"Unclosed'):
+                doc.write_text(f'- **{field}**: {malformed}\n', encoding="utf-8")
+                self.assertIn("INVALID-LABEL", self.run_check(checker, source).stdout)
+
+    def test_feature_map_checks_decoded_json_catalog_values(self):
+        checker = "feature-map/scripts/check_map.py"
+        document = self.repo / "docs/FEATURES.md"
+        locales = self.repo / "locales"
+        locales.mkdir()
+        catalog = locales / "ko.json"
+        labels = ['Delete "Draft"?', r'C:\tmp', '포맷', 'Ready']
+        fields = ["UI strings", "Controls", "UI 문구", "컨트롤"]
+        document.write_text("".join(
+            f"- **{field}**: {json.dumps(label)}\n" for field, label in zip(fields, labels)
+        ), encoding="utf-8")
+        catalog.write_text(json.dumps({"screen": [None, {"labels": labels}, 2]}), encoding="utf-8-sig")
+        self.assertEqual(self.run_check(checker, "locales").returncode, 0)
+
+        catalog.write_text(json.dumps({"Ready": ["Already Ready", "Delete", "Draft"]}), encoding="utf-8")
+        result = self.run_check(checker, "locales")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(set(result.stdout.splitlines()), {f"MISSING-STRING {label}" for label in labels})
+
+        (locales / "broken.json").write_text('{"status": "Ready"', encoding="utf-8")
+        catalog.write_text(json.dumps(labels), encoding="utf-16")
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+        (self.repo / ".gitignore").write_text("locales/ko.json\n", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, "locales").returncode, 1)
+        subprocess.run(["git", "add", "-f", "locales/ko.json"], cwd=self.repo, check=True)
+        self.assertEqual(self.run_check(checker, "locales").returncode, 0)
+        catalog.write_text("[]", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, "locales").returncode, 1)
+        (locales / "ui.txt").write_text("\n".join(labels), encoding="utf-8")
+        self.assertEqual(self.run_check(checker, "locales").returncode, 0)
+
+    def test_feature_map_requires_standard_json_numbers_in_catalogs(self):
+        document = self.repo / "docs/FEATURES.md"
+        document.write_text('- **UI strings**: "Ready"\n', encoding="utf-8")
+        catalog = self.repo / "labels.json"
+        checker = "feature-map/scripts/check_map.py"
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(constant=constant):
+                catalog.write_text('{"label":"Ready","data":[' + constant + ']}', encoding="utf-8")
+                result = self.run_check(checker, catalog)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout.strip(), "MISSING-STRING Ready")
+                catalog.write_text(json.dumps([constant]), encoding="utf-8")
+                document.write_text(f'- **UI strings**: "{constant}"\n', encoding="utf-8")
+                self.assertEqual(self.run_check(checker, catalog).returncode, 0)
+                document.write_text('- **UI strings**: "Ready"\n', encoding="utf-8")
+        for number in ("0", "1e5000", "1" + "0" * 5000):
+            catalog.write_text('["Ready",' + number + ']', encoding="utf-8")
+            self.assertEqual(self.run_check(checker, catalog).returncode, 0)
+
     def test_architecture_fields_belong_to_each_rule(self):
         document = self.repo / "docs/ARCHITECTURE.md"
         fields = "".join(f"- **{key}**: example\n" for key in
@@ -437,8 +695,187 @@ class DocumentChecks(unittest.TestCase):
         result = self.run_check(checker)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout.splitlines(), ["FIELD arch-first: Why is empty"])
-        document.write_text("## Rules\n", encoding="utf-8")
-        self.assertNotEqual(self.run_check(checker).returncode, 0)
+        document.write_text("## Rules\n" + first + "### `arch_Bad`\n", encoding="utf-8")
+        result = self.run_check(checker)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("INVALID rule heading: ### `arch_Bad`", result.stdout)
+        for empty in ("", "## Rules\n"):
+            document.write_text(empty, encoding="utf-8")
+            result = self.run_check(checker)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout.strip(), "No architecture rule headings found")
+            self.assertFalse(result.stderr)
+
+    def test_architecture_paths_with_spaces(self):
+        document = self.repo / "docs/ARCHITECTURE.md"
+        fields = ("Level", "Rule", "Why", "Evidence", "Exceptions", "Enforced by")
+        rule = "### `arch-first`\n" + "".join(f"- **{key}**: example\n" for key in fields)
+        document.write_text(rule.replace("**Evidence**: example",
+                                         "**Evidence**: `source files/evidence note.py` · `rg def src/`")
+                            + "| `source files/main view.py` |\n", encoding="utf-8")
+        checker = "architecture-rules/scripts/check_rules.py"
+        result = self.run_check(checker)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MISSING source files/main view.py", result.stdout)
+        self.assertIn("MISSING source files/evidence note.py", result.stdout)
+        (self.repo / "source files/evidence note.py").touch()
+        (self.repo / "source files/main view.py").touch()
+        self.assertEqual(self.run_check(checker).returncode, 0)
+
+    def test_architecture_distinguishes_lint_ids_from_file_citations(self):
+        document = self.repo / "docs/ARCHITECTURE.md"
+        document.write_text("### `arch-cycles`\n- **Level**: MUST\n- **Rule**: Avoid cycles.\n"
+                            "- **Why**: Imports must resolve.\n"
+                            "- **Evidence**: `entry.ts` · `./tools/check`\n"
+                            "- **Exceptions**: `legacy.ts`\n- **Enforced by**: `import/no-cycle`\n",
+                            encoding="utf-8")
+        checker = "architecture-rules/scripts/check_rules.py"
+        result = self.run_check(checker)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.splitlines(), ["MISSING entry.ts", "MISSING legacy.ts"])
+        document.write_text(document.read_text().replace("`legacy.ts`", "\n  `Dockerfile`, `legacy`\n  `Procfile`, start `app/service`")
+                            + "\n## Known violations\n\n| Path | Rule | Decision |\n|---|---|---|\n"
+                            + "| `Makefile` | `arch-cycles` | accepted |\n")
+        result = self.run_check(checker)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.splitlines(), ["MISSING Dockerfile", "MISSING Makefile", "MISSING Procfile", "MISSING entry.ts"])
+        for name in ("entry.ts", "Dockerfile", "Makefile", "Procfile"):
+            (self.repo / name).touch()
+        self.assertEqual(self.run_check(checker).returncode, 0)
+
+        current = document.read_text()
+        for legacy in ("`Dockerfile`, `no-second-file`, reason", "test files `missing.ts`, `other.ts`"):
+            document.write_text(current.replace("`Dockerfile`, `legacy`", legacy))
+            result = self.run_check(checker)
+            self.assertEqual(result.returncode, 1)
+            self.assertRegex(result.stdout, r"EXCEPTIONS line [0-9]+: write one `path`")
+        document.write_text(current.replace("Exceptions**: \n  `Dockerfile`, `legacy`",
+                                            "Exceptions**: `Dockerfile`, `another.ts`"))
+        result = self.run_check(checker)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("EXCEPTIONS line", result.stdout)
+        paths = ("app/items/[id]/page.tsx", "app/[...slug]/route.ts")
+        document.write_text(current.replace("Dockerfile", paths[0]).replace("Makefile", paths[1]))
+        result = self.run_check(checker)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(set(result.stdout.splitlines()), {f"MISSING {path}" for path in paths})
+        for path in paths:
+            target = self.repo / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.touch()
+        self.assertEqual(self.run_check(checker).returncode, 0)
+
+    def test_feature_exact_spelling_and_nonempty_pitfall_evidence(self):
+        document = self.repo / "docs/FEATURES.md"
+        (self.repo / "src").mkdir()
+        (self.repo / "src/View.ts").touch()
+        checker = "feature-map/scripts/check_map.py"
+        for label, source in (("Pitfalls", "source"), ("함정", "근거")):
+            with self.subTest(label=label):
+                document.write_text(f"- UI: `sRc/View.ts`\n- UI: `src/view.ts`\n"
+                                    f"- **{label}**: symptom → cause, {source}:  \t\n", encoding="utf-8")
+                result = self.run_check(checker, "src")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("MISSING sRc/View.ts", result.stdout)
+                self.assertIn("MISSING src/view.ts", result.stdout)
+                self.assertIn("NO-CAUSE", result.stdout)
+                document.write_text(f"- UI: `src/View.ts`\n"
+                                    f"- **{label}**: symptom → cause, {source}: `src/View.ts`\n",
+                                    encoding="utf-8")
+                self.assertEqual(self.run_check(checker, "src").returncode, 0)
+
+    def test_pr_template_lookup_at_the_target_revision(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+        templates = set()
+        for directory in ("", "docs", ".github"):
+            for name in ("pull_request_template.md", "PULL_REQUEST_TEMPLATE/change.md"):
+                path = Path(directory) / name
+                target = self.repo / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.touch()
+                templates.add(path.as_posix())
+        unrelated = self.repo / "example/pull_request_template.md"
+        unrelated.parent.mkdir()
+        unrelated.touch()
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        tree = subprocess.check_output(["git", "write-tree"], cwd=self.repo, text=True).strip()
+        (self.repo / "pull_request_template.md").unlink()
+        for name in ("SKILL.md", "SKILL-ko.md"):
+            guide = (SKILLS / "pull-request" / name).read_text(encoding="utf-8")
+            command = next(block.split("\n```", 1)[0] for block in guide.split("```bash\n")[1:]
+                           if 'ls-tree -r --name-only "$DEFAULT_REF"' in block.split("\n```", 1)[0])
+            for ref in (tree, "missing-template-ref"):
+                with self.subTest(guide=name, ref=ref):
+                    result = subprocess.run(["bash", "-c", command], cwd=self.repo,
+                                            env={**os.environ, "DEFAULT_REF": ref},
+                                            capture_output=True, text=True)
+                    if ref == tree:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(set(result.stdout.splitlines()), templates)
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+
+    def test_feature_update_finds_tracked_and_untracked_routes(self):
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
+
+        git("init", "-q")
+        tracked = self.repo / "tracked.ts"
+        tracked.touch()
+        git("add", "tracked.ts")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "initial")
+        tracked.write_text("changed", encoding="utf-8")
+        (self.repo / "new route.ts").touch()
+        (self.repo / ".git/info/exclude").write_text("ignored.ts\n", encoding="utf-8")
+        (self.repo / "ignored.ts").touch()
+        for name in ("SKILL.md", "SKILL-ko.md"):
+            guide = (SKILLS / "feature-map" / name).read_text(encoding="utf-8")
+            for command, expected in (
+                ("git diff --name-status -M <sha>", "M\ttracked.ts"),
+                ("git ls-files --others --exclude-standard", "new route.ts"),
+                ("git diff --name-status -M <sha>..<target_sha>", ""),
+            ):
+                with self.subTest(guide=name, command=command):
+                    self.assertIn(f"`{command}`", guide)
+                    self.assertEqual(git(*command.replace("<sha>", "HEAD").replace("<target_sha>", "HEAD").split()[1:]), expected)
+
+    def test_feature_paths_and_all_listed_symbols(self):
+        document = self.repo / "docs/FEATURES.md"
+        document.write_text("- **Code path**: `Missing.ts`, `Second.ts`\n"
+                            "- **Tests**: `Root.spec.ts`, `source files/my view.ts`\n"
+                            "- UI: `Root.ts` → `first`, `second`\n"
+                            "- UI: `src/Makefile` → `build`\n- Server: `Dockerfile`\n"
+                            "| ID | File |\n|---|---|\n| `checkout` | `Procfile` |\n"
+                            '- **UI strings**: "Open" → `screen.open`\n'
+                            '- **Controls**: `"Open"` → `open`, `o` → `open`\n'
+                            "Run `git show src/demo.ts` and request `GET /items/data.json`.\n",
+                            encoding="utf-8")
+        source = self.repo / "Root.ts"
+        source.write_text("export const first = 'Open';", encoding="utf-8")
+        checker = "feature-map/scripts/check_map.py"
+        result = self.run_check(checker, source)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MISSING Missing.ts", result.stdout)
+        self.assertIn("MISSING Second.ts", result.stdout)
+        self.assertIn("MISSING Root.spec.ts", result.stdout)
+        self.assertIn("MISSING source files/my view.ts", result.stdout)
+        self.assertIn("MISSING-SYMBOL Root.ts → second", result.stdout)
+        self.assertIn("MISSING src/Makefile", result.stdout)
+        self.assertIn("MISSING Dockerfile", result.stdout)
+        self.assertIn("MISSING Procfile", result.stdout)
+        (self.repo / "Procfile").touch()
+        (self.repo / "Dockerfile").touch()
+        makefile = self.repo / "src/Makefile"
+        makefile.parent.mkdir()
+        makefile.write_text("rebuild:", encoding="utf-8")
+        self.assertIn("MISSING-SYMBOL src/Makefile → build", self.run_check(checker, source).stdout)
+        makefile.write_text("build:", encoding="utf-8")
+        (self.repo / "Missing.ts").touch()
+        (self.repo / "Second.ts").touch()
+        (self.repo / "Root.spec.ts").touch()
+        (self.repo / "source files/my view.ts").touch()
+        source.write_text("export const first = 'Open', second = 2;", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, source).returncode, 0)
 
     def test_feature_text_must_appear_outside_the_map(self):
         checker = "feature-map/scripts/check_map.py"
@@ -453,6 +890,162 @@ class DocumentChecks(unittest.TestCase):
         self.assertNotEqual(self.run_check(checker, "absent directory").returncode, 0)
         index.unlink()
         self.assertNotEqual(self.run_check(checker, "source files").returncode, 0)
+
+    def test_feature_explicit_paths_and_table_symbols(self):
+        checker = "feature-map/scripts/check_map.py"
+        doc = self.repo / "docs/FEATURES.md"
+        (self.repo / "ui.ts").write_text("const present = 1", encoding="utf-8")
+        valid = ("| File | Detail |\n|---|---|\n| `ui.ts` → `present` | UI |\n"
+                 "- **Where**: `/orders`\nSee `https://example.invalid/info`.\n")
+        doc.write_text(valid + "Read `./Makefile`.\n- **Tests**: `/missing/t.ts`, `~/t.ts`\n",
+                       encoding="utf-8")
+        result = self.run_check(checker, ".")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual([line.split(" at ")[0] for line in result.stdout.splitlines()],
+                         ["MISSING ./Makefile", "INVALID-PATH /missing/t.ts", "INVALID-PATH ~/t.ts"])
+        (self.repo / "Makefile").touch()
+        doc.write_text(valid + "Read `./Makefile`.\n", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, ".").returncode, 0)
+
+    def test_feature_rejects_unfilled_file_citations(self):
+        checker = "feature-map/scripts/check_map.py"
+        doc = self.repo / "docs/FEATURES.md"
+        doc.write_text("- **Tests**: `<path/to/test>`\n- UI: `<component>` → `render`\n"
+                       "| File | Purpose |\n|---|---|\n| `src/<file>` | example |\n",
+                       encoding="utf-8")
+        result = self.run_check(checker, ".")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.count("PLACEHOLDER"), 3)
+        doc.write_text("- **Tests**: `none`\n- UI: `docs/FEATURES.md`\n", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, ".").returncode, 0)
+
+    def test_feature_checks_each_symbol_placeholder(self):
+        doc = self.repo / "docs/FEATURES.md"
+        (self.repo / "handler.ts").write_text("export function handle() {}", encoding="utf-8")
+        for sequence, diagnostic in [
+            ("`handle`", None),
+            ("`missing`", "MISSING-SYMBOL"),
+            ("`<symbol>`", "PLACEHOLDER-SYMBOL"),
+            ("`handle`, `<심볼>`", "PLACEHOLDER-SYMBOL"),
+        ]:
+            with self.subTest(sequence=sequence):
+                doc.write_text(f"- State / handler: `handler.ts` → {sequence}\n", encoding="utf-8")
+                result = self.run_check("feature-map/scripts/check_map.py", ".")
+                self.assertEqual(result.returncode, int(diagnostic is not None))
+                if diagnostic:
+                    self.assertIn(diagnostic, result.stdout)
+
+    def test_feature_checks_unicode_symbol_lists_and_api_routes(self):
+        doc = self.repo / "docs/FEATURES.md"
+        source = self.repo / "handler.py"
+        source.write_text("def 저장(): pass\ndef load(): pass\nvalue = '저장소'\n", encoding="utf-8")
+        for symbols, issue in [
+            ("`저장`, `load`", None),
+            ("`저장`, `삭제`", "MISSING-SYMBOL handler.py → 삭제"),
+            ("`load`, `삭제`", "MISSING-SYMBOL handler.py → 삭제"),
+            ("`load`, `bad token`", "INVALID-SYMBOL handler.py → bad token"),
+            ("`load`, `저`", "MISSING-SYMBOL handler.py → 저"),
+        ]:
+            with self.subTest(symbols=symbols):
+                doc.write_text("- Where: `Add Source` → `Select File`\n"
+                               "- API: `handler.py` → `POST /save`\n"
+                               f"- State / handler: `handler.py` → {symbols}\n", encoding="utf-8")
+                result = self.run_check("feature-map/scripts/check_map.py", ".")
+                self.assertEqual(result.returncode, int(issue is not None), result.stdout)
+                if issue:
+                    self.assertEqual(result.stdout.strip(), f"{issue} at docs/FEATURES.md:3")
+
+    def test_feature_searches_selected_submodule_sources(self):
+        def git(cwd, *args):
+            subprocess.run(["git", "-c", "protocol.file.allow=always", "-c", "user.name=Test",
+                            "-c", "user.email=test@example.invalid", *args], cwd=cwd, check=True,
+                           capture_output=True)
+
+        with tempfile.TemporaryDirectory() as origin:
+            git(origin, "init", "-q")
+            (Path(origin) / "menu.ts").write_text("Nested action", encoding="utf-8")
+            (Path(origin) / ".gitignore").write_text("ignored\n", encoding="utf-8")
+            git(origin, "add", ".")
+            git(origin, "commit", "-qm", "menu")
+            git(self.repo, "init", "-q")
+            git(self.repo, "submodule", "add", origin, "app/library")
+        library = self.repo / "app/library"
+        (library / "draft").write_text("Draft action", encoding="utf-8")
+        (library / "ignored").write_text("Legacy action", encoding="utf-8")
+        doc = self.repo / "docs/FEATURES.md"
+        checker = "feature-map/scripts/check_map.py"
+        for label, scope, status in (("Nested action", "app", 0), ("Draft action", "app", 0),
+                                     ("Nested action", "app/library/menu.ts", 0),
+                                     ("Legacy action", "app", 1), ("Draft action", "docs", 1)):
+            with self.subTest(label=label, scope=scope):
+                doc.write_text(f'- **UI strings**: "{label}"\n', encoding="utf-8")
+                result = self.run_check(checker, scope)
+                self.assertEqual(result.returncode, status, result.stderr + result.stdout)
+        git(self.repo, "submodule", "deinit", "-f", "--", "app/library")
+        for scope in ("app", "app/library/menu.ts"):
+            unavailable = self.run_check(checker, scope)
+            self.assertNotEqual(unavailable.returncode, 0)
+            self.assertIn("UNINITIALIZED-SUBMODULE", unavailable.stderr)
+
+    def test_feature_each_pitfall_requires_evidence(self):
+        checker = "feature-map/scripts/check_map.py"
+        doc = self.repo / "docs/FEATURES.md"
+        for label, source in (("Pitfalls", "source"), ("함정", "근거")):
+            pair = f"- **{label}**: a → b, {source}: `deadbee`; c → d"
+            doc.write_text(pair + "\n", encoding="utf-8")
+            self.assertEqual(self.run_check(checker, ".").returncode, 1)
+            doc.write_text(pair + f", {source}: `cab0cab`\n", encoding="utf-8")
+            self.assertEqual(self.run_check(checker, ".").returncode, 0)
+
+            for item in (f"a → b, {source}: `<commit sha>`",
+                         f"a → b, {source}: `deadbee`; c → d, {source}: `<commit sha>`"):
+                doc.write_text(f"- **{label}**: {item}\n", encoding="utf-8")
+                result = self.run_check(checker, ".")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("NO-CAUSE", result.stdout)
+
+    def test_feature_pitfall_checks_only_the_evidence_citations(self):
+        checker = "feature-map/scripts/check_map.py"
+        doc = self.repo / "docs/FEATURES.md"
+        (self.repo / "reader.py").write_text("def load(row): return row['id']\n", encoding="utf-8")
+        for field, source in (("Pitfalls", "source"), ("함정", "근거")):
+            first = f"`KeyError` → `load()` reads an absent key, {source}: `reader.py` → `load`"
+            second = f"`error; detail` → `msg, {source}: tmp` in the log, {source}: "
+            for value, diagnostic in [
+                (first, None),
+                (first + "; " + second + "`deadbee`", None),
+                (first + "; " + second + "`reader.py` → `missing`", "MISSING-SYMBOL reader.py → missing"),
+                (first + "; " + second + "`<commit sha>`", "NO-CAUSE"),
+            ]:
+                with self.subTest(field=field, value=value):
+                    doc.write_text(f"- **{field}**: {value}\n", encoding="utf-8")
+                    result = self.run_check(checker, ".")
+                    self.assertEqual(result.returncode, int(diagnostic is not None), result.stdout)
+                    if diagnostic:
+                        self.assertEqual(len(result.stdout.splitlines()), 1, result.stdout)
+                        self.assertIn(diagnostic, result.stdout)
+
+    def test_feature_excludes_ignored_files_and_installed_dependencies(self):
+        checker = "feature-map/scripts/check_map.py"
+        doc = self.repo / "docs/FEATURES.md"
+        doc.write_text('- **UI strings**: "Legacy"\n', encoding="utf-8")
+        app = self.repo / "app"
+        deps = app / "node_modules"
+        deps.mkdir(parents=True)
+        (deps / "old").write_text("Legacy", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, "app").returncode, 1)
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+        (self.repo / ".gitignore").write_text("node_modules/\nignored/\n", encoding="utf-8")
+        ignored = app / "ignored"
+        ignored.mkdir()
+        cache = ignored / "cache"
+        cache.write_text("Legacy", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, "app").returncode, 1)
+        subprocess.run(["git", "add", "-f", cache], cwd=self.repo, check=True)
+        self.assertEqual(self.run_check(checker, "app").returncode, 0)
+        cache.unlink()
+        (app / "new").write_text("Legacy", encoding="utf-8")
+        self.assertEqual(self.run_check(checker, "app").returncode, 0)
 
     def test_feature_symbol_path_with_spaces(self):
         doc = self.repo / "docs/FEATURES.md"

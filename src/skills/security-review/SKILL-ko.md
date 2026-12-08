@@ -27,7 +27,7 @@ description: Security checklist and patterns for auth, user input, secrets, API 
 
 - [ ] 소스에 하드코딩된 API 키, 토큰, 비밀번호, DB URL 없음
 - [ ] 모든 시크릿은 `process.env.X` 같은 env var로; 누락 시 fail fast
-- [ ] `.env*`는 `.gitignore`에 포함; `git log -p`로 git history에 부재 확인
+- [ ] 비공개 환경 파일의 ignore 규칙을 확인한다. `git log --all --full-history --format= --name-only -- '.env*' ':(glob)**/.env*'`로 로컬 이력의 파일 경로를 확인한다. 내용은 프로젝트의 이력 스캐너에서 마스킹을 켜고 검사해 원문이 로그에 출력되지 않게 한다. 검사 범위, 위치, 자격 증명 유형을 보고한다. 마스킹 검사를 실행할 수 없으면 내용은 미검증으로 남긴다.
 - [ ] 프로덕션 시크릿은 Vercel/Railway/AWS Secrets Manager 같은 호스팅 플랫폼에, 레포에는 두지 않음
 - [ ] 노출 의심 시 즉시 rotate
 - Refs: [CWE-798](https://cwe.mitre.org/data/definitions/798.html), [CWE-259](https://cwe.mitre.org/data/definitions/259.html)
@@ -128,11 +128,21 @@ const validated = CreateUserSchema.parse(input) // throws on invalid
 ```typescript
 test('requires authentication',  async () => expect((await fetch('/api/protected')).status).toBe(401))
 test('requires admin role',      async () => expect((await fetch('/api/admin', { headers:{ Authorization:`Bearer ${userToken}` } })).status).toBe(403))
-test('rejects invalid input',    async () => expect((await fetch('/api/users', { method:'POST', body: JSON.stringify({ email:'bad' }) })).status).toBe(400))
+test('rejects an invalid email', async () => {
+  const response = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Ada', email: 'bad' }),
+  })
+  expect(response.status).toBe(400)
+  expect(await response.json()).toMatchObject({ field: 'email' })
+})
 test('enforces rate limits',     async () => { const rs = await Promise.all(Array(101).fill(0).map(() => fetch('/api/x'))); expect(rs.some(r => r.status === 429)).toBe(true) })
 ```
 
 필수 커버리지: authn, authz, validation, rate limit 각각에 대해 success path + failure path.
+
+검증 예제는 이메일 오류를 `{ field: 'email' }`로 반환하는 API를 가정한다. 대상 API의 오류 형식과 상태 코드를 사용하고, 유효한 요청에서 이메일만 바꿔 검증한다.
 
 ## 배포 전 보안 체크리스트
 

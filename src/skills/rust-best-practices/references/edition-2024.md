@@ -203,15 +203,17 @@ match (config.mode, config.level) {
 }
 ```
 
-### 3. Utilize Improved Type Inference
+### 3. Infer the Collection Element Type
+
+Specify `Vec` as the collection. The element type is inferred from the return value of `into_summary`.
 
 ```rust
 // ✅ Let the compiler infer types
-let processed = data
+let processed: Vec<_> = data
     .into_iter()
     .filter(|x| x.score > 80)
     .map(|x| x.into_summary())
-    .collect();  // Type inferred
+    .collect();
 
 // ✅ Cleaner closure syntax
 let handler = |req| async move {
@@ -448,6 +450,8 @@ fn lookup(index: u8) -> u32 {
 ### 2. Zero-Cost Async Abstractions
 
 ```rust
+use anyhow::Result;
+
 // ✅ Trait abstractions with no runtime overhead
 trait Processor {
     async fn process(&self, data: &[u8]) -> Result<Vec<u8>>;

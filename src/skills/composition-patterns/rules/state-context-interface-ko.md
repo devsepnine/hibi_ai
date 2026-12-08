@@ -7,6 +7,8 @@ tags: composition, context, state, typescript, dependency-injection
 
 ## Define Generic Context Interfaces for Dependency Injection
 
+컨텍스트 예제는 React 19 이상을 사용한다. React 18에서는 `<Context.Provider>`로 값을 제공하고 컴포넌트 최상위에서 `useContext(Context)`로 읽는다.
+
 컴포넌트 context를 위한 **제네릭 인터페이스**를 세 부분으로 정의한다: `state`, `actions`, `meta`. 이 인터페이스는 어떤 provider든 구현할 수 있는 계약이며, 같은 UI 컴포넌트가 완전히 다른 상태 구현과 함께 작동하도록 한다.
 
 **Core principle:** 상태를 끌어올리고, 내부 구성요소를 조합하며, 상태를 의존성 주입 가능하게 만든다.
@@ -37,7 +39,7 @@ interface ComposerActions {
 }
 
 interface ComposerMeta {
-  inputRef: React.RefObject<TextInput>
+  inputRef: React.RefObject<TextInput | null>
 }
 
 interface ComposerContextValue {
@@ -47,6 +49,12 @@ interface ComposerContextValue {
 }
 
 const ComposerContext = createContext<ComposerContextValue | null>(null)
+
+function useComposerContext() {
+  const value = use(ComposerContext)
+  if (value === null) throw new Error('Composer.Provider is required')
+  return value
+}
 ```
 
 **UI components consume the interface, not the implementation:**
@@ -57,7 +65,7 @@ function ComposerInput() {
     state,
     actions: { update },
     meta,
-  } = use(ComposerContext)
+  } = useComposerContext()
 
   // This component works with ANY provider that implements the interface
   return (
@@ -74,10 +82,10 @@ function ComposerInput() {
 
 ```tsx
 // Provider A: Local state for ephemeral forms
-function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
+function ForwardMessageProvider({ messageId, children }: { messageId: string; children: React.ReactNode }) {
   const [state, setState] = useState(initialState)
-  const inputRef = useRef(null)
-  const submit = useForwardMessage()
+  const inputRef = useRef<TextInput | null>(null)
+  const submit = useForwardMessage(messageId)
 
   return (
     <ComposerContext
@@ -95,7 +103,7 @@ function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
 // Provider B: Global synced state for channels
 function ChannelProvider({ channelId, children }: Props) {
   const { state, update, submit } = useGlobalChannel(channelId)
-  const inputRef = useRef(null)
+  const inputRef = useRef<TextInput | null>(null)
 
   return (
     <ComposerContext
@@ -115,7 +123,7 @@ function ChannelProvider({ channelId, children }: Props) {
 
 ```tsx
 // Works with ForwardMessageProvider (local state)
-<ForwardMessageProvider>
+<ForwardMessageProvider messageId="xyz">
   <Composer.Frame>
     <Composer.Input />
     <Composer.Submit />
@@ -136,13 +144,13 @@ function ChannelProvider({ channelId, children }: Props) {
 중요한 것은 provider 경계지 시각적 중첩이 아니다. 공유 상태가 필요한 컴포넌트는 `Composer.Frame` 내부에 있을 필요가 없다. provider 내부에 있기만 하면 된다.
 
 ```tsx
-function ForwardMessageDialog() {
+function ForwardMessageDialog({ messageId }: { messageId: string }) {
   return (
-    <ForwardMessageProvider>
+    <ForwardMessageProvider messageId={messageId}>
       <Dialog>
         {/* The composer UI */}
         <Composer.Frame>
-          <Composer.Input placeholder="Add a message, if you'd like." />
+          <Composer.Input />
           <Composer.Footer>
             <Composer.Formatting />
             <Composer.Emojis />
@@ -166,13 +174,13 @@ function ForwardMessageDialog() {
 function ForwardButton() {
   const {
     actions: { submit },
-  } = use(ComposerContext)
+  } = useComposerContext()
   return <Button onPress={submit}>Forward</Button>
 }
 
 // This preview lives OUTSIDE Composer.Frame but can read composer's state!
 function MessagePreview() {
-  const { state } = use(ComposerContext)
+  const { state } = useComposerContext()
   return <Preview message={state.input} attachments={state.attachments} />
 }
 ```

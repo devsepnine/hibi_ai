@@ -61,7 +61,7 @@
 
 ## NPR 렌더링
 
-렌더링 기술과 협력:
+[rendering](../rendering/guide-ko.md)에 따라 다음 항목을 설정합니다.
 - Toon BSDF 또는 셰이더에서 RGB 설정으로
 - 스텝형 조명, 2~3밴드
 - 아웃라인 패스: 역선체 또는 Freestyle

@@ -16,11 +16,11 @@
 | 제작 단계 | 주 지침 | 검수 지침과 산출물 |
 |-------|------------|------------|
 | 참고분석 | [blender-director](../blender-director/guide-ko.md) + 참조 이미지 일치 | [reference-analysis-template](../shared/reference-analysis-template-ko.md) |
-| 장르/스타일/월드락 | 장르/스타일/세계/기분 스킬 매칭 | 생산 개요 |
-| 블록아웃 | [blender-modeler](../blender-modeler/guide-ko.md) / 규율 스킬 | [blender-director](../blender-director/guide-ko.md) |
-| 디테일 패스 | 규율 기술 | [asset-optimization](../asset-optimization/guide-ko.md) |
+| 장르/스타일/월드락 | 장르/스타일/세계/기분 가이드 매칭 | 생산 개요 |
+| 블록아웃 | [blender-modeler](../blender-modeler/guide-ko.md) / 규율 가이드 | [blender-director](../blender-director/guide-ko.md) |
+| 디테일 패스 | 분야별 가이드 | [asset-optimization](../asset-optimization/guide-ko.md) |
 | UV 패스 | [uv-workflow](../uv-workflow/guide-ko.md) | [texture-workflow](../texture-workflow/guide-ko.md) |
-| 룩 개발 | [lookdev](../lookdev/guide-ko.md) + [materials](../materials/guide-ko.md) | 스타일 스킬, [qa-review](../qa-review/guide-ko.md) |
+| 룩 개발 | [lookdev](../lookdev/guide-ko.md) + [materials](../materials/guide-ko.md) | 스타일 가이드, [qa-review](../qa-review/guide-ko.md) |
 | 카메라 / 샷 | [camera-cinematography](../camera-cinematography/guide-ko.md) | [rendering](../rendering/guide-ko.md) |
 | FX / SIM | [vfx-fx](../vfx-fx/guide-ko.md) / [physics-sim](../physics-sim/guide-ko.md) / [cloth-sim](../cloth-sim/guide-ko.md) | [compositing](../compositing/guide-ko.md) |
 | 참조 비교 | 렌더링 + 조명 | [visual-match-checklist](../shared/visual-match-checklist-ko.md) |

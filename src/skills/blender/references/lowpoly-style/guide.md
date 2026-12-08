@@ -104,7 +104,7 @@ Before approving any asset:
 - Prioritize silhouette over surface detail
 - Use vertex colors and atlases
 - Test at gameplay camera distance
-- Coordinate atmosphere with lighting skill
+- Coordinate atmosphere with the [lighting](../lighting/guide.md) guide
 
 ### MUST NOT DO
 - Subdivision surfaces

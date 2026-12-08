@@ -7,7 +7,7 @@ tags: safe-area, scrollview, layout
 
 ## Use contentInsetAdjustmentBehavior for Safe Areas
 
-Use `contentInsetAdjustmentBehavior="automatic"` on the root ScrollView instead of wrapping content in SafeAreaView or manual padding. This lets iOS handle safe area insets natively with proper scroll behavior.
+On iOS, set `contentInsetAdjustmentBehavior="automatic"` on the root ScrollView so the system applies safe area insets to its content.
 
 **Incorrect, SafeAreaView wrapper:**
 
@@ -62,4 +62,4 @@ function MyScreen() {
 }
 ```
 
-The native approach handles dynamic safe areas such as the keyboard and toolbars, and allows content to scroll behind the status bar naturally.
+On iOS, the scroll view accounts for the safe area occupied by system bars. To also adjust the inset when the keyboard changes size, enable `automaticallyAdjustKeyboardInsets` separately.

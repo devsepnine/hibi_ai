@@ -9,7 +9,7 @@ class SupabaseMarketQueries implements Pick<MarketRepository, 'findAll' | 'findB
   async findAll(filters?: MarketFilters): Promise<Market[]> {
     let query = supabase.from('markets').select('*')
     if (filters?.status) query = query.eq('status', filters.status)
-    if (filters?.limit) query = query.limit(filters.limit)
+    if (filters?.limit !== undefined) query = query.limit(filters.limit)
     const { data, error } = await query
     if (error) throw new Error(error.message)
     return data
@@ -48,16 +48,26 @@ class MarketService {
 ## Middleware, Next.js style
 
 ```typescript
-export function withAuth(handler: NextApiHandler): NextApiHandler {
+import { ApiError } from './error-handling'
+import { verifyBearer } from './auth'
+
+type AuthenticatedHandler = (
+  req: NextApiRequest & { user: ReturnType<typeof verifyBearer> },
+  res: NextApiResponse,
+) => ReturnType<NextApiHandler>
+
+export function withAuth(handler: AuthenticatedHandler): NextApiHandler {
   return async (req, res) => {
-    const token = req.headers.authorization?.replace('Bearer ', '')
-    if (!token) return res.status(401).json({ error: 'Unauthorized' })
+    let user: ReturnType<typeof verifyBearer>
     try {
-      req.user = await verifyToken(token)
-      return handler(req, res)
-    } catch {
-      return res.status(401).json({ error: 'Invalid token' })
+      user = verifyBearer(req.headers.authorization)
+    } catch (error) {
+      if (error instanceof ApiError && error.statusCode === 401) {
+        return res.status(401).json({ error: error.message })
+      }
+      throw error
     }
+    return handler(Object.assign(req, { user }), res)
   }
 }
 
@@ -68,19 +78,24 @@ export function withAuth(handler: NextApiHandler): NextApiHandler {
 
 ```typescript
 const { data, error } = await supabase.rpc('create_market_with_position', {
-  market_data: marketData,
-  position_data: positionData,
+  market_data: { id: marketData.id, status: marketData.status },
+  position_data: { id: positionData.id },
 })
 if (error) throw error
 ```
+
+The example uses text IDs and a text status. The position references the market created in the same transaction.
 
 ```sql
 CREATE OR REPLACE FUNCTION create_market_with_position(
   market_data jsonb, position_data jsonb
 ) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN
-  INSERT INTO markets   VALUES (market_data);
-  INSERT INTO positions VALUES (position_data);
+  INSERT INTO markets (id, status)
+  VALUES (market_data->>'id', market_data->>'status');
+
+  INSERT INTO positions (id, market_id)
+  VALUES (position_data->>'id', market_data->>'id');
   RETURN jsonb_build_object('success', true);
 END;
 $$;

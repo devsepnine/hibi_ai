@@ -43,6 +43,7 @@ function MyMenu() {
 **Correct, native menu with zeego:**
 
 ```tsx
+import { Pressable, Text } from 'react-native'
 import * as DropdownMenu from 'zeego/dropdown-menu'
 
 function MyMenu() {
@@ -75,6 +76,7 @@ function MyMenu() {
 **Context menu, long-press:**
 
 ```tsx
+import { Text, View } from 'react-native'
 import * as ContextMenu from 'zeego/context-menu'
 
 function MyContextMenu() {
@@ -103,6 +105,8 @@ function MyContextMenu() {
 **Checkbox items:**
 
 ```tsx
+import { useState } from 'react'
+import { Pressable, Text } from 'react-native'
 import * as DropdownMenu from 'zeego/dropdown-menu'
 
 function SettingsMenu() {
@@ -134,6 +138,7 @@ function SettingsMenu() {
 **Submenus:**
 
 ```tsx
+import { Pressable, Text } from 'react-native'
 import * as DropdownMenu from 'zeego/dropdown-menu'
 
 function MenuWithSubmenu() {

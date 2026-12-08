@@ -67,8 +67,8 @@ function EditMessageComposer({ messageId }: { messageId: string }) {
         <Composer.Footer>
           <Composer.Formatting />
           <Composer.Emojis />
-          <Composer.CancelEdit />
-          <Composer.SaveEdit />
+          <CancelEdit />
+          <SaveEdit />
         </Composer.Footer>
       </Composer.Frame>
     </EditMessageProvider>
@@ -79,17 +79,19 @@ function ForwardMessageComposer({ messageId }: { messageId: string }) {
   return (
     <ForwardMessageProvider messageId={messageId}>
       <Composer.Frame>
-        <Composer.Input placeholder="Add a message, if you'd like." />
+        <Composer.Input />
         <Composer.Footer>
           <Composer.Formatting />
           <Composer.Emojis />
-          <Composer.Mentions />
+          <Mentions />
         </Composer.Footer>
       </Composer.Frame>
     </ForwardMessageProvider>
   )
 }
 ```
+
+Import the edit and forward controls `CancelEdit`, `SaveEdit`, and `Mentions` from the feature modules that own them.
 
 Each variant is explicit about:
 

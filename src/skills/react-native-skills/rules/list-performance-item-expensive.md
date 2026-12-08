@@ -74,6 +74,9 @@ function ProductRow({ id, name }: Props) {
   // ...
 }
 
+```
+
+```tsx
 // Correct: Zustand selector only re-renders when this specific value changes
 function ProductRow({ id, name }: Props) {
   // use Set.has (created once at the root) instead of Array.includes()

@@ -1,6 +1,6 @@
 [
   {
-    "query": "Zustand v5로 올리면서 useShallow를 처음 알게 됐는데 이걸 학습 노트로 정리해둘래. 핵심 포인트: v5는 React의 기본 참조 동등성(Object.is)을 따르기 때문에 selector가 매 렌더마다 새 객체/배열을 리턴하면 무한 루프 발생 → useShallow로 감싸야 해결. 올바른 import 경로는 `zustand/shallow` (구버전의 `zustand/react/shallow` 아님). v4에서 넘어온다면 createWithEqualityFn (from `zustand/traditional`)로 마이그레이션 가능하지만 새 코드는 useShallow 우선. 이 프로젝트에서는 src/skills/zustand/SKILL.md에서 가이드하고 있음. 학습 노트 작성.",
+    "query": "Zustand v5로 옮기며 배운 selector 동등성을 학습 노트로 정리해줘. 새 객체를 반환해도 각 필드가 얕게 같으면 useShallow가 이전 결과를 재사용하는 예와 중첩 객체까지 새로 만들면 재사용하지 못하는 예를 비교해줘. v5의 두 import 경로와 사용자 정의 비교 함수에 createWithEqualityFn을 쓸 때 필요한 의존성도 적어줘. src/skills/zustand/SKILL.md와 연결해줘.",
     "should_trigger": true
   },
   {

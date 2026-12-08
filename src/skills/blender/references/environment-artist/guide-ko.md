@@ -66,7 +66,7 @@ Grid Definition → Corner/Edge/Fill Pieces → Trim Sheets
 | 부시 | 카드 + 클러스터 | 500~2k 삼각형 |
 | 잔디 | 카드 또는 지리 노드가 분산됨 | 블레이드당 2~50 삼각형 |
 
-분산에는 지오메트리 노드를 사용하십시오. geometry-nodes 스킬을 참조하세요.
+분산에는 지오메트리 노드를 사용하십시오. [geometry-nodes](../geometry-nodes/guide-ko.md)를 참조하세요.
 
 ## 건축
 

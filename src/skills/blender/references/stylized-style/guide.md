@@ -61,7 +61,7 @@ Rules:
 
 ## NPR Rendering
 
-Coordinate with rendering skill:
+Coordinate with the [rendering](../rendering/guide.md) guide:
 - Toon BSDF or Shader to RGB setups
 - Stepped lighting, 2 to 3 bands
 - Outline pass: inverted hull or Freestyle

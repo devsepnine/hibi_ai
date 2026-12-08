@@ -13,7 +13,7 @@ Use immediately when the MCP tools are connected and the task is one of:
 - Exploring or auditing dashboards / charts / datasets
 - Creating new charts or changing params/filters on existing charts
 - Adding or modifying dataset columns, metrics, calculated columns
-- Running queries directly in SQL Lab or doing bulk SQL find-and-replace
+- Validating queries in SQL Lab or editing one virtual dataset's SQL
 - Attaching/detaching charts to dashboards or editing dashboard config
 
 **Resolve IDs and schemas through MCP.** Always use MCP for anything that requires precise IDs or schemas.
@@ -30,7 +30,7 @@ Superset is an ID-based API, so every mutating operation must follow three steps
 
 ```
 ex) Change chart filters
-  list_charts(search="user_funnel") → resolve chart_id
+  list_charts({filters: [{col: "slice_name", opr: "eq", value: "user_funnel"}]}) → resolve chart_id
   get_chart_filters(chart_id) → understand current filter shape
   set_chart_filters(chart_id, new_filters)
 ```
@@ -41,8 +41,10 @@ ex) Change chart filters
 
 ### 1. Dashboard exploration
 
+For a full inventory, start at `page=0` and collect each page of dashboards. Increment the page until the collected count reaches the returned total or a page is empty.
+
 ```
-list_dashboards()                        # all dashboards
+list_dashboards({page: 0, page_size: 50, order_column: "id", order_direction: "asc"})
 get_dashboard_config(dashboard_id)       # metadata + layout
 get_dashboard_charts(dashboard_id)       # charts contained
 get_dashboard_filters(dashboard_id)      # native filters
@@ -53,8 +55,11 @@ get_dashboard_chart_query_context(...)   # actual query context per chart
 
 ```
 1) get_dashboard_charts(id) → chart ids
-2) for each chart_id call get_chart_params → collect datasource_id
-3) for each datasource_id call get_dataset → table_name
+2) for each chart_id call get_current_chart_config({chart_id}) → collect datasource_id
+3) Read get_dashboard_filters and get_dashboard_config. Collect the target dataset IDs from native filters and display controls, including targets with no chart.
+4) Merge those IDs with chart datasource IDs and call get_dataset once for each distinct dataset.
+5) For a physical dataset, record database, schema and table. For a virtual dataset, inspect its SQL and trace FROM and JOIN sources through aliases, CTEs and subqueries.
+6) Mark unresolved template branches, views without definitions and inaccessible sources as unverified.
 ```
 
 ### 2. Chart create / update
@@ -62,25 +67,27 @@ get_dashboard_chart_query_context(...)   # actual query context per chart
 **Create a new chart, standard flow:**
 
 ```
-1) list_datasets(search="...")            # find target dataset
+1) list_datasets({filters: [{col: "table_name", opr: "eq", value: table_name}]})  # find target dataset
 2) get_dataset_columns(dataset_id)        # available columns
 3) get_dataset_metrics(dataset_id)        # available metrics
-4) create_chart({
+4) get_chart_params({viz_type})
+5) create_chart({
      slice_name,
      viz_type,
      datasource_id,
      datasource_type: "table",
-     params: { ... }                      # params required by viz_type
+     params: JSON.stringify(chart_params)  # params required by viz_type
    })
-5) (optional) add_chart_to_dashboard(chart_id, dashboard_id)
+6) If placement was requested: add_chart_to_dashboard({chart_id, dashboard_id})
 ```
 
 **Modify an existing chart:**
 
 ```
-get_current_chart_config(chart_id)   # always read current config first
+get_current_chart_config({chart_id})   # always read current config first
 → overwrite only the fields you need
-update_chart(chart_id, { params: {...merged_params} })
+get_chart_params({viz_type})
+update_chart({chart_id, params: merged_params})
 ```
 
 > `update_chart` is closer to overwrite than merge. Always read the current config first, change only the target fields, and send the whole thing back.
@@ -97,8 +104,8 @@ Filter shape varies by chart, with `adhoc_filters` / `filters` / `time_range` mi
 ### 4. Dataset management
 
 ```
-list_datasets(search="...")
-get_dataset(dataset_id)
+list_datasets({filters: [{col: "table_name", opr: "eq", value: table_name}]})
+get_dataset({id: dataset_id})
 get_dataset_columns(dataset_id)
 get_dataset_metrics(dataset_id)
 refresh_dataset_schema(dataset_id)        # resync after upstream table changes
@@ -109,38 +116,42 @@ refresh_dataset_schema(dataset_id)        # resync after upstream table changes
 ```
 1) refresh_dataset_schema(dataset_id)
 2) get_dataset_columns(dataset_id) to verify
-3) if needed, update_dataset(dataset_id, {...}) to adjust display name / type
+3) For a requested column metadata edit, check which tool supports that column kind and field. Apply supported edits and read back the column. Report any field the available tools cannot edit.
 ```
 
 ### 5. Metrics & calculated columns
 
 ```
-create_dataset_metric(dataset_id, {
+create_dataset_metric({dataset_id, metrics: [{
   metric_name: "total_gmv",
   expression: "SUM(gmv)",
   verbose_name: "Total GMV",
   d3format: ",.2f"
-})
+}]})
 
-create_calculated_column(dataset_id, {
+create_calculated_column({dataset_id, columns: [{
   column_name: "order_month",
   expression: "DATE_TRUNC('month', created_at)",
   type: "TIMESTAMP"
-})
+}]})
 ```
 
-**Impact check before delete:**
+**Check dependencies before deletion.** For a dataset, list every page of its charts. Identify affected dashboards with a dependency lookup if the installed version and available tool include native filter and display control targets. Otherwise page through every accessible dashboard and inspect its charts, native filters and display controls. A dashboard can reference the dataset without having a chart on it.
 
-```
-Before deleting a metric/column, check whether any chart in list_charts references it.
-Do NOT poke the Superset metadata DB directly via execute_sql — the MCP tools cover this.
-```
+For a metric or column, inspect the chart configurations and the fields used by filters and display controls on that dataset. Report confirmed references and anything hidden by permissions or missing metadata before requesting deletion approval. Use the Superset read tools for this investigation.
 
 ### 6. SQL Lab
 
 ```
 execute_sql(database_id, sql, schema?)    # SELECT-only validation
-find_and_replace_in_sql(find, replace)    # bulk replace in saved queries
+```
+
+For a requested SQL replacement in one virtual dataset, read its SQL and check every occurrence of the exact search text before updating it. Read the dataset again to verify the result. For a saved query, use a tool that explicitly targets saved queries if one is available.
+
+```
+get_dataset({id: dataset_id})
+find_and_replace_in_sql({dataset_id, find_string, replace_string})
+get_dataset({id: dataset_id})
 ```
 
 `execute_sql` is for **read-only validation** only. DDL/DML must go through the source DB management pipeline.
@@ -152,17 +163,17 @@ find_and_replace_in_sql(find, replace)    # bulk replace in saved queries
 ```
 1. list_datasets → dataset_id
 2. get_dataset_columns / get_dataset_metrics → finalize fields
-3. create_chart(params) → chart_id
-4. get_chart_params(chart_id) → verify it saved correctly
+3. get_chart_params({viz_type}) → create_chart({slice_name, viz_type, datasource_id, datasource_type: "table", params: JSON.stringify(chart_params)}) → chart_id
+4. get_current_chart_config({chart_id}) → verify it saved correctly
 5. list_dashboards → dashboard_id
-6. add_chart_to_dashboard(chart_id, dashboard_id)
+6. add_chart_to_dashboard({chart_id, dashboard_id})
 7. get_dashboard_charts(dashboard_id) → confirm inclusion
 ```
 
 ### Template B: update chart filters, safe variant
 
 ```
-1. get_current_chart_config(chart_id)      # snapshot full config
+1. get_current_chart_config({chart_id})      # snapshot full config
 2. get_chart_filters(chart_id)             # current filters
 3. compute new_filters from the user's request
 4. set_chart_filters(chart_id, new_filters)
@@ -173,28 +184,17 @@ find_and_replace_in_sql(find, replace)    # bulk replace in saved queries
 
 ```
 1. get_dataset_metrics(dataset_id)         # avoid duplicates
-2. create_dataset_metric(dataset_id, {...})
-3. list_charts(datasource_id=..., search=...) # find target charts
+2. create_dataset_metric({dataset_id, metrics: [metric]})
+3. list_charts({filters: [{col: "slice_name", opr: "eq", value: chart_name}]}) # find target charts
 4. for each target chart:
-     get_current_chart_config → edit params → update_chart
-5. get_chart_params(chart_id) to verify the metric is in use
+     get_current_chart_config({chart_id}) → confirm datasource_id matches dataset_id
+     get_chart_params({viz_type}) → edit params → update_chart({chart_id, params: merged_params})
+5. get_current_chart_config({chart_id}) to verify the metric is in use
 ```
 
-## Minimum params per viz_type
+## Visualization parameters
 
-`create_chart` / `update_chart` requires **different fields per viz_type**. Don't memorize them all; clone the structure from a working chart of the same `viz_type` via `get_current_chart_config`.
-
-Common required keys:
-
-| viz_type         | Required params keys                                     |
-|------------------|----------------------------------------------------------|
-| table            | `groupby`, `metrics`, `row_limit`                        |
-| big_number_total | `metric`                                                 |
-| pie              | `groupby`, `metric`                                      |
-| line / area      | `x_axis`, `metrics`, `groupby?`, `time_grain_sqla`       |
-| bar              | `x_axis`, `metrics`, `groupby?`                          |
-
-> **Sample-clone strategy**: read the config of a known-good chart with the same viz_type via `get_current_chart_config`, swap datasource/columns, and reuse it as the new chart's params. Failure rate drops sharply.
+Read the schema for the selected visualization with `get_chart_params({viz_type})` before creating or editing its parameters. A saved chart of the same type can supply example values via `get_current_chart_config({chart_id})`. Verify columns and metrics against the target dataset. For an unsupported visualization type, report the schema limitation before writing.
 
 ## Dashboard config edits
 
@@ -212,7 +212,7 @@ get_dashboard_config(dashboard_id)
    - Use only IDs returned from `list_*`. Don't reuse IDs from a previous session.
 
 2. **Update wiping out params**
-   - `update_chart(chart_id, { params: { metric: "x" } })` will drop the rest of params.
+   - `update_chart({chart_id, params: {metric: "x"}})` will drop the rest of params.
    - Always do `get_current_chart_config` → spread → modify → send the full params.
 
 3. **Creating a chart without refreshing the dataset**
@@ -225,8 +225,8 @@ get_dashboard_config(dashboard_id)
    - Analysis queries only. No metadata edits or DDL. Metric/column changes go through the dedicated MCP tools.
 
 6. **Skipping impact analysis before delete**
-   - `delete_dataset` / `delete_dataset_metric` / `delete_calculated_column` will break referencing charts.
-   - Check references with `list_charts` before calling and get user approval.
+   - `delete_dataset` / `delete_dataset_metric` / `delete_calculated_column` can affect charts, native filters and display controls.
+   - Report the dependency check and its visibility limits before obtaining user approval.
 
 ## Verification checklist
 
@@ -235,8 +235,8 @@ Always re-verify with MCP tools before declaring done:
 - [ ] Target ID matches the `list_*` result
 - [ ] Pre-change state captured via `get_*`
 - [ ] Post-change state confirmed by re-calling `get_*`
-- [ ] For deletes, referencing charts/dashboards were checked
-- [ ] For new charts, dashboard linkage via `add_chart_to_dashboard` is complete
+- [ ] For deletes, chart, native filter and display control references and visibility limits were reported before approval
+- [ ] If dashboard placement was requested, `get_dashboard_charts` lists the new chart on the requested dashboard
 
 ## Quick Reference: key MCP tools
 
@@ -248,6 +248,7 @@ Always re-verify with MCP tools before declaring done:
 | Dataset     | `list_datasets`, `create_dataset`, `update_dataset`, `delete_dataset`, `get_dataset`, `get_dataset_columns`, `get_dataset_metrics`, `refresh_dataset_schema` |
 | Metric      | `create_dataset_metric`, `update_dataset_metric`, `delete_dataset_metric`                |
 | Calc Column | `create_calculated_column`, `update_calculated_column`, `delete_calculated_column`       |
-| SQL Lab     | `execute_sql`, `find_and_replace_in_sql`                                                 |
+| SQL Lab     | `execute_sql` |
+| Virtual dataset SQL | `find_and_replace_in_sql`                                                 |
 
 **Remember:** Superset work is read → verify → write. Always nail down accurate IDs/schemas via MCP before mutating. No guessing, prefer sample cloning.

@@ -24,11 +24,11 @@ D/E 티어 작업인 외형, 일회성, 실험은 이 skill을 건너뛸 수 있
 
 | DO-178C concern | Owned by, the existing SSOT | This skill adds |
 |---|---|---|
-| Requirements baseline | CLAUDE.md "Problem 1-Pager" + `eval-harness` | Tier-gated baseline before A/B work |
+| Requirements baseline | Project requirements and acceptance criteria + `eval-harness` | Tier-gated baseline before A/B work |
 | Requirements-based tests | `tdd-workflow` | Trace each test to a requirement |
 | Coverage thresholds | `tdd-workflow` | Structural-coverage discipline per tier |
 | Verification activity | `verification-loop` | Scale which checks run by tier |
-| Independent review | CLAUDE.md "Mandatory post-work review" + `code-reviewer` | `assurance-auditor` + human gate for A-tier; Codex 대체는 Core Flow 6단계 |
+| Independent review | Project review instructions + `code-reviewer` | `assurance-auditor` + human gate for A-tier; Codex 대체는 Core Flow 6단계 |
 | Coupling / dependency direction | `dependency-design` | Tighter scrutiny at A/B |
 | Security sign-off | `security-review` | Mandatory for A-tier |
 | Configuration management / baselines | `commit-rules` + `pull-request` | Trace key on commits/PRs |
@@ -38,7 +38,7 @@ D/E 티어 작업인 외형, 일회성, 실험은 이 skill을 건너뛸 수 있
 ## Core Flow
 
 1. **Assurance level을 A부터 E까지 분류한다.** 실패 영향과 blast radius를 판단해 티어를 부여한다. 티어는 이후 모든 단계의 master dial이다. `references/assurance-levels.md` 참조.
-2. **Requirements baseline을 수립한다.** A/B 작업의 경우 구현 전에 CLAUDE.md section 1의 Problem 1-Pager를 작성하고 acceptance eval을 확보하며, `eval-harness`를 cross-ref한다. baseline은 추적성이 추적해 들어가는 대상이다.
+2. **요구사항 기준선을 정한다.** A/B 작업에서는 구현 전에 요청이나 티켓의 요구사항과 인수 기준을 기록한다. 프로젝트 지침에 계획 양식이 있으면 그 양식을 사용한다. 검증 가능한 조건은 `eval-harness`를 참조한다.
 3. **구현하고 derived requirement를 드러낸다.** 구현 중 spec 아래에서 도입되는 모든 동작, 예를 들어 retry, cache, default, error code는 derived requirement다. 묻어두지 말고 드러낸다. 아래 Derived-Requirement Feedback 참조.
 4. **A와 B등급은 양방향 추적 매트릭스를 작성한다.** 모든 요구사항을 그 코드와 테스트로 forward 연결하고, 변경된 모든 unit을 요구사항으로 backward 연결한다. orphan은 표시한다. `references/traceability.md` 참조.
 5. **티어 스케일 검증을 실행한다.** 선택한 등급과 프로젝트가 요구하는 검사에는 `verification-loop`를 사용한다. 적용되는 테스트와 커버리지 기준은 `tdd-workflow`를 따른다. 아래 Structural Coverage 참조.
@@ -55,7 +55,7 @@ Structural coverage는 테스트가 코드의 어느 부분을 실제로 실행�
 
 - **Statement coverage**: 모든 statement가 최소 한 번 실행됨.
 - **Decision/branch coverage**: 모든 decision의 모든 branch가 양쪽, 곧 true와 false로 실행됨.
-- **MC/DC, 곧 Modified Condition/Decision Coverage**: 각 condition이 decision 결과에 독립적으로 영향을 미친다는 것이 증명됨. 이것은 A 티어의 이상이지만, 대부분의 JS/TS/Python 툴체인은 진짜 MC/DC를 측정할 수 없으므로 여기에 게이트를 걸지 않는다. aspirational로 취급한다.
+- **MC/DC, 곧 Modified Condition/Decision Coverage**: 각 condition이 decision 결과에 독립적으로 영향을 미친다는 것이 증명됨. MC/DC는 A등급의 기본 권장 목표다. 프로젝트가 MC/DC를 요구하면 각 조건이 결정 결과에 독립적으로 영향을 준다는 근거를 확보하거나 요구사항 책임자가 조건을 변경할 때까지 미검증으로 기록한다. 분기 커버리지만으로 MC/DC 충족 여부를 판정할 수 없다.
 
 선택한 티어에 필요한 구조적 커버리지를 확인한다. 수치 기준은 `tdd-workflow`를 따른다.
 
@@ -65,7 +65,7 @@ Structural coverage는 테스트가 코드의 어느 부분을 실제로 실행�
 
 derived requirement는 spec 아래에서 도입된 동작이다. 요구사항이 명시한 적 없지만 구현이 필요로 하는 무언가다. 흔한 형태는 retry policy, cache, default value, 내부 error code, timeout이다.
 
-규칙은 이렇다. 모든 derived requirement를 spec 소유자에게 드러내어 검토받고, 수용되면 baseline에 편입한다. 패턴은 CLAUDE.md section-3 self-improvement loop와 `MEMORY.md`를 통해 기록한다. 절대 조용히 묻어두지 않는다. 이것은 AI가 요청되지 않은 동작을 슬며시 추가하는 데 대한 직접적인 해독제다. spec 아래의 모든 결정을 드러내도록 강제함으로써 derived-requirement feedback은 구현이 baseline에 대해 정직하게 유지되게 한다.
+명세에 없는 동작은 요구사항 소유자에게 확인하고, 수용한 결정은 요구사항 기준선에 기록한다. 돈이나 개인정보 또는 영구 저장 상태를 새로 다루게 되면 등급을 다시 평가한다.
 
 ## Bidirectional Traceability
 

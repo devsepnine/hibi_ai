@@ -14,15 +14,17 @@ tags: list-performance, callbacks
 **Incorrect, creates a new callback on each render:**
 
 ```tsx
-return (
-  <LegendList
-    renderItem={({ item }) => {
-      // bad: creates a new callback on each render
-      const onPress = () => handlePress(item.id)
-      return <Item key={item.id} item={item} onPress={onPress} />
-    }}
-  />
-)
+function ItemList({ items, handlePress }: { items: RowData[]; handlePress: (id: string) => void }) {
+  return (
+    <LegendList
+      data={items}
+      keyExtractor={item => item.id}
+      renderItem={({ item }) => (
+        <Item item={item} onPress={() => handlePress(item.id)} />
+      )}
+    />
+  )
+}
 ```
 
 **Correct, a single function instance passed to each item:**

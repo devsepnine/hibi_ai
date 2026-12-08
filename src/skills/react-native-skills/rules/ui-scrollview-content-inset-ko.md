@@ -1,45 +1,43 @@
 ---
-title: Use contentInset for Dynamic ScrollView Spacing
+title: Use contentInset for Dynamic iOS ScrollView Spacing
 impact: LOW
-impactDescription: smoother updates, no layout recalculation
+impactDescription: adjusts scrollable space on iOS
 tags: scrollview, layout, contentInset, performance
 ---
 
-## Use contentInset for Dynamic ScrollView Spacing
+## iOS ScrollView의 동적 여백
 
-ScrollView 위/아래 여백이 동적으로 바뀔 수 있는 경우, 예를 들어 키보드, 툴바, 동적
-콘텐츠일 때 padding 대신 `contentInset`을 사용한다. `contentInset` 변경은 레이아웃
-재계산을 트리거하지 않고 콘텐츠 re-render 없이 스크롤 영역만 조정한다.
+iOS에서 하단 도구 막대가 콘텐츠를 가리면 막대 높이를 스크롤 영역과 인디케이터의 하단 inset에 반영한다. Android에서는 콘텐츠 컨테이너의 하단 패딩으로 마지막 항목까지 스크롤할 공간을 확보한다.
 
-**Incorrect, padding causes layout recalculation:**
+**콘텐츠 패딩만 사용하는 예**
 
 ```tsx
-function Feed({ bottomOffset }: { bottomOffset: number }) {
+import type { ReactNode } from 'react'
+import { ScrollView } from 'react-native'
+
+function Feed({ bottomOffset, children }: { bottomOffset: number; children: ReactNode }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: bottomOffset }}>
       {children}
     </ScrollView>
   )
 }
-// Changing bottomOffset triggers full layout recalculation
 ```
 
-**Correct, contentInset for dynamic spacing:**
+**플랫폼에 따라 여백을 적용하는 예**
 
 ```tsx
-function Feed({ bottomOffset }: { bottomOffset: number }) {
-  return (
-    <ScrollView
-      contentInset={{ bottom: bottomOffset }}
-      scrollIndicatorInsets={{ bottom: bottomOffset }}
-    >
-      {children}
-    </ScrollView>
-  )
-}
-// Changing bottomOffset only adjusts scroll bounds
-```
+import type { ReactNode } from 'react'
+import { Platform, ScrollView } from 'react-native'
 
-스크롤 인디케이터 위치를 맞추기 위해 `contentInset`과 함께
-`scrollIndicatorInsets`를 사용한다. 절대 변하지 않는 정적인 여백이라면 padding을
-써도 된다.
+function Feed({ bottomOffset, children }: { bottomOffset: number; children: ReactNode }) {
+  const spacing = Platform.OS === 'ios'
+    ? {
+        contentInset: { bottom: bottomOffset },
+        scrollIndicatorInsets: { bottom: bottomOffset },
+      }
+    : { contentContainerStyle: { paddingBottom: bottomOffset } }
+
+  return <ScrollView {...spacing}>{children}</ScrollView>
+}
+```

@@ -8,11 +8,11 @@ effort: high
 
 # Security Review
 
-Thin entry point for a security pass. Loads the `security-review` skill and audits the target named in `$ARGUMENTS`, or, with no argument, the uncommitted diff from `git diff --name-only HEAD`.
+Thin entry point for a security pass. Loads the `security-review` skill and audits the target named in `$ARGUMENTS`. With no argument, run `git status --porcelain=v1 -z --untracked-files=all` at the repository root to find staged, unstaged and nonignored untracked paths, including before the first commit. Inspect both staged and unstaged diffs and review untracked files as additions. Inspect deletions in the diff.
 
 **Four non-negotiable guards. They always apply and are never stripped:**
 
-1. **No hardcoded secrets**: API keys, passwords, tokens, DB strings in source, logs, or commit history. If one is found, stop and report the exact location before anything else.
+1. **No hardcoded secrets**: API keys, passwords, tokens, DB strings in source, logs, or commit history. Mask values before scan output reaches the tool log. If a credential is found, stop and report its type and location.
 2. **No user input concatenated** into SQL, shell, or HTML.
 3. **No sensitive data logged**: passwords, tokens, full card numbers, PII, stack traces returned to clients.
 4. **Authenticate AND authorize before every state change**: client-side validation is never sufficient on its own.

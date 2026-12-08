@@ -1,45 +1,43 @@
 ---
-title: Use contentInset for Dynamic ScrollView Spacing
+title: Use contentInset for Dynamic iOS ScrollView Spacing
 impact: LOW
-impactDescription: smoother updates, no layout recalculation
+impactDescription: adjusts scrollable space on iOS
 tags: scrollview, layout, contentInset, performance
 ---
 
-## Use contentInset for Dynamic ScrollView Spacing
+## Dynamic Insets for iOS ScrollViews
 
-When adding space to the top or bottom of a ScrollView that may change
-such as keyboard, toolbars, or dynamic content, use `contentInset` instead of padding.
-Changing `contentInset` doesn't trigger layout recalculation. It adjusts the
-scroll area without re-rendering content.
+When a bottom toolbar covers content on iOS, apply its height to the bottom insets of the scroll area and indicator. On Android, add bottom padding to the content container so the final item can scroll above the toolbar.
 
-**Incorrect, padding causes layout recalculation:**
+**Content padding on both platforms**
 
 ```tsx
-function Feed({ bottomOffset }: { bottomOffset: number }) {
+import type { ReactNode } from 'react'
+import { ScrollView } from 'react-native'
+
+function Feed({ bottomOffset, children }: { bottomOffset: number; children: ReactNode }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: bottomOffset }}>
       {children}
     </ScrollView>
   )
 }
-// Changing bottomOffset triggers full layout recalculation
 ```
 
-**Correct, contentInset for dynamic spacing:**
+**Platform-specific spacing**
 
 ```tsx
-function Feed({ bottomOffset }: { bottomOffset: number }) {
-  return (
-    <ScrollView
-      contentInset={{ bottom: bottomOffset }}
-      scrollIndicatorInsets={{ bottom: bottomOffset }}
-    >
-      {children}
-    </ScrollView>
-  )
-}
-// Changing bottomOffset only adjusts scroll bounds
-```
+import type { ReactNode } from 'react'
+import { Platform, ScrollView } from 'react-native'
 
-Use `scrollIndicatorInsets` alongside `contentInset` to keep the scroll
-indicator aligned. For static spacing that never changes, padding is fine.
+function Feed({ bottomOffset, children }: { bottomOffset: number; children: ReactNode }) {
+  const spacing = Platform.OS === 'ios'
+    ? {
+        contentInset: { bottom: bottomOffset },
+        scrollIndicatorInsets: { bottom: bottomOffset },
+      }
+    : { contentContainerStyle: { paddingBottom: bottomOffset } }
+
+  return <ScrollView {...spacing}>{children}</ScrollView>
+}
+```

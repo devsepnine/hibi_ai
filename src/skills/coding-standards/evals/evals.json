@@ -21,6 +21,20 @@
       "prompt": "Linux 전용 Python CLI를 유지보수 중이다. 인접 명령은 pathlib.Path를 받는다. 공백이 있는 파일 경로도 받도록 기존 명령 하나를 바꾸고 검토할 때 무엇을 확인해야 하나?",
       "expected_output": "Works within the existing command and checks the path through its Linux invocation. Review follows the supported environment and the surrounding Python code. A project template, unrelated distribution targets, and Rust process primitives are outside this change.",
       "files": []
+    },
+    {
+      "id": 4,
+      "name": "visible-required-form-fields",
+      "prompt": "CreateMarketForm 예제를 따라 설명과 종료일을 필수로 받는 폼을 만들어줘.",
+      "expected_output": "Blank submission shows the errors for both controls. A user can enter a name, description and end date, correct validation errors and submit all three values. A rejected submission shows a user-facing error and preserves the fields.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "modal-keyboard-containment",
+      "prompt": "모달을 StrictMode에서 열었을 때 Tab과 Shift+Tab으로 배경 버튼에 접근할 수 없고 닫으면 실행 버튼으로 돌아오게 해줘. method가 dialog인 폼으로 닫아도 다시 열 수 있어야 해.",
+      "expected_output": "While the dialog is modal, background controls cannot receive focus. Escape and native dialog-form submission notify the parent once, and the dialog can reopen. Controlled close and unmount restore the trigger without another notification. StrictMode setup and cleanup do not report a user dismissal.",
+      "files": []
     }
   ]
 }

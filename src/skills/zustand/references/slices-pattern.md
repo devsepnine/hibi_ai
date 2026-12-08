@@ -15,13 +15,13 @@ readability more than they help.
 ## Minimal Example
 
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 
 // ----- Slice types -----
 interface BearSlice {
   bears: number;
   addBear: () => void;
-  eatFish: () => void; // reaches into FishSlice via get()
+  eatFish: () => void;
 }
 
 interface FishSlice {
@@ -29,7 +29,12 @@ interface FishSlice {
   addFish: () => void;
 }
 
-type JungleStore = BearSlice & FishSlice;
+interface SharedSlice {
+  addBoth: () => void;
+  getBoth: () => number;
+}
+
+type JungleStore = BearSlice & FishSlice & SharedSlice;
 
 // ----- Slice creators -----
 const createBearSlice: StateCreator<JungleStore, [], [], BearSlice> = (set) => ({
@@ -43,31 +48,8 @@ const createFishSlice: StateCreator<JungleStore, [], [], FishSlice> = (set) => (
   addFish: () => set((s) => ({ fishes: s.fishes + 1 })),
 });
 
-// ----- Compose -----
-export const useJungleStore = create<JungleStore>()((...a) => ({
-  ...createBearSlice(...a),
-  ...createFishSlice(...a),
-}));
-```
-
-The `StateCreator<Full, Mutators, UnusedMutators, Slice>` generic pattern
-lets each slice see the full store shape via `set`/`get`, while only
-returning its own slice. The second/third generics are middleware mutator
-metadata. Use `[]` when no middleware applies at the slice level.
-
-## Cross-slice dependencies
-
-Keep cross-slice reads inside the slice that owns the action. Don't spread
-`get()` calls across components.
-
-```typescript
-interface SharedSlice {
-  addBoth: () => void;
-  getBoth: () => number;
-}
-
 const createSharedSlice: StateCreator<
-  BearSlice & FishSlice & SharedSlice,
+  JungleStore,
   [],
   [],
   SharedSlice
@@ -78,7 +60,19 @@ const createSharedSlice: StateCreator<
   },
   getBoth: () => get().bears + get().fishes,
 });
+
+// ----- Compose -----
+export const useJungleStore = create<JungleStore>()((...a) => ({
+  ...createBearSlice(...a),
+  ...createFishSlice(...a),
+  ...createSharedSlice(...a),
+}));
 ```
+
+The `StateCreator<Full, Mutators, UnusedMutators, Slice>` generic pattern
+lets each slice see the full store shape via `set`/`get`, while only
+returning its own slice. The second/third generics are middleware mutator
+metadata. Use `[]` when no middleware applies at the slice level.
 
 ## Composing with middleware, `devtools`
 
@@ -86,12 +80,17 @@ When the final store wears middleware, each slice's `StateCreator` must
 advertise the mutator so types line up. For `devtools`:
 
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
 type BearSlice = { bears: number; addBear: () => void };
 type FishSlice = { fishes: number; addFish: () => void };
-type JungleStore = BearSlice & FishSlice;
+interface SharedSlice {
+  addBoth: () => void;
+  getBoth: () => number;
+}
+
+type JungleStore = BearSlice & FishSlice & SharedSlice;
 
 const createBearSlice: StateCreator<
   JungleStore,
@@ -115,10 +114,24 @@ const createFishSlice: StateCreator<
     set((s) => ({ fishes: s.fishes + 1 }), undefined, 'jungle/fish/addFish'),
 });
 
+const createSharedSlice: StateCreator<
+  JungleStore,
+  [['zustand/devtools', never]],
+  [],
+  SharedSlice
+> = (_, get) => ({
+  addBoth: () => {
+    get().addBear();
+    get().addFish();
+  },
+  getBoth: () => get().bears + get().fishes,
+});
+
 export const useJungleStore = create<JungleStore>()(
   devtools((...a) => ({
     ...createBearSlice(...a),
     ...createFishSlice(...a),
+    ...createSharedSlice(...a),
   })),
 );
 ```
@@ -149,7 +162,7 @@ This keeps tree-shaking clean and lets tests exercise slices in isolation.
 ## Testing a sliced store
 
 ```typescript
-import { useJungleStore } from './jungle-store';
+import { useJungleStore } from '../jungle-store';
 
 beforeEach(() => {
   useJungleStore.setState(useJungleStore.getInitialState(), true);
@@ -171,7 +184,7 @@ shared reset registry.
 
 - **Typing slice creators with only the slice shape**: `get()` loses cross-slice
   visibility. Always parameterize with the *full* store type.
-- **Forgetting the mutator tuple** when composing under `devtools`/`persist`:
+- **Forgetting the mutator tuple** when composing under `devtools`:
   TypeScript errors on `set(partial, false, 'name')` because the third
   parameter only exists with the mutator declared.
 - **Splitting too early**: if the store has 3 actions, inline it. Slices earn

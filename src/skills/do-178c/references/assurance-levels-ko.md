@@ -10,7 +10,7 @@ assurance 티어는 `do-178c` 오버레이의 마스터 다이얼이다. 한 번
 
 | Tier | DO-178C | Failure impact | Examples | Required rigor, dialing existing gates |
 |---|---|---|---|---|
-| A | Catastrophic | Irreversible; data/money/security loss | auth, payments, crypto, DB migration/deletion | Max: requirements-based tests + decision/branch coverage, with MC/DC aspirational; bidirectional traceability; independent review + human review + `assurance-auditor` where available; `security-review` sign-off; full `verification-loop` |
+| A | Catastrophic | Irreversible; data/money/security loss | auth, payments, crypto, DB migration/deletion | Max: requirements-based tests + decision/branch coverage, with MC/DC recommended by default and required where the project specifies it; bidirectional traceability; independent review + human review + `assurance-auditor` where available; `security-review` sign-off; full `verification-loop` |
 | B | Hazardous | Major breakage, hard to reverse | core business logic, public API contracts, persistent state | High: decision/branch coverage; traceability matrix; independent `code-reviewer`, with `assurance-auditor` recommended; full `verification-loop` |
 | C | Major | Degraded UX, recoverable | internal features, dashboards, non-critical endpoints | Standard: baseline coverage, see `tdd-workflow`; `code-reviewer`; `/verify` |
 | D | Minor | Cosmetic, easily fixed | logging, copy, styling | Light: lint/type-check; review optional |
@@ -36,7 +36,7 @@ A와 B등급에서는 `dependency-design`으로 결합도가 실패의 영향을
 
 리뷰어가 어떤 게이트 세트를 확인해야 하는지 알 수 있도록, 작업 시작 시점에 티어를 명시한다:
 
-- 계획이 필요한 작업의 경우 **plan**, 곧 `CLAUDE.md` section 1의 `Problem 1-Pager`에 명시.
+- 계획이 필요한 작업의 경우 **계획**에 명시.
 - 리뷰어가 올바른 게이트가 실행되었는지 검증하도록 **PR description**에 명시한다. `pull-request` 참조.
 - baseline 기록을 위해 **commit context**에 명시한다. `commit-rules` 참조.
 

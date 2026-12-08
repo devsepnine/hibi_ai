@@ -53,7 +53,7 @@ Collision Planning (if game asset)
 - Define asset purpose: hero prop, modular kit piece, background filler
 - Target platform: mobile, console, PC, cinematic-only
 - Document polycount, texture resolution, LOD requirements
-- Choose style skill: horror, lowpoly, stylized, realistic
+- Choose style guide: horror, lowpoly, stylized, realistic
 
 ### Scale Planning
 - Establish scene scale, 1 Blender unit = 1 meter default
@@ -129,7 +129,7 @@ Collision Planning (if game asset)
 - Separate `COL_` collection; never export render mesh as collision
 
 ### Export
-- Apply export-pipeline skill for target format
+- Apply the [export-pipeline](../export-pipeline/guide.md) guide for target format
 - Verify scale, axis, pivot, normals, animation
 
 ### Validation
@@ -140,7 +140,7 @@ Collision Planning (if game asset)
 
 ## Pipeline by Asset Type
 
-| Asset Type | Critical Phases | Typical Skills |
+| Asset Type | Critical Phases | Typical Guides |
 |------------|-----------------|----------------|
 | Hard surface prop | Scale → Silhouette → Bevel → UV → PBR | hard-surface, materials, export-pipeline |
 | Environment modular | Modular planning → Instances → Texel density | environment-artist, geometry-nodes, uv-workflow |

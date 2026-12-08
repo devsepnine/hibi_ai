@@ -13,6 +13,7 @@ Before adding a file in a new place, a new module, or an import that crosses uni
 
 ## Units
 
+<!-- In table cells, escape a pipe in a filename or description as `\|`. -->
 | Unit | Path | Responsibility | May depend on |
 |---|---|---|---|
 | `<unit>` | `<path/>` | <one sentence> | `<unit>`, `<unit>` |
@@ -25,7 +26,7 @@ Before adding a file in a new place, a new module, or an import that crosses uni
 - **Rule**: <one sentence an agent can check against a diff>
 - **Why**: <the user's answer from Decisions, or the evidence>
 - **Evidence**: <N of M files> · `<command that measured it>`
-- **Exceptions**: `<path>`, <reason> · or none
+- **Exceptions**: `<path>`, <reason>. For multiple exceptions, put one path and its reason on each indented line. Use none for no exceptions.
 - **Enforced by**: `<tool rule id>` · draft: `<tool>` · review
 
 ## Known violations

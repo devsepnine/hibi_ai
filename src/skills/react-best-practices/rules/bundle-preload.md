@@ -12,21 +12,38 @@ Preload heavy bundles before they're needed to reduce perceived latency.
 **Example, preload on hover/focus:**
 
 ```tsx
+import { useState } from 'react'
+
 function EditorButton({ onClick }: { onClick: () => void }) {
-  const preload = () => {
-    if (typeof window !== 'undefined') {
-      void import('./monaco-editor')
+  const [error, setError] = useState(false)
+  const [opening, setOpening] = useState(false)
+
+  function preload() {
+    // The open action retries the import and reports any failure.
+    void import('./monaco-editor').catch(() => {})
+  }
+
+  async function openEditor() {
+    setError(false)
+    setOpening(true)
+    try {
+      const editor = await import('./monaco-editor')
+      await editor.init()
+      await onClick()
+    } catch {
+      setError(true)
+    } finally {
+      setOpening(false)
     }
   }
 
   return (
-    <button
-      onMouseEnter={preload}
-      onFocus={preload}
-      onClick={onClick}
-    >
-      Open Editor
-    </button>
+    <>
+      <button disabled={opening} onMouseEnter={preload} onFocus={preload} onClick={openEditor}>
+        Open Editor
+      </button>
+      {error && <span role="alert">Could not open the editor. Try again.</span>}
+    </>
   )
 }
 ```
@@ -34,10 +51,13 @@ function EditorButton({ onClick }: { onClick: () => void }) {
 **Example, preload when feature flag is enabled:**
 
 ```tsx
+import { useEffect } from 'react'
+
 function FlagsProvider({ children, flags }: Props) {
   useEffect(() => {
-    if (flags.editorEnabled && typeof window !== 'undefined') {
-      void import('./monaco-editor').then(mod => mod.init())
+    if (flags.editorEnabled) {
+      // Opening the editor owns initialization and error reporting.
+      void import('./monaco-editor').catch(() => {})
     }
   }, [flags.editorEnabled])
 
@@ -47,4 +67,4 @@ function FlagsProvider({ children, flags }: Props) {
 }
 ```
 
-The `typeof window !== 'undefined'` check prevents bundling preloaded modules for SSR, optimizing server bundle size and build speed.
+React Effects and browser event handlers run on the client. The bundler determines whether a lazy module is present in server output. If it must be excluded, configure the framework’s client boundary or build settings and inspect the generated server chunks.

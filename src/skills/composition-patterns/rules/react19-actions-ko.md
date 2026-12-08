@@ -1,7 +1,7 @@
 ---
 title: Compose Forms Around Actions, Not Local Loading State
 impact: MEDIUM
-impactDescription: removes prop-drilled pending/error boilerplate; enables progressive enhancement
+impactDescription: shares pending status with form descendants
 tags: react19, actions, forms, useActionState, useFormStatus, composition
 ---
 
@@ -14,8 +14,8 @@ mutation이 **form 형태**일 때, 즉 사용자가 제출하고 서버가 업�
 ### Benefits over manual state
 
 - **Transitions built-in**: pending 상태가 form 경계에 의해 관리된다.
-- **Progressive enhancement**: JS가 비활성화되어도 평범한 `<form action="/path">`가 여전히 작동한다. Actions가 네이티브 form 계약을 재사용하기 때문이다.
-- **Composable**: 자식들이 prop drilling 없이 `useFormStatus`나 `useActionState`로 pending/error를 읽는다.
+- **점진적 향상.** JavaScript가 로드되기 전에 제출하려면 서버 엔드포인트나 프레임워크가 지원하는 Server Function을 사용한다. 아래 클라이언트 Action은 JavaScript에서 실행된다.
+- **Composable.** 폼 내부의 자식은 `useFormStatus`로 제출 중인지 확인한다.
 
 ### Incorrect, manual pending + error state across props
 
@@ -53,6 +53,7 @@ function SubmitButton({ isSaving }: { isSaving: boolean }) {
 
 ```tsx
 function EditNameForm({ user }: { user: User }) {
+  const [name, setName] = useState(user.name)
   const [error, submitAction, isPending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       const err = await updateName(String(formData.get('name')))
@@ -63,7 +64,7 @@ function EditNameForm({ user }: { user: User }) {
 
   return (
     <form action={submitAction}>
-      <input name="name" defaultValue={user.name} />
+      <input name="name" value={name} onChange={e => setName(e.target.value)} />
       <SubmitButton />
       {!isPending && error && <p role="alert">{error}</p>}
     </form>
@@ -97,7 +98,7 @@ optimistic 업데이트는 **순수하고 되돌릴 수 있게** 유지한다. a
 ### Composition rules of thumb
 
 - Action을 **소유한** 컴포넌트가 초기 상태를 소유한다.
-- pending/error가 필요한 자식은 prop이 아니라 `useFormStatus` / `useActionState`로 읽는다.
+- 자식이 오류를 표시해야 하면 부모가 `useActionState`로 받은 결과를 prop이나 context로 전달한다.
 - `<form>`당 하나의 Action. 다중 버튼 제출의 경우, 같은 form에서 다른 Action으로 라우팅하기 위해 `<button>`에 `formAction`을 사용한다.
 
 Reference:

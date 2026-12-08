@@ -74,7 +74,7 @@ Instance variations: duplicate master, adjust parameters only.
 
 ## Stylized Materials
 
-See stylized-style skill. Key differences:
+See the [stylized-style](../stylized-style/guide.md) guide. Key differences:
 - Flatten roughness range
 - Hand-painted base color priority
 - Rim light via Fresnel mix
@@ -93,7 +93,7 @@ See stylized-style skill. Key differences:
 ### MUST DO
 - Reuse master materials; instance variations
 - Name materials `MAT_[Surface]_[Descriptor]`
-- Match PBR values to style skill direction
+- Match PBR values to style guide direction
 - Limit material count per asset budget
 - Test materials in target lighting setup
 

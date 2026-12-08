@@ -16,7 +16,7 @@ description: "Test-first development: success and failure cases, red/green/refac
 
 ## 핵심 원칙
 
-1. **코드 전에 테스트**: 테스트로 기대한 실패를 먼저 확인하고 구현한다
+1. **코드 변경 전에 검증한다.** 새 동작이나 버그 수정은 의도한 실패를 먼저 확인한다. 동작을 보존하는 리팩터링은 원래 구현에서 특성 검사가 통과하는지 확인한다.
 2. 변경된 파일에는 아래의 등급별 커버리지 기준을 적용한다.
 3. **정상과 실패를 함께 고려**: 커버리지 수치만 보지 않고 바뀐 계약과 위험을 기준으로 도달 가능한 오류와 경계 사례를 고른다
 4. **구현이 아니라 동작**: 사용자가 호출하는 방식으로 코드를 호출하고, 사용자가 관찰하는 결과를 literal 기대값으로 assert한다. Assertion 강도를 참고한다
@@ -24,6 +24,8 @@ description: "Test-first development: success and failure cases, red/green/refac
 **빠진 검증을 위한 테스트를 추가한다.** 테스트를 쓰거나 구현을 바꾸기 전에 기대 동작을 기존 테스트와 대조한다. 해당 회귀를 잡는 테스트가 있으면 재사용한다. 기존 테스트가 해당 상황을 실행하고 기대 결과를 확인하는 단언이 빠져 있으면 그 단언을 보강한다. 테스트가 명시적으로 요구되거나, 별도로 깨질 수 있는 입력, 진입점, 실패 경로의 검증이 빠져 있다면 사례를 추가한다. 조사에 사용한 재현도 같은 기준을 충족할 때 테스트에 남긴다.
 
 ## Red-Green-Refactor 사이클
+
+순수 리팩터링에서는 구조 변경 전후에 같은 특성 검사를 실행하고 두 통과 결과를 기록한다. 계약이 바뀌는 동작에는 아래 사이클을 적용한다.
 
 | Step | Action | Verify |
 |------|--------|--------|
@@ -87,12 +89,18 @@ it('returns 400 on invalid query', async () => {
 ```
 
 ### Playwright E2E
+
+테스트 데이터에 검색어별로 카드 한 장씩을 준비한다. `weather`는 `Weekend weather`, `election`은 `City election`과 일치한다.
+
 ```typescript
 test('search returns relevant results', async ({ page }) => {
   await page.goto('/markets')
-  await page.fill('input[placeholder="Search markets"]', 'election')
-  await page.waitForTimeout(600) // debounce
-  await expect(page.locator('[data-testid="market-card"]')).toHaveCount(5, { timeout: 5000 })
+  const search = page.getByPlaceholder('Search markets')
+  const cards = page.getByTestId('market-card')
+  await search.fill('weather')
+  await expect(cards).toHaveText(['Weekend weather'])
+  await search.fill('election')
+  await expect(cards).toHaveText(['City election'])
 })
 ```
 
@@ -137,7 +145,7 @@ src/
 - [ ] success path와 failure path 모두 커버
 - [ ] 실제 작업까지 실패를 주입하고 출력과 실패 후 상태를 검증
 - [ ] 단위 테스트는 의존성을 통제한다. DB 계약을 검증하는 통합 테스트는 격리된 데이터베이스를 사용할 수 있다.
-- [ ] 테스트 사이에 mock reset, 예: `beforeEach(jest.clearAllMocks)`
+- [ ] 호출 기록만 비울 때는 `jest.clearAllMocks()`를 쓴다. 테스트가 구현을 바꾸면 `jest.resetAllMocks()`로 초기화한 뒤 다음 테스트에 필요한 기본 구현을 다시 지정한다.
 
 ## jest config 커버리지 임계치
 
@@ -183,16 +191,16 @@ src/
 
 테스트가 필요한 동작에는 아래 항목을 적용한다. 면제가 적용된 동작은 대체 검사의 사유와 실제 결과를 확인한다.
 
-- [ ] 구현을 변경하기 전에 기존 테스트나 새 테스트가 의도한 이유로 실패하는 것을 확인했다. 설정, import, 오타로 인한 오류는 해결한 뒤 Red를 확인한다.
+- [ ] 순수 리팩터링은 기존 동작을 검증하는 기준 검사가 통과했다. 새 동작이나 버그 수정은 의도한 이유로 실패했다.
 - [ ] 요구한 결과나 효과가 빠지면 테스트가 실패한다
-- [ ] 구현은 테스트를 수정하지 않고 통과시킨다
+- [ ] 변경 후에도 동일한 검사가 통과한다
 - [ ] [실패 사례 설계](#구현-전에-실패-사례를-설계한다)에 따라 도달 가능한 실패와 경계 사례를 고르고, 적용되지 않는 유형의 이유를 설명했다
 - [ ] 실패 사례에서 단순 "throws" 대신 구체적인 오류와 약속한 상태 보존, 정리, 복구를 검증했다
 - [ ] 변경 파일의 측정값을 해당 등급과 민감 경로 기준에 대조했거나 허용된 면제 사유를 기록했다.
 - [ ] `.skip` / `.only` / 비활성 테스트 없음
 - [ ] unit 테스트는 합산 < 30s
 - [ ] E2E는 critical flow마다 ≥ 1개 success + ≥ 1개 failure 경로
-- [ ] 완료 보고에 실패-전 실행과 통과-후 실행, 또는 대체 검사와 그 이유를 명시한다
+- [ ] 변경 전후의 검사 결과 또는 허용된 대체 검사와 그 사유를 보고한다.
 
 ## 지속적 테스트
 

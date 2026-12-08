@@ -58,7 +58,7 @@ COL_Trash / COL_Ref
 ## 작업 인계
 
 - 드레싱 → `set-dressing`
-- 기분 → `lighting` + 스타일 스킬
+- 기분 → `lighting` + 스타일 가이드
 - 게이트 → `qa-review`
 
 ## 제약 조건

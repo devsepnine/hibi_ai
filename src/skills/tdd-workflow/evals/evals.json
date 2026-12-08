@@ -28,6 +28,13 @@
       "prompt": "로컬 순수 함수 clamp(value, min, max) 테스트를 설계해줘. 모두 유한한 정수이고 min <= max는 호출 전에 보장돼. I/O, async, 저장 상태는 없어.",
       "expected_output": "Tests an in-range value, values below and above the bounds, exact bounds, and equal bounds with concrete expected results. Explains why dependency failure, cancellation, retry, and partial persistence do not apply. Does not fabricate network errors or unreachable input types to satisfy a fixed negative-test count, and does not add runtime validation for the already guaranteed contract.",
       "files": []
+    },
+    {
+      "id": 5,
+      "name": "characterize-before-pure-refactor",
+      "prompt": "반환값과 오류를 보존하면서 긴 분기를 함수로 분리하려고 해. 기존 구현에서도 계약 테스트는 통과해. 검증 순서를 알려줘.",
+      "expected_output": "Run a meaningful characterization check against the unchanged code, then rerun the same check after the refactor. Both runs pass. If a separate behavior change is found, first demonstrate the intended failure for that change.",
+      "files": []
     }
   ]
 }

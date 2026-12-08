@@ -69,14 +69,15 @@ Add user authentication system               # 트래커가 없거나 해당되�
 
 **본문**: 저장소 자체 템플릿이 무조건 우선한다:
 
+대상 저장소의 기본 브랜치를 가리키는 로컬 Git ref를 `DEFAULT_REF`로 설정한다. 후보가 여러 개면 요청이나 저장소 지침에 맞는 템플릿을 선택한다.
+
 ```bash
-ls .github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE.md \
-   .github/PULL_REQUEST_TEMPLATE/ docs/pull_request_template.md 2>/dev/null
+set -o pipefail
+git -c core.quotePath=false ls-tree -r --name-only "$DEFAULT_REF" |
+  awk 'tolower($0) ~ "^(docs/|[.]github/)?pull_request_template([.]md|/[^/]+)$"'
 ```
 
-그 템플릿의 섹션을 §2가 뽑아낸 내용으로 채운다. 아무것도 없을 때만
-`references/pr-body.md` 로 폴백한다. 둘을 섞지 않는다. 자기 템플릿에 낯선 섹션이 끼어든
-것을 읽는 리뷰어는 프로젝트가 무엇을 요구하는지 구분할 수 없다.
+대상 저장소에서 목록 조회에 실패하면 ref를 확인해 다시 조회한다. 자체 양식이 없으면 대상 저장소 소유자의 공개 `.github` 저장소 기본 브랜치에서 같은 경로를 확인한다. 해당 저장소의 체크아웃에서 위 명령을 실행하거나 GitHub의 읽기 전용 API로 트리를 조회한다. 선택한 양식은 발견한 저장소에서 `git show "$DEFAULT_REF:$template_path"` 또는 읽기 전용 API로 열고 §2의 내용으로 채운다. 두 출처 모두에 양식이 없다고 확인된 경우에만 `references/pr-body.md`를 사용한다. 접근 실패로 상속 여부를 확인할 수 없으면 그 사실을 알린다.
 
 **트래커 링크**: 저장소가 문서화한 규약을 따르며, 기존 PR 본문에 드러난다. 트래커
 호스트를 코드에 박지 않는다.

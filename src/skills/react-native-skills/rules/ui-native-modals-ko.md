@@ -15,6 +15,8 @@ native modal은 제스처와 접근성, 더 나은 성능을 기본 제공한다
 **Incorrect, JS-based bottom sheet:**
 
 ```tsx
+import { useRef } from 'react'
+import { Button, Text, View } from 'react-native'
 import BottomSheet from 'custom-js-bottom-sheet'
 
 function MyScreen() {
@@ -36,6 +38,7 @@ function MyScreen() {
 **Correct, native Modal with formSheet:**
 
 ```tsx
+import { useState } from 'react'
 import { Modal, View, Text, Button } from 'react-native'
 
 function MyScreen() {
@@ -48,10 +51,12 @@ function MyScreen() {
         visible={visible}
         presentationStyle='formSheet'
         animationType='slide'
+        allowSwipeDismissal
         onRequestClose={() => setVisible(false)}
       >
         <View>
           <Text>Sheet content</Text>
+          <Button title="Close" onPress={() => setVisible(false)} />
         </View>
       </Modal>
     </View>
@@ -73,4 +78,4 @@ function MyScreen() {
 />
 ```
 
-native modal은 swipe-to-dismiss, 적절한 키보드 회피, 접근성을 기본으로 제공한다.
+iOS에서 해당 prop을 지원하는 React Native 버전은 `allowSwipeDismissal`로 시트를 쓸어내려 닫을 수 있다. 닫기 버튼과 시스템 닫기 요청도 같은 상태를 갱신한다.

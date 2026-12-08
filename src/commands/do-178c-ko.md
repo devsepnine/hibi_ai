@@ -28,7 +28,7 @@ effort: high
 
 1. **Tier 분류**: 최악 시나리오 영향 범위를 기준으로 합니다. 무엇이 깨지는지, 얼마나 되돌리기 어려운지, 무엇을 건드리는지를 data, money, security, persistent state 기준으로 봅니다. `--tier`가 주어지면 그것을 사용하고, 아니면 대상에서 추론합니다. 이 명령이 소유하는 유일한 신규 의사결정입니다.
 2. **조절되는 gate 나열**: 해당 tier에 맞춰 `tdd-workflow`의 coverage 목표, `verification-loop`의 검증 깊이, 등급별 독립 검토 요건과 `assurance-auditor`가 필수인지 권장인지, `security-review` sign-off가 필수인지.
-3. A와 B등급에서는 각 요구사항을 코드와 테스트에 연결하고, 변경된 각 단위에서 근거가 되는 요구사항을 역추적한다. C 이하에서는 필요할 때 매트릭스를 사용한다. 구조적 커버리지는 해당 등급 기준으로 검증한다. A등급에서 MC/DC는 권장 목표다.
+3. A와 B등급에서는 각 요구사항을 코드와 테스트에 연결하고, 변경된 각 단위에서 근거가 되는 요구사항을 역추적한다. C 이하에서는 필요할 때 매트릭스를 사용한다. 구조적 커버리지는 해당 등급 기준으로 검증한다. MC/DC는 A등급의 기본 권장 목표다. 프로젝트가 MC/DC를 요구하면 각 조건이 결정 결과에 독립적으로 영향을 준다는 근거를 확보하거나 요구사항 책임자가 조건을 변경할 때까지 미검증으로 기록한다. 분기 커버리지만으로 MC/DC 충족 여부를 판정할 수 없다.
 4. A등급에서는 감사 에이전트가 사용 가능한 경우 요구사항, 비교 기준, 대상 리비전, 로컬 변경 범위를 전달한다. 완료 전 사람 검토 결과를 확인한다.
 
 ## Example Usage
@@ -41,7 +41,7 @@ handles money movement and persistent ledger state; failures are irreversible.
 
 Dialed gates for Tier A:
   - tdd-workflow: requirements-based tests + decision/branch coverage
-    (MC/DC aspirational, not gated)
+    MC/DC recommended by default, required if specified
   - verification-loop: full, including Phase 7 on the actual result
   - code-reviewer + assurance-auditor + human review (independent)
   - security-review: sign-off required

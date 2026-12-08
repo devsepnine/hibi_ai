@@ -7,7 +7,7 @@ description: "Runtime walkthrough: how code works, traced as a real call chain w
 
 Explain how a piece of code works at runtime, at the level a senior engineer needs when joining a subsystem: enough to build a working mental model, not so much that it reads like annotated source. Every claim cites a file, and the flow is the real call chain read from the code, not one guessed from names.
 
-This skill answers how. For what forces shaped the code, use `why`. For a single lookup such as where a symbol is defined, the `Explore` agent is enough. For a vague user report such as "the save button sometimes does nothing", look the report up in the existing `docs/FEATURES.md`, built by `feature-map`, to find the code first, then come back here.
+This skill answers how. For what forces shaped the code, use `why`. For a single lookup such as where a symbol is defined, search the source directly. For a vague user report such as "the save button sometimes does nothing", look the report up in the existing `docs/FEATURES.md`, built by `feature-map`, to find the code first, then come back here.
 
 ## Step 1. Pin the question and its size
 
@@ -24,7 +24,7 @@ Before fanning out, collect what every explorer needs: the entry points that tri
 
 Search the relevant source files with an available text search tool. For example, use `git grep -n -F -e "$symbol" -- src/` for a literal name in tracked source. If the entry point could be in an untracked file, include that file with native search, `rg`, or `grep`.
 
-## Step 3. Fan out one explorer per slice
+## Step 3. Trace each slice
 
 Split the question into 2 to 4 slices, each a distinct part of the subsystem: for example the request path, the persistence layer, and the background worker. Trace the slices directly when delegation is unavailable or not authorized. When delegating, launch the explorers in one message, one `Agent` per slice with `subagent_type: Explore` and a prompt that asks for very thorough breadth, each given the question, the entry points, its slice, and the template in `references/explorer-prompt.md`. The lead pastes that template into each Agent prompt, because a subagent cannot resolve the skill's references path.
 
@@ -65,4 +65,4 @@ How It Works is the longest section. Write it as prose that follows the call cha
 - [ ] Every step in How It Works cites a file you opened
 - [ ] The call chain matches the code, not the names
 - [ ] Open questions are stated, not hidden
-- [ ] Any why question was handed to `why`, not answered from guesses
+- [ ] For a requested design rationale, used `why` to inspect the available records and cited the evidence or reported the search scope and remaining question

@@ -13,24 +13,24 @@ Don't create RegExp inside render. Hoist to module scope or memoize with `useMem
 
 ```tsx
 function Highlighter({ text, query }: Props) {
-  const regex = new RegExp(`(${query})`, 'gi')
-  const parts = text.split(regex)
-  return <>{parts.map((part, i) => ...)}</>
+  const regex = query ? new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi') : null
+  const parts = regex ? text.split(regex) : [text]
+  return <>{parts.map((part, i) => i % 2 ? <mark key={i}>{part}</mark> : part)}</>
 }
 ```
 
 **Correct, memoize or hoist:**
 
 ```tsx
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import { useMemo } from 'react'
 
 function Highlighter({ text, query }: Props) {
   const regex = useMemo(
-    () => new RegExp(`(${escapeRegex(query)})`, 'gi'),
+    () => query ? new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi') : null,
     [query]
   )
-  const parts = text.split(regex)
-  return <>{parts.map((part, i) => ...)}</>
+  const parts = regex ? text.split(regex) : [text]
+  return <>{parts.map((part, i) => i % 2 ? <mark key={i}>{part}</mark> : part)}</>
 }
 ```
 

@@ -55,7 +55,7 @@ Background: Fog/darkness obscures incomplete geometry
 
 ## 조명, 공포
 
-조명 기술과 협력:
+[lighting](../lighting/guide-ko.md)에 따라 다음 항목을 설정합니다.
 - 높은 명암비, 최소 8:1 키:필
 - 가시광선 메시, 전구, 형광등
 - 깊이에 대한 체적 안개 필수
@@ -110,7 +110,7 @@ lowpoly-style 효율성으로 인한 공포의 이점:
 - 디테일보다 분위기를 우선시하라
 - 불안정한 대안을 사용하여 읽기 쉬운 경로 디자인
 - 환경 스토리텔링 개체를 아껴서 사용하세요.
-- 항상 조명 기술과 협력하십시오.
+- [lighting](../lighting/guide-ko.md)를 참고해 조명을 설정하세요.
 - 플레이어 눈 높이 1.6m의 테스트 장면
 
 ### 피해야 할 작업

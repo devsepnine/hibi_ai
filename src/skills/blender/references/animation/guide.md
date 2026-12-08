@@ -35,7 +35,7 @@ Naming: `AN_[Char]_[Action]_[Variant]`
 2. **Arcs**, Natural limb paths
 3. **Overlap**, Secondary motion offset
 4. **Anticipation**, Wind-up before action
-5. **Exaggeration**, Style-dependent, see style skills
+5. **Exaggeration**, Style-dependent, see style guides
 
 ## Mechanical Animation
 

@@ -12,21 +12,38 @@ tags: bundle, preload, user-intent, hover
 **Example, preload on hover/focus:**
 
 ```tsx
+import { useState } from 'react'
+
 function EditorButton({ onClick }: { onClick: () => void }) {
-  const preload = () => {
-    if (typeof window !== 'undefined') {
-      void import('./monaco-editor')
+  const [error, setError] = useState(false)
+  const [opening, setOpening] = useState(false)
+
+  function preload() {
+    // The open action retries the import and reports any failure.
+    void import('./monaco-editor').catch(() => {})
+  }
+
+  async function openEditor() {
+    setError(false)
+    setOpening(true)
+    try {
+      const editor = await import('./monaco-editor')
+      await editor.init()
+      await onClick()
+    } catch {
+      setError(true)
+    } finally {
+      setOpening(false)
     }
   }
 
   return (
-    <button
-      onMouseEnter={preload}
-      onFocus={preload}
-      onClick={onClick}
-    >
-      Open Editor
-    </button>
+    <>
+      <button disabled={opening} onMouseEnter={preload} onFocus={preload} onClick={openEditor}>
+        Open Editor
+      </button>
+      {error && <span role="alert">Could not open the editor. Try again.</span>}
+    </>
   )
 }
 ```
@@ -34,10 +51,13 @@ function EditorButton({ onClick }: { onClick: () => void }) {
 **Example, preload when feature flag is enabled:**
 
 ```tsx
+import { useEffect } from 'react'
+
 function FlagsProvider({ children, flags }: Props) {
   useEffect(() => {
-    if (flags.editorEnabled && typeof window !== 'undefined') {
-      void import('./monaco-editor').then(mod => mod.init())
+    if (flags.editorEnabled) {
+      // Opening the editor owns initialization and error reporting.
+      void import('./monaco-editor').catch(() => {})
     }
   }, [flags.editorEnabled])
 
@@ -47,4 +67,4 @@ function FlagsProvider({ children, flags }: Props) {
 }
 ```
 
-`typeof window !== 'undefined'` 체크는 SSR에서 preload 모듈이 번들에 포함되지 않게 막아 서버 번들 크기와 빌드 속도를 최적화한다.
+React Effect와 브라우저 이벤트 핸들러는 클라이언트에서 실행된다. 서버 번들에 지연 모듈이 포함되는지는 번들러가 결정한다. 제외가 필요하면 프레임워크의 클라이언트 경계나 빌드 설정을 적용한 뒤 서버 청크를 확인한다.

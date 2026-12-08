@@ -57,11 +57,11 @@ Reference → Proportion Blockout → Body Forms → Limb Connection
 3. 천 두께에 맞게 응고/돌출
 4. 별도의 메쉬: `SM_Char_[Name]_Body`, `SM_Char_[Name]_Cloth_[Piece]`
 5. 천은 NOT가 몸체와 UV를 공유합니다.
-6. 웨이트 페인트는 리깅 스킬을 통해 신체에서 전송됩니다.
+6. [rigging](../rigging/guide-ko.md)에 따라 몸체의 웨이트를 의상으로 전송합니다.
 
 ## 헤어 접근법
 
-| 방법 | 사용 사례 | 스킬 |
+| 방법 | 사용 사례 | 가이드 |
 |--------|----------|-------|
 | 헤어 카드 | 게임 현실감 | uv-workflow + texture-workflow |
 | 스트랜드 곡선 | 시네마틱 | 입자/곡선 시스템 |
@@ -89,7 +89,7 @@ Reference → Proportion Blockout → Body Forms → Limb Connection
 - 얼굴 세부 묘사 전에 비율 설정
 - 계획된 변형에 대한 에지 루프 계획
 - 독특한 메시로 별도의 의류/액세서리
-- 매치 스타일 스킬 방향, 양식화 vs 현실화
+- 매치 스타일 가이드 방향, 양식화 vs 현실화
 - 리깅 핸드오프 전 토폴로지 검증
 
 ### 피해야 할 작업

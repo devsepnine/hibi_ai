@@ -4,13 +4,16 @@ Use this guide when a component is being migrated. Svelte 5 supports legacy comp
 
 ## Quick reference
 
+Check callers for `bind:` before migrating each exported prop. Use a plain prop for one-way input. For an existing `bind:count`, preserve two-way updates with `count = $bindable(0)` in the props destructuring. Initialize the bound parent value when retaining this fallback.
+
 | v4 | v5 |
 |----|----|
-| `export let name` | `let { name } = $props()` |
-| `export let count = 0` | `let { count = 0 } = $props()` |
+| `export let name`, one-way | `let { name } = $props()` |
+| `export let count = 0`, `bind:count` | `let { count = $bindable(0) } = $props()` |
+| `export let count = 0`, one-way | `let { count = 0 } = $props()` |
 | `let x = 0`<br>`$: y = x * 2` | `let x = $state(0)`<br>`const y = $derived(x * 2)` |
-| `$: if (x > 10) warn()` | `$effect(() => { if (x > 10) warn() })` |
-| `$: { /* multi-line */ }` | `$effect(() => { /* multi-line */ })` |
+| `$: if (x > 10) warn()` | Use `$effect` for browser-only warnings. Preserve required SSR warnings in the server execution path. |
+| `$: { /* multi-line */ }` | Use `$derived.by` for a calculation. Choose the execution environment for side effects. |
 | `on:click={fn}` | `onclick={fn}` |
 | `on:click\|preventDefault={fn}` | `onclick={(e) => { e.preventDefault(); fn(e) }}` |
 | `createEventDispatcher(); dispatch('save', x)` | `onsave: (x) => void` callback prop |
@@ -36,10 +39,12 @@ Use this guide when a component is being migrated. Svelte 5 supports legacy comp
 
 ### v5
 
+This caller binds `count` and passes `title` as one-way input.
+
 ```svelte
 <script lang="ts">
   type Props = { title: string; count?: number }
-  let { title, count = 0 }: Props = $props()
+  let { title, count = $bindable(0) }: Props = $props()
 </script>
 ```
 
@@ -69,7 +74,7 @@ v5:
 `$:` in v4 did two things that runes now split:
 
 - **Computed values** → `$derived`
-- **Side effects** → `$effect`
+- **Browser side effects** → `$effect`
 
 ### v4, mixed
 
@@ -77,7 +82,7 @@ v5:
 <script>
   let count = 0
   $: doubled = count * 2                           // computation
-  $: console.log('count changed:', count)          // side effect
+  $: if (typeof window !== 'undefined') console.log('count changed:', count)          // side effect
   $: if (count > 10) count = 0                     // side effect that writes
 </script>
 ```
@@ -90,17 +95,13 @@ v5:
   const doubled = $derived(count * 2)
   $effect(() => { console.log('count changed:', count) })
 
-  // Don't write to a dependency inside $effect — lift to the event handler
   function increment() {
     count = count >= 10 ? 0 : count + 1
   }
 </script>
 ```
 
-The third case, writing to a dep inside a `$:`, was subtly broken in
-v4 and is explicitly a pattern-smell in v5. If you port it
-mechanically to `$effect`, you get an infinite loop. Move the
-condition into whatever event triggered the update.
+The guard settles when the reset makes the count zero. An effect that reads a log array and replaces it with a new array on every run keeps scheduling itself. Move the reset and log append into the increment handler.
 
 ## Events
 
@@ -110,44 +111,49 @@ uses plain attributes.
 ### v4
 
 ```svelte
-<button on:click={handle} on:click|preventDefault={handle2} />
+<button on:click={handle} on:click|preventDefault={handle2}>Run</button>
 ```
 
 ### v5
 
 ```svelte
-<button onclick={handle} />
-<button onclick={(e) => { e.preventDefault(); handle2(e) }} />
+<button onclick={(e) => { handle(e); e.preventDefault(); handle2(e) }}>Run</button>
 ```
 
 The modifiers `|preventDefault`, `|stopPropagation`, `|once`,
 `|capture`, `|self`, `|trusted`, `|nonpassive`, and `|passive` don't
-exist in v5. Replace with ordinary JS:
+apply to event attributes such as `onclick`. Preserve their behavior in the handler:
 
 | v4 modifier | v5 equivalent |
 |-------------|---------------|
-| `preventDefault` | call `e.preventDefault()` at the top |
+| `preventDefault` | call `e.preventDefault()` before the handler it modifies |
 | `stopPropagation` | call `e.stopPropagation()` |
 | `once` | wrap handler to unsubscribe after first call |
-| `capture` | add event listener manually with `addEventListener('click', h, true)`, or use an attachment |
+| `capture` | use a capture event attribute such as `onclickcapture` |
 | `self` | check `e.target === e.currentTarget` |
 | `trusted` | check `e.isTrusted` |
-| `passive` / `nonpassive` | use `@attach` with an explicit `addEventListener(..., { passive: ... })` |
+| `passive` / `nonpassive` | register the listener with its explicit `passive` option using the version-specific lifecycle below |
+
+On Svelte 5.29 and later, `{@attach listen}` calls the attachment with the element. Return a function that removes the listener. On earlier Svelte 5 versions, use a `use:listen` action and return an object whose `destroy` method removes it. Use the same handler and capture setting for registration and removal.
 
 ## Event dispatchers → callback props
 
 v4:
 ```svelte
 <!-- Counter.svelte -->
-<script>
+<script lang="ts">
   import { createEventDispatcher } from 'svelte'
   const dispatch = createEventDispatcher<{ change: number }>()
   let n = 0
   function inc() { n++; dispatch('change', n) }
 </script>
-<button on:click={inc}>{n}</button>
+<button type="button" on:click={inc}>{n}</button>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import Counter from './Counter.svelte'
+</script>
 <Counter on:change={(e) => console.log(e.detail)} />
 ```
 
@@ -159,9 +165,13 @@ v5:
   let n = $state(0)
   function inc() { n++; onchange?.(n) }
 </script>
-<button onclick={inc}>{n}</button>
+<button type="button" onclick={inc}>{n}</button>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import Counter from './Counter.svelte'
+</script>
 <Counter onchange={(n) => console.log(n)} />
 ```
 
@@ -176,8 +186,12 @@ v4:
 ```svelte
 <!-- Card.svelte -->
 <div class="card"><slot /></div>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import Card from './Card.svelte'
+</script>
 <Card>Hello</Card>
 ```
 
@@ -189,8 +203,12 @@ v5:
   let { children }: { children?: Snippet } = $props()
 </script>
 <div class="card">{@render children?.()}</div>
+```
 
-<!-- parent (unchanged syntax) -->
+```svelte
+<script>
+  import Card from './Card.svelte'
+</script>
 <Card>Hello</Card>
 ```
 
@@ -199,13 +217,21 @@ v5:
 v4:
 ```svelte
 <!-- List.svelte -->
+<script>
+  export let items
+</script>
 <ul>
   {#each items as item}
     <li><slot {item} /></li>
   {/each}
 </ul>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import List from './List.svelte'
+  const items = [{ url: '/docs', name: 'Docs' }]
+</script>
 <List {items} let:item>
   <a href={item.url}>{item.name}</a>
 </List>
@@ -224,8 +250,13 @@ v5:
     <li>{@render row(item)}</li>
   {/each}
 </ul>
+```
 
-<!-- parent -->
+```svelte
+<script>
+  import List from './List.svelte'
+  const items = [{ url: '/docs', name: 'Docs' }]
+</script>
 <List {items}>
   {#snippet row(item)}
     <a href={item.url}>{item.name}</a>
@@ -253,9 +284,10 @@ runes in `.svelte.ts` modules.
 ```ts
 // cart.ts
 import { writable, derived } from 'svelte/store'
+type Item = { id: string; name: string; qty: number; unitPrice: number }
 export const items = writable<Item[]>([])
 export const total = derived(items, ($items) =>
-  $items.reduce((n, it) => n + it.qty, 0),
+  $items.reduce((n, it) => n + it.qty * it.unitPrice, 0),
 )
 ```
 
@@ -268,24 +300,7 @@ export const total = derived(items, ($items) =>
 
 ### v5
 
-```ts
-// cart.svelte.ts
-let items = $state<Item[]>([])
-const total = $derived(items.reduce((n, it) => n + it.qty, 0))
-
-export const cart = {
-  get items() { return items },
-  get total() { return total },
-  add(it: Item) { items.push(it) },
-}
-```
-
-```svelte
-<script>
-  import { cart } from './cart.svelte'
-</script>
-<p>Total: {cart.total}</p>   <!-- no $ prefix -->
-```
+SSR also shares the v4 module above across requests. Follow the [layout context example](../SKILL.md) to call `createCart()` in each layout instance and read that cart from context in descendants.
 
 Benefits:
 

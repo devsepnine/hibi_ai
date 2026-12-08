@@ -26,7 +26,7 @@ Reach for the matching reference when the situation below appears.
 
 1. **Classify the context using Cynefin.** Gauge how well the problem is understood: `clear` → `complicated` → `complex` → `chaotic`. Lower understanding justifies looser, more flexible coupling; higher understanding justifies tighter, safer coupling. This is the relative yardstick for every later choice. See `references/complexity.md`.
 2. **Pick a coupling strategy.** Name the coupling you are creating and grade its strength using the module, connascence, and domain models. Push toward weaker, more explicit coupling unless the change rate justifies the cost. See `references/coupling-models.md`.
-3. **Enforce one-way dependency.** Requests imply knowing the target, so direction of interaction fixes the direction of dependency. Keep dependencies acyclic and linear, as in pipelining, so cause and effect stay traceable and partial edits stay safe. See `references/monorepo.md` and `references/ai-ownership.md`.
+3. **Enforce one-way dependency.** Trace runtime calls separately from source dependencies. Identify source dependencies by imports and ownership of the contracts they reference. Keep dependencies acyclic and linear, as in pipelining, so cause and effect stay traceable and partial edits stay safe. See `references/monorepo.md` and `references/ai-ownership.md`.
 4. **Keep abstraction consistent.** Expose abstracted knowledge, never concrete internals, and apply one consistent abstraction criterion per module/layer, because inconsistent abstraction makes modularization meaningless. See `references/abstraction.md`.
 
 ## Quick Reference

@@ -14,6 +14,10 @@ Use the project and deployment environment the user requested. In the CLI exampl
 
 Both fallback scripts upload to a separate claimable preview. If authentication fails for a requested team, linked project, or production environment, report the authentication issue. Upload to a separate preview only if the user chooses that destination.
 
+For a project that declares Storybook packages, both fallbacks honor `framework` in `vercel.json` first. Otherwise they inspect `buildCommand`, then the package.json build script. For example, `next build` selects Next.js and `storybook build` selects Storybook. With no build command, the fallback checks the dependencies. If a command exists but a shell branch or external script makes its target uncertain, the preset stays unset whether or not the project declares Vite directly.
+
+If npm selects another workspace or project directory, the fallback leaves the preset unset. This includes `-C web` and `npm_config_workspace=web`. Arguments after npm’s `--` are passed to the script.
+
 ## Step 1: Gather Project State
 
 Run all four checks before deciding which method to use:
@@ -192,7 +196,7 @@ Check CLI availability in the current session. The Codex fallback can handle a r
 
 For a CLI deployment, inspect its exact URL or ID with `vercel inspect <url> --wait --timeout=5m`. Report the observed build state. For a Git deployment, inspect the commit check for the target environment.
 
-The fallback prints JSON with the preview and claim URLs after the upload is accepted. Exit 0 indicates the preview endpoint returned HTTP 2xx. Exit 2 means verification is incomplete. Share the URLs and the observed status in either case. Report the build as ready only when Vercel confirms that state. The scripts use Bash, Git, tar, curl and Python 3. Archive inputs require Python’s tar extraction filters.
+The fallback prints JSON with the preview and claim URLs after the upload is accepted. Exit 0 indicates the preview endpoint returned HTTP 2xx. Exit 2 means verification is incomplete. Share the URLs and the observed status in either case. Report the build as ready only when Vercel confirms that state. The scripts use Bash, Git, tar, curl and Python 3. For a `.tgz` input the scripts select a python3 on PATH with tarfile.data_filter. If none is available, add Python 3.12 or newer to PATH and retry, or pass the project directory.
 
 ---
 

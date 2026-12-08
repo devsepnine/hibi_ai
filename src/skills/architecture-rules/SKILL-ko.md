@@ -61,7 +61,7 @@ ls .dependency-cruiser.* .eslintrc* eslint.config.* importlinter* .importlinter 
 
 ### 5. Q&A로 회색 지대를 정리한다
 
-`AskUserQuestion`으로 한 번에 최대 네 개씩 묻는다. 질문마다 증거를 싣는다: 횟수, 반례 경로, 각 답이 그 파일들에 의미하는 바. 권장 답을 이유와 함께 맨 앞에 둔다. 답은 보통 다음 중 하나다:
+사용 가능한 질문 도구나 채팅으로 한 번에 최대 네 가지를 묻는다. 질문마다 증거를 싣는다: 횟수, 반례 경로, 각 답이 그 파일들에 의미하는 바. 권장 답을 이유와 함께 맨 앞에 둔다. 답은 보통 다음 중 하나다:
 
 - **규칙으로 만든다**: 반례는 고쳐야 할 알려진 위반이 된다.
 - **예외를 허용한다**: 이름 붙은 경로로 범위를 좁히고 이유를 적는다.
@@ -79,7 +79,7 @@ ls .dependency-cruiser.* .eslintrc* eslint.config.* importlinter* .importlinter 
 - **Rule**: 에이전트가 diff와 대조해 확인할 수 있는 한 문장.
 - **Why**: 사용자의 답이나 증거. 지어낸 이유는 안 된다.
 - **Evidence**: 횟수와 그것을 측정한 명령.
-- **Exceptions**: 이유가 붙은 경로, 또는 `none`.
+- **Exceptions**: 이유가 붙은 경로, 또는 `none`. Exceptions와 표의 Path 열에는 리터럴 경로를 쓴다. 대괄호는 파일명에 포함된다. glob을 설명할 때는 Rule이나 Evidence에 둔다. 검사기가 예전 문서의 예외 줄을 표시하면 경로마다 한 줄씩 경로와 사유를 옮긴다.
 - **Enforced by**: 그것을 검사하는 lint 규칙, 초안을 제안했다면 `draft: <tool>`, 리뷰어만 검사할 수 있다면 `review`.
 
 알려진 위반은 별도 섹션에 규칙 ID와 결정, 즉 fix 또는 accepted와 함께 둔다. 문서는 약 300줄 아래로 유지한다. 설명이 아니라 경로를 쓰고, 줄 번호는 흔들리므로 쓰지 않는다.
@@ -90,17 +90,19 @@ ls .dependency-cruiser.* .eslintrc* eslint.config.* importlinter* .importlinter 
 
 초안은 답변에 보여 준다. 사용자 동의 없이 패키지를 설치하거나, 설정 파일을 추가하거나, 빌드를 바꾸지 않는다. 도구가 이미 설치되어 있으면 초안을 check 모드로 한 번 실행하고 걸린 것을 보고한다. 6단계의 알려진 위반이 정확히 그 목록이어야 한다.
 
-그다음 에이전트가 코드를 쓰기 전에 규칙을 읽게 한다. 프로젝트 루트 `AGENTS.md`에 한 줄 포인터를 추가하고, 파일이 없으면 그 한 줄로 새로 만든다. 포인터는 `AGENTS.md` 한 곳에만 둔다. Codex는 이 파일을 직접 읽고, Claude Code는 루트에 `CLAUDE.md`가 없으면 이 파일을 스스로 읽으므로 `CLAUDE.md`를 새로 만들지 않는다. 루트 `CLAUDE.md`가 있으면 Claude Code는 그 파일을 대신 읽으므로 포인터를 가져오게 한다. 이미 `@AGENTS.md`를 가져오거나 그 파일을 가리키는 symlink가 아니면 `@AGENTS.md` 한 줄을 덧붙인다. 그다음 이전 실행이 `CLAUDE.md`에 남긴 포인터 줄이 있으면 지운다. 이제 import가 같은 줄을 전달하기 때문이다. 이 줄들만 바꾸고 파일의 나머지는 그대로 둔다. 이 쓰기는 스킬 산출물의 일부다. `AGENTS.md`에 포인터가 이미 있으면 문서 위치가 바뀐 경우에만 고친다. 변경 사항은 응답에서 알린다:
+그다음 에이전트가 코드를 쓰기 전에 규칙을 읽게 한다. 프로젝트 루트 `AGENTS.md`에 한 줄 포인터를 추가하고, 파일이 없으면 그 한 줄로 새로 만든다. 포인터 원본은 루트 `AGENTS.md`에 둔다. Claude Code에서는 프로젝트 지침 설정과 실제 로드 파일을 확인한다. 기본 설정에서는 작업 디렉터리와 상위 디렉터리의 `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`가 선택에 영향을 준다. 루트 `AGENTS.md`가 이미 로드되면 import를 추가할 필요가 없다. 로드되지 않으면 프로젝트에서 읽는 지침 파일에 상대 경로로 import한다. 루트 `CLAUDE.md`에는 `@AGENTS.md`, `.claude/CLAUDE.md`에는 `@../AGENTS.md`를 쓴다. 기존 import나 symlink를 확인하고, 원본이 로드되는 경로를 확보한 뒤 중복 포인터만 제거한다. 프로젝트 지침을 로드할 수 없는 설정이면 그 한계를 알린다. [Claude Code 지침 파일 선택 기준](https://code.claude.com/docs/en/memory#when-claude-code-reads-agentsmd)
+
+문서 위치가 바뀌면 기존 포인터를 갱신하고, 변경한 파일을 응답에서 알린다.
 
 ```markdown
 - Before adding a module, a file in a new place, or an import across units, check `docs/ARCHITECTURE.md`.
 ```
 
-문서를 쓰는 것은 콘텐츠 변경이므로 `CLAUDE.md`의 작업 후 리뷰 게이트가 적용된다.
+문서를 작성한 뒤 프로젝트 지침에 따라 변경 내용을 리뷰한다.
 
 ### 넘기기 전에 검증한다
 
-저장소 루트에서 이 스킬에 포함된 [검증 스크립트](scripts/check_rules.py)를 Python 3으로 실행한다. 문서가 없거나, 경로가 없거나, 규칙 ID가 중복되거나, 한 규칙 안에서 필드가 빠지거나 값이 비거나 중복되면 종료 코드가 0이 아니다. 통과한 뒤에는 각 증거 명령을 다시 실행해 문서의 횟수가 여전히 맞는지 확인한다.
+저장소 루트에서 이 스킬에 포함된 [검증 스크립트](scripts/check_rules.py)를 Python 3으로 실행한다. 문서가 없거나, 공백을 포함한 경로를 비롯해 인용한 경로가 없거나, 규칙 ID의 형식이 잘못됐거나 중복되거나, 한 규칙 안에서 필드가 빠지거나 값이 비거나 중복되면 종료 코드가 0이 아니다. 통과한 뒤에는 각 증거 명령을 다시 실행해 문서의 횟수가 여전히 맞는지 확인한다.
 
 ## Update mode
 

@@ -49,8 +49,6 @@ let _ = handle.join();
 // (e.g., its channel sender is dropped, its receiver disconnects, the child exits).
 ```
 
-For the cancelable-process pattern, the read threads exit naturally when the child closes its stdout/stderr. So dropping their handles is intentional. Just be conscious of it.
-
 ## 3. Forgetting Panic Hook = Black Terminal Forever
 
 **What**: App panics. You're back at the shell. Type a key, nothing visible. Echo is off, raw mode still on. User has to `stty sane` or reopen the terminal.

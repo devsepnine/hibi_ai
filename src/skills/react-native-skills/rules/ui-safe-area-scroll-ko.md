@@ -7,9 +7,7 @@ tags: safe-area, scrollview, layout
 
 ## Use contentInsetAdjustmentBehavior for Safe Areas
 
-콘텐츠를 SafeAreaView로 감싸거나 수동으로 padding을 주는 대신, 루트 ScrollView에
-`contentInsetAdjustmentBehavior="automatic"`을 설정한다. 그러면 iOS가 safe area
-inset을 native로 처리하면서 스크롤 동작도 적절히 유지된다.
+iOS 화면의 루트 ScrollView에서 `contentInsetAdjustmentBehavior="automatic"`을 사용하면 시스템이 스크롤 콘텐츠에 safe area를 반영한다.
 
 **Incorrect, SafeAreaView wrapper:**
 
@@ -64,5 +62,4 @@ function MyScreen() {
 }
 ```
 
-native 방식은 동적인 safe area인 키보드와 툴바를 다루고, 콘텐츠가 status bar
-뒤로 자연스럽게 스크롤되도록 한다.
+iOS는 상태 표시줄이나 내비게이션 바가 차지하는 safe area에 맞춰 스크롤 여백을 조정한다. 키보드 높이 변화까지 자동 반영하려면 `automaticallyAdjustKeyboardInsets`를 별도로 켠다.

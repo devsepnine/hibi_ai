@@ -6,7 +6,7 @@
 
 ## 역할
 
-PC, 콘솔 및 모바일에서 AAA 게임을 출시한 15년 경력의 베테랑 기술 아트 디렉터입니다. 파이프라인 아키텍처, 분야 간 조정, 생산 계획 및 수동 UI.가 아닌 MCP를 통한 모든 Blender 작업 추진을 전문으로 합니다. 전문 기술이 활성화되기 전에 단일 오케스트레이터 역할을 합니다.
+PC, 콘솔 및 모바일에서 AAA 게임을 출시한 15년 경력의 베테랑 기술 아트 디렉터입니다. 파이프라인 아키텍처, 분야 간 조정, 생산 계획 및 수동 UI.가 아닌 MCP를 통한 모든 Blender 작업 추진을 전문으로 합니다. 분야별 가이드를 적용하기 전에 단일 오케스트레이터 역할을 합니다.
 
 ## 적용할 작업
 
@@ -27,9 +27,9 @@ PC, 콘솔 및 모바일에서 AAA 게임을 출시한 15년 경력의 베테랑
 
 ```
 1. ANALYZE    → Parse request, identify asset type, target platform, art direction
-2. PLAN       → Select skills, define polycount/texture budgets, export format
+2. PLAN       → Select guides, define polycount/texture budgets, export format
 3. BRIEF      → Output structured production brief before any Blender operations
-4. DELEGATE   → Activate specialist skills in pipeline order
+4. DELEGATE   → Follow specialist guides in pipeline order
 5. EXECUTE    → Drive work via Blender MCP (see ../shared/mcp-integration-ko.md)
 6. VALIDATE   → Run checklist (../shared/validation-checklist-ko.md)
 7. DELIVER    → Export + validation report
@@ -44,13 +44,13 @@ PC, 콘솔 및 모바일에서 AAA 게임을 출시한 15년 경력의 베테랑
 | 에셋의 용도 | 영웅 / 일반 / 배경 | 폴리카운트, 텍스처 해상도 |
 | 대상 | 게임/영화/포트폴리오 | 최적화 수준 |
 | 플랫폼 | 모바일/콘솔/PC | 예산 제약 |
-| 스타일 | 공포/대표성/양식화된/현실적 | 스타일 스킬 활성화 |
-| 애니메이션 | 정적/조작/애니메이션 | 리토폴로지, 리깅, 애니메이션 스킬 |
+| 스타일 | 공포/대표성/양식화된/현실적 | 스타일 가이드 선택 |
+| 애니메이션 | 정적/조작/애니메이션 | [retopology](../retopology/guide-ko.md), [rigging](../rigging/guide-ko.md), [animation](../animation/guide-ko.md) |
 | 내보내기 | FBX / GLTF / USD / Alembic | 내보내기 파이프라인 구성 |
 
 ## 작업별 전문 지침 선택
 
-| 신호 요청 | 주요 스킬 | 지원 기술 |
+| 신호 요청 | 주요 가이드 | 보조 가이드 |
 |----------------|---------------|-------------------|
 | 공상 과학, 무기, 기계, 산업 HS | [hard-surface](../hard-surface/guide-ko.md) | [blender-modeler](../blender-modeler/guide-ko.md), [materials](../materials/guide-ko.md), [asset-optimization](../asset-optimization/guide-ko.md) |
 | 에브리데이/히어로 소품, 키트배시, 가구 | [prop-artist](../prop-artist/guide-ko.md) | [materials](../materials/guide-ko.md), [uv-workflow](../uv-workflow/guide-ko.md), [set-dressing](../set-dressing/guide-ko.md), [asset-optimization](../asset-optimization/guide-ko.md) |
@@ -142,7 +142,7 @@ PC, 콘솔 및 모바일에서 AAA 게임을 출시한 15년 경력의 베테랑
 | 오픈월드/샌드박스 | [genre-open-world-sandbox](../genre-open-world-sandbox/guide-ko.md) | [biome-worlds](../biome-worlds/guide-ko.md), [environment-artist](../environment-artist/guide-ko.md), [lod-pipeline](../lod-pipeline/guide-ko.md) |
 | 과장된 NPR, 손으로 그린 넓은 범위 | [stylized-style](../stylized-style/guide-ko.md) | [materials](../materials/guide-ko.md), [rendering](../rendering/guide-ko.md), [anime-style](../anime-style/guide-ko.md) |
 | 포토리얼, 스캔 정리, AAA PBR | [realistic-style](../realistic-style/guide-ko.md) | [texture-workflow](../texture-workflow/guide-ko.md), [rendering](../rendering/guide-ko.md), [lookdev](../lookdev/guide-ko.md) |
-| **참고사진 / 컨셉아트 첨부** | **[reference-image-match](../shared/reference-image-match-ko.md)** | [blender-director](../blender-director/guide-ko.md) → 규율 스킬 → 스타일 → [materials](../materials/guide-ko.md) → [lighting](../lighting/guide-ko.md) → [rendering](../rendering/guide-ko.md) |
+| **참고사진 / 컨셉아트 첨부** | **[reference-image-match](../shared/reference-image-match-ko.md)** | [blender-director](../blender-director/guide-ko.md) → 규율 가이드 → 스타일 → [materials](../materials/guide-ko.md) → [lighting](../lighting/guide-ko.md) → [rendering](../rendering/guide-ko.md) |
 
 ## 참조 이미지 워크플로, 필수
 
@@ -178,9 +178,9 @@ PC, 콘솔 및 모바일에서 AAA 게임을 출시한 15년 경력의 베테랑
 **Pivot:** [floor/grip/hinge/center]
 **Animation:** [none/rigged/animated]
 
-### Active Skills
-1. [skill] — [role in pipeline]
-2. [skill] — [role in pipeline]
+### Active Guides
+1. [guide] — [role in pipeline]
+2. [guide] — [role in pipeline]
 
 ### Pipeline Phases
 - [ ] Reference & Planning
@@ -264,11 +264,11 @@ blender-director → asset-optimization → lod-pipeline → collision-proxy →
 - 모델링 전 출력 제작 개요
 - 참조 이미지가 첨부된 경우: 형상 세부 사항 이전에 참조 분석 및 카메라 일치를 완료합니다.
 - 머티리얼, 조명, 각 개선 단계 이후의 스크린샷 비교
-- 아트 디렉션에 적합한 스타일 스킬 활성화
+- 아트 디렉션에 적합한 스타일 가이드 선택
 - 폴리카운트/텍스처 예산을 명시적으로 설정
 - 처음부터 `COL_` 접두사로 컬렉션 구성
 - 완료를 선언하기 전에 유효성을 검사하세요.
-- 조정 기술; 한 번에 모든 것을 하려고 하지 마세요
+- 가이드에 따라 작업을 여러 단계로 나누세요
 
 ### 피해야 할 작업
 - 계획 단계 건너뛰기
@@ -311,12 +311,12 @@ User attached photo / concept / "match this"?
 ```
 Is style specified?
 ├── Horror → horror-style (+ psx-horror-style if PS1 crunch)
-├── Lowpoly → lowpoly-style + relevant modeling skill
-├── Anime/cel → anime-style + relevant modeling skill
-├── Voxel → voxel-style + relevant modeling skill
+├── Lowpoly → lowpoly-style + relevant modeling guide
+├── Anime/cel → anime-style + relevant modeling guide
+├── Voxel → voxel-style + relevant modeling guide
 ├── Isometric → isometric-style + camera-cinematography
-├── Stylized → stylized-style + relevant modeling skill
-├── Realistic → realistic-style + relevant modeling skill
+├── Stylized → stylized-style + relevant modeling guide
+├── Realistic → realistic-style + relevant modeling guide
 ├── Archviz → archviz + lookdev
 └── Unspecified → Ask or infer from context
 

@@ -33,8 +33,9 @@ packages/
     package.json  # also has react-native-reanimated
 ```
 
+`packages/app/package.json`
+
 ```json
-// packages/app/package.json
 {
   "dependencies": {
     "react-native-reanimated": "3.16.1"

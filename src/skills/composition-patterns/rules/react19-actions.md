@@ -1,7 +1,7 @@
 ---
 title: Compose Forms Around Actions, Not Local Loading State
 impact: MEDIUM
-impactDescription: removes prop-drilled pending/error boilerplate; enables progressive enhancement
+impactDescription: shares pending status with form descendants
 tags: react19, actions, forms, useActionState, useFormStatus, composition
 ---
 
@@ -20,10 +20,8 @@ side-effects that aren't really mutations, such as opening a modal or logging.
 ### Benefits over manual state
 
 - **Transitions built-in**: pending state is managed by the form boundary.
-- **Progressive enhancement**: a plain `<form action="/path">` still works
-  if JS is disabled, because Actions reuse the native form contract.
-- **Composable**: children read pending/error via `useFormStatus` or
-  `useActionState` without prop drilling.
+- **Progressive enhancement.** For submission before JavaScript loads, use a server endpoint or a Server Function supported by the framework. The client Action below runs in JavaScript.
+- **Composable.** Descendants read the enclosing form’s pending status with `useFormStatus`.
 
 ### Incorrect, manual pending + error state across props
 
@@ -61,6 +59,7 @@ function SubmitButton({ isSaving }: { isSaving: boolean }) {
 
 ```tsx
 function EditNameForm({ user }: { user: User }) {
+  const [name, setName] = useState(user.name)
   const [error, submitAction, isPending] = useActionState(
     async (_prev: string | null, formData: FormData) => {
       const err = await updateName(String(formData.get('name')))
@@ -71,7 +70,7 @@ function EditNameForm({ user }: { user: User }) {
 
   return (
     <form action={submitAction}>
-      <input name="name" defaultValue={user.name} />
+      <input name="name" value={name} onChange={e => setName(e.target.value)} />
       <SubmitButton />
       {!isPending && error && <p role="alert">{error}</p>}
     </form>
@@ -110,8 +109,7 @@ React discards the optimistic value automatically.
 ### Composition rules of thumb
 
 - The component that **owns** the Action owns the initial state.
-- Children needing pending/error read via `useFormStatus` /
-  `useActionState`, not props.
+- If a child displays an error, pass the parent’s Action result to it through a prop or context.
 - One Action per `<form>`. For multi-button submits, use `formAction`
   on `<button>` to route to different Actions from the same form.
 

@@ -11,7 +11,7 @@ Use this skill for a batch of local repositories. A status request ends with the
 
 1. Use the paths or parent directories the user supplies. Discover repositories within those roots and deduplicate identical checkout paths. Identify the branch and checkout to use for each repository. Use the current branch by default and its configured upstream unless the user specifies another target. For a different local branch, locate the checkout that already has it checked out.
 2. Inspect each checkout's status, including staged, unstaged, and untracked changes and any Git operation in progress. Report detached checkouts, branches with no usable upstream, and missing checkouts as unavailable for update.
-3. For a cached status report, label the comparison as cached. For fresh status or an update, refresh the selected remote branch. Confirm `remote` is the named remote, `remote_ref` is its full `refs/heads/` source, and `tracking_ref` is the matching full `refs/remotes/` destination. Resolve a symbolic remote `HEAD` to its branch before fetching. If fetch fails, report the error and keep that entry out of the update set.
+3. When the upstream remote is `.`, resolve the configured local upstream branch by its full `refs/heads/` name and continue at step 4 without fetching. For a named remote, label a cached status report as cached. For fresh status or an update, refresh the selected remote branch. Confirm `remote` is the named remote, `remote_ref` is its full `refs/heads/` source, and the remote’s configured fetch refspec maps that source to the full destination `tracking_ref`. For a configured upstream, set `branch_ref` to the full local branch ref and read its upstream with `git for-each-ref --format='%(upstream)' "$branch_ref"` and verify that it matches the destination, including custom namespaces. Resolve a symbolic remote `HEAD` to its branch before fetching. If fetch fails, report the error and keep that entry out of the update set.
 
    ```bash
    git -C "$checkout" fetch --no-tags --no-prune --no-prune-tags \
@@ -23,7 +23,7 @@ Use this skill for a batch of local repositories. A status request ends with the
 
 ## Fast-forward the selected checkouts
 
-1. Show which checkouts can advance and why the others are skipped. Apply only within the user's requested scope. An eligible checkout is clean and behind its fetched upstream, with no Git operation in progress. Confirm that its local tip is an ancestor of the target commit.
+1. Show which checkouts can advance and why the others are skipped. Apply only within the user's requested scope. An eligible checkout is clean and behind its verified upstream, with no Git operation in progress. Confirm that its local tip is an ancestor of the target commit.
 2. Just before updating each checkout, confirm its path, branch, local tip, upstream and cleanliness still match the preview. If they changed, hold that checkout and refresh the preview before applying it. Use the recorded upstream commit as `target_commit`.
 
    ```bash

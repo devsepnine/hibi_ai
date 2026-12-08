@@ -49,8 +49,6 @@ let _ = handle.join();
 // (e.g., its channel sender is dropped, its receiver disconnects, the child exits).
 ```
 
-cancelable-process 패턴의 경우, read thread는 자식이 stdout/stderr를 닫을 때 자연스럽게 종료된다. 따라서 그들의 handle을 drop하는 것은 의도적이다. 그저 그것을 의식하라.
-
 ## 3. Forgetting Panic Hook = Black Terminal Forever
 
 **What**: 앱이 panic한다. 셸로 돌아왔다. 키를 입력, 보이는 것 없음. echo가 꺼져 있고, raw mode가 여전히 켜져 있다. 사용자가 `stty sane`하거나 터미널을 재오픈해야 한다.

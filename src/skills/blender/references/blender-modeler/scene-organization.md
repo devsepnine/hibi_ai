@@ -14,7 +14,7 @@
 
 - Parent mechanical sub-parts to root empty: `SM_AssetName_Root`
 - Keep pivot at functional point, hinge, grip, floor
-- Use constraints for mechanical relationships, see rigging skill
+- Use constraints for mechanical relationships, see the [rigging](../rigging/guide.md) guide
 
 ## Asset Browser Integration
 

@@ -24,7 +24,7 @@ $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 [Environment]::SetEnvironmentVariable("Path", "$userPath;$localBin", "User")
 ```
 
-Restart Cursor/Claude Code after installing.
+Restart the MCP client after installation.
 
 ## Step 1: Install Blender Addon
 
@@ -54,7 +54,7 @@ Configure the Blender server in your project's `.cursor/mcp.json` and install uv
 2. Open **Settings → MCP**, verify `blender` server appears
 3. Ensure Blender addon shows **Connected**
 
-If `uvx` is not found from Cursor's GUI, use the full path:
+If Cursor on Windows cannot find `uvx`, use its absolute path.
 
 ```json
 {
@@ -91,7 +91,24 @@ You can also add the server to your project's `.mcp.json`. [Upstream Claude Code
 
 ### Claude Desktop
 
-Edit `claude_desktop_config.json`:
+On macOS, run `command -v uvx` and replace the example executable path in `claude_desktop_config.json` with the absolute path it prints.
+
+```json
+{
+  "mcpServers": {
+    "blender": {
+      "command": "/opt/homebrew/bin/uvx",
+      "args": ["--python", "3.11", "blender-mcp"],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876"
+      }
+    }
+  }
+}
+```
+
+On Windows, use this configuration when uvx is on PATH.
 
 ```json
 {
@@ -111,7 +128,7 @@ Edit `claude_desktop_config.json`:
 ## Step 4: Verify Connection
 
 1. Blender addon: **Connected** status
-2. Cursor: MCP panel shows blender tools
+2. Check that the configured MCP client lists the Blender tools.
 3. Test prompt: *"Get the current Blender scene info"*
 
 Expected tools include scene inspection, object creation, material assignment, viewport screenshots, and Python execution.
@@ -130,7 +147,7 @@ Expected tools include scene inspection, object creation, material assignment, v
 
 | Issue | Fix |
 |-------|-----|
-| `spawn uvx ENOENT` | Use full path to `uvx.exe` in MCP config |
+| `spawn uvx ENOENT` | Set the command to the absolute path of `uvx` on macOS or `uvx.exe` on Windows |
 | Connection refused | Start Blender addon; click Connect |
 | First command fails | Retry, first call sometimes times out |
 | Port conflict | Only run MCP in one client, Cursor OR Claude Desktop |
@@ -139,11 +156,11 @@ Expected tools include scene inspection, object creation, material assignment, v
 
 ## Security Note
 
-The `execute_blender_code` tool runs arbitrary Python in Blender. **Save your `.blend` file before agent sessions.**
+The `execute_blender_code` tool runs arbitrary Python in Blender. Follow the [save guidance](mcp-tools.md) for scene changes. Run read-only queries without saving.
 
-## Skills Integration
+## Using the guides with MCP
 
-Once connected, all skills in this pack prefer MCP execution. See:
+Once connected, follow these guides to run Blender operations through MCP.
 
 - [Blender MCP Integration Rules](mcp-integration.md), Agent protocol
 - [BlenderMCP Tool Catalog](mcp-tools.md), Tool catalog

@@ -101,7 +101,7 @@ Weighted Normal modifier: Keep Sharp enabled
 
 ## Vehicle / Spaceship Specifics
 
-> Prefer **vehicle-artist** for cars, ships, aircraft, and mechs. Use this skill when the vehicle is primarily hard-surface sci-fi detailing under a broader HS brief.
+> Use the [vehicle artist guide](../vehicle-artist/guide.md) for cars, ships, aircraft, and mechs. Use this guide when the vehicle is primarily hard-surface sci-fi detailing under a broader HS brief.
 
 - Establish centerline symmetry early, Mirror modifier
 - Flow lines follow aerodynamic/structural logic

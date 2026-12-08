@@ -33,9 +33,17 @@ Source: <resource or sheet link> · Resource update: <status> · Sheet registrat
 ## QA checklist
 
 - [ ] **1. <behavior to check>**
-  - **Setup**: <only the account, data, or environment needed to reproduce>
-  - **Reproduction steps**: 1. <action> 2. <action>
-  - **Expected result**: <what QA should see or be able to do>
+  - **Setup**: Give the account and data needed to reproduce the behavior.
+    <!-- Keep the next line only for a response driven check. Fill it with verified details. -->
+    **Request** `<HTTP method and path>` · **Response type** `<verified type>` · **Response field** `<nested field path>`
+  - **Reproduction steps**: Number the actions, starting with how to reach the screen.
+  - **Expected result**: Describe a single outcome in one sentence.
+
+    <!-- For multiple branches, replace the sentence above with a table like this example. Use actual response values and screen elements. -->
+    | `notice` | Review banner |
+    |---|---|
+    | `review` | Shown |
+    | `clear` | Hidden |
 
 ## Regression watch
 

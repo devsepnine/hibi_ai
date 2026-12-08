@@ -7,39 +7,43 @@ tags: reanimated, react-compiler, shared-values
 
 ## Use `.get()` and `.set()` for Shared Values with React Compiler
 
-React Compiler가 활성화된 상태에서는 Reanimated shared value의 `.value`를
-직접 읽거나 쓰지 말고 `.get()`과 `.set()`을 사용한다. compiler는 property
-접근을 추적하지 못하므로 명시적 메서드가 올바른 동작을 보장한다.
+이벤트 핸들러에서 공유 값을 바꾸고 animated style에서 읽는다. React Compiler를 사용할 때는 `.get()`과 `.set()`을 쓴다.
 
 **Incorrect, breaks with React Compiler:**
 
 ```tsx
-import { useSharedValue } from 'react-native-reanimated'
+import { Button } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 
-function Counter() {
-  const count = useSharedValue(0)
+function ExpandBar() {
+  const width = useSharedValue(40)
+  const style = useAnimatedStyle(() => ({ width: width.value }))
 
-  const increment = () => {
-    count.value = count.value + 1 // opts out of react compiler
-  }
-
-  return <Button onPress={increment} title={`Count: ${count.value}`} />
+  return (
+    <>
+      <Button title="Expand" onPress={() => { width.value += 10 }} />
+      <Animated.View style={[{ height: 16, backgroundColor: 'blue' }, style]} />
+    </>
+  )
 }
 ```
 
 **Correct, React Compiler compatible:**
 
 ```tsx
-import { useSharedValue } from 'react-native-reanimated'
+import { Button } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 
-function Counter() {
-  const count = useSharedValue(0)
+function ExpandBar() {
+  const width = useSharedValue(40)
+  const style = useAnimatedStyle(() => ({ width: width.get() }))
 
-  const increment = () => {
-    count.set(count.get() + 1)
-  }
-
-  return <Button onPress={increment} title={`Count: ${count.get()}`} />
+  return (
+    <>
+      <Button title="Expand" onPress={() => { width.set(value => value + 10) }} />
+      <Animated.View style={[{ height: 16, backgroundColor: 'blue' }, style]} />
+    </>
+  )
 }
 ```
 

@@ -9,27 +9,27 @@ tags: styling, css, layout, shadows, gradients
 
 Follow these styling patterns for cleaner, more consistent React Native code.
 
-**Always use `borderCurve: 'continuous'` with `borderRadius`:**
+**For continuous corners on iOS 13+, pair borderRadius with borderCurve.**
 
 ```tsx
-// Incorrect
-{ borderRadius: 12 }
+// Default curve
+const rounded = { borderRadius: 12 }
 
 // Correct – smoother iOS-style corners
-{ borderRadius: 12, borderCurve: 'continuous' }
+const continuous = { borderRadius: 12, borderCurve: 'continuous' }
 ```
 
 **Use `gap` instead of margin for spacing between elements:**
 
 ```tsx
 // Incorrect – margin on children
-<View>
+const withMargins = <View>
   <Text style={{ marginBottom: 8 }}>Title</Text>
   <Text style={{ marginBottom: 8 }}>Subtitle</Text>
 </View>
 
 // Correct – gap on parent
-<View style={{ gap: 8 }}>
+const withGap = <View style={{ gap: 8 }}>
   <Text>Title</Text>
   <Text>Subtitle</Text>
 </View>
@@ -48,10 +48,10 @@ Follow these styling patterns for cleaner, more consistent React Native code.
 
 ```tsx
 // Incorrect – third-party gradient library
-<LinearGradient colors={['#000', '#fff']} />
+const libraryGradient = <LinearGradient colors={['#000', '#fff']} />
 
 // Correct – native CSS gradient syntax
-<View
+const nativeGradient = <View
   style={{
     experimental_backgroundImage: 'linear-gradient(to bottom, #000, #fff)',
   }}
@@ -62,25 +62,25 @@ Follow these styling patterns for cleaner, more consistent React Native code.
 
 ```tsx
 // Incorrect – legacy shadow objects or elevation
-{ shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 }
-{ elevation: 4 }
+const legacyShadow = { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 }
+const elevated = { elevation: 4 }
 
 // Correct – CSS box-shadow syntax
-{ boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' }
+const shadow = { boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' }
 ```
 
 **Avoid multiple font sizes. Use weight and color for emphasis:**
 
 ```tsx
 // Incorrect – varying font sizes for hierarchy
-<Text style={{ fontSize: 18 }}>Title</Text>
-<Text style={{ fontSize: 14 }}>Subtitle</Text>
-<Text style={{ fontSize: 12 }}>Caption</Text>
+const largeTitle = <Text style={{ fontSize: 18 }}>Title</Text>
+const subtitle = <Text style={{ fontSize: 14 }}>Subtitle</Text>
+const caption = <Text style={{ fontSize: 12 }}>Caption</Text>
 
 // Correct – consistent size, vary weight and color
-<Text style={{ fontWeight: '600' }}>Title</Text>
-<Text style={{ color: '#666' }}>Subtitle</Text>
-<Text style={{ color: '#999' }}>Caption</Text>
+const boldTitle = <Text style={{ fontWeight: '600' }}>Title</Text>
+const secondary = <Text style={{ color: '#666' }}>Subtitle</Text>
+const muted = <Text style={{ color: '#999' }}>Caption</Text>
 ```
 
 Limiting font sizes creates visual consistency. Use `fontWeight` with bold or semibold

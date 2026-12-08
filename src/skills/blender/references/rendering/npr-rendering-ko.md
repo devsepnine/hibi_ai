@@ -39,4 +39,4 @@ Warm rim color for stylized characters
 
 ## 양식화된 스타일 통합
 
-팔레트 및 과장 수준을 위해 stylized-style 기술을 조정합니다.
+색상 팔레트와 과장 정도는 [stylized-style](../stylized-style/guide-ko.md)를 참고하세요.

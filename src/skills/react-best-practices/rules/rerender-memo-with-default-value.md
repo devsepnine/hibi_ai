@@ -1,38 +1,26 @@
 ---
 
-title: Extract Default Non-primitive Parameter Value from Memoized Component to Constant
+title: Pass a Stable Default Callback to a Memoized Child
 impact: MEDIUM
-impactDescription: restores memoization by using a constant for default value
+impactDescription: preserves child prop identity across parent renders
 tags: rerender, memo, optimization
 
 ---
 
-## Extract Default Non-primitive Parameter Value from Memoized Component to Constant
+## Pass a stable default callback to a memoized child
 
-When memoized component has a default value for some non-primitive optional parameter, such as an array, function, or object, calling the component without that parameter results in broken memoization. This is because new value instances are created on every rerender, and they do not pass strict equality comparison in `memo()`.
-
-To address this issue, extract the default value into a constant.
-
-**Incorrect, `onClick` has different values on every rerender:**
+A default function created each time the parent renders changes the callback prop of its child. A module-level default lets a memoized child receive the same callback. For the memoized component itself, React compares the incoming props before evaluating default parameters.
 
 ```tsx
-const UserAvatar = memo(function UserAvatar({ onClick = () => {} }: { onClick?: () => void }) {
-  // ...
+import { memo } from 'react'
+
+const AvatarButton = memo(function AvatarButton({ onClick }: { onClick: () => void }) {
+  return <button onClick={onClick}>Avatar</button>
 })
 
-// Used without optional onClick
-<UserAvatar />
-```
+const NOOP = () => {}
 
-**Correct, stable default value:**
-
-```tsx
-const NOOP = () => {};
-
-const UserAvatar = memo(function UserAvatar({ onClick = NOOP }: { onClick?: () => void }) {
-  // ...
-})
-
-// Used without optional onClick
-<UserAvatar />
+function UserAvatar({ onClick = NOOP }: { onClick?: () => void }) {
+  return <AvatarButton onClick={onClick} />
+}
 ```

@@ -33,7 +33,7 @@ const userNames = users.flatMap(user => {
 ```typescript
 // Extract valid emails from responses
 // Before
-const emails = responses
+const mappedEmails = responses
   .map(r => r.success ? r.data.email : null)
   .filter(Boolean)
 
@@ -45,7 +45,7 @@ const emails = responses.flatMap(r => {
 
 // Parse and filter valid numbers
 // Before
-const numbers = strings
+const mappedNumbers = strings
   .map(s => parseInt(s, 10))
   .filter(n => !isNaN(n))
 

@@ -249,5 +249,5 @@ Palette role `primary`/`secondary`/`success`/`danger`/`background` × strength `
 ## 관련 skill
 
 - 일반 Rust 관용구: `rust-best-practices`
-- UI가 터미널이라면: 이 프로젝트의 `ratatui`
+- UI가 터미널이라면: 이 프로젝트의 `ratatui-rs`
 - iced 상태 로직과 공유되는 테스팅/에러 패턴: `rust-best-practices` / `tdd-workflow`

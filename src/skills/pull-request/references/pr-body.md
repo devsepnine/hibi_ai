@@ -2,10 +2,7 @@
 
 ## When this template applies
 
-Only as a fallback. If the repository ships its own PR template, that one wins
-without exception. The maintainers chose those sections, and a reviewer looking
-for a field they defined should find it. Use what follows only when the search in
-`SKILL.md` §1 finds nothing.
+First check the target repository’s default branch for a template, then check for a template inherited from its owner’s public `.github` repository. Use the template below only when both checks confirm absence. Report an inaccessible source as unverified.
 
 Trim any section the change does not touch. A template padded with "N/A" rows
 buries the two sections a reviewer actually needs.

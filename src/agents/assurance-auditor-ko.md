@@ -25,9 +25,9 @@ C/D/E 변경에 대해 호출되었다면, 그 사실을 밝히고 assurance 발
 ## Audit Checklist
 
 1. 요청받은 비교 기준과 대상에서 변경된 함수와 분기를 열거한다. 브랜치 검토에는 커밋된 차이를 포함한다. 로컬 작업이 범위에 있으면 스테이징 여부와 관계없이 추적 파일의 변경과 관련 미추적 파일도 확인한다.
-   - **Forward**: 스펙 baseline, 즉 CLAUDE.md "Problem 1-Pager" 또는 `eval-harness` skill의 모든 요구사항에 이를 커버하는 테스트가 하나 이상 있어야 합니다. 커버되지 않은 요구사항을 표시하십시오.
+   - **Forward**: 인계받은 요청 또는 티켓의 요구사항과 인수 조건을 열거하십시오. 프로젝트가 채택한 명세와 eval을 함께 읽고 각 요구사항과 인수 조건을 검증하는 테스트를 확인하십시오. 커버되지 않은 요구사항을 표시하십시오.
    - **Backward**: 변경된 모든 함수/분기가 명시된 요구사항으로 추적되어야 합니다. orphan, 즉 존재하지만 어떤 요구사항도 요청하지 않은 코드를 표시하십시오.
-2. **Structural-coverage adequacy.** 프로젝트의 coverage 명령이 있다면 실행하십시오. Bash를 사용하며, 예를 들어 테스트 러너의 `--coverage`를 씁니다. tier에 따라 statement 그다음 decision/branch coverage에서 게이트하되, 실제 퍼센트 임계값은 `tdd-workflow` skill에 위임하고 숫자를 임의로 만들지 마십시오. MC/DC는 A-tier의 이상이지만 대부분의 JS/TS/Python 스택은 진정한 MC/DC를 측정할 수 없으므로 aspirational로 취급하고 게이트 기준으로 삼지 마십시오. 커버되지 않은 각 라인/분기를 다음 중 하나로 분류하십시오.
+2. **Structural-coverage adequacy.** 프로젝트의 coverage 명령이 있다면 실행하십시오. Bash를 사용하며, 예를 들어 테스트 러너의 `--coverage`를 씁니다. tier에 따라 statement 그다음 decision/branch coverage에서 게이트하되, 실제 퍼센트 임계값은 `tdd-workflow` skill에 위임하고 숫자를 임의로 만들지 마십시오. MC/DC는 A등급의 기본 권장 목표입니다. 프로젝트가 MC/DC를 요구하면 각 조건의 독립적인 영향을 보여주는 근거를 확인하십시오. 근거가 없으면 요구사항 책임자가 기준을 변경할 때까지 미검증으로 기록하십시오. 커버되지 않은 각 라인/분기를 다음 중 하나로 분류하십시오.
    - **needs-test**: 도달 가능한 동작인데 테스트가 없음. 하나 추가한다.
    - **dead-code**: 도달 불가능; 제거.
    - **deactivated**: 의도적으로 비활성, 예를 들어 feature-flag; 서면 정당화 필요.

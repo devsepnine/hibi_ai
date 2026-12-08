@@ -32,6 +32,8 @@ function Avatar({ url }: { url: string }) {
 **With blurhash placeholder:**
 
 ```tsx
+import { Image } from 'expo-image'
+
 <Image
   source={{ uri: url }}
   placeholder={{ blurhash: 'LGF5]+Yk^6#M@-5c,1J5@[or[Q6.' }}
@@ -44,6 +46,8 @@ function Avatar({ url }: { url: string }) {
 **With priority and caching:**
 
 ```tsx
+import { Image } from 'expo-image'
+
 <Image
   source={{ uri: url }}
   priority="high"

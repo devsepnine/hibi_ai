@@ -147,7 +147,7 @@ input -> [stage A] -> [stage B] -> [stage C] -> output
 
 ### One-way direction
 
-Make a connection flow in **one direction**: a request without a coupled response back. To make a request you must know your target, so request direction is the same thing as **dependency direction**: one-way messaging is one-way dependency. Watch for indirect two-way coupling too: even without a direct round-trip, a long enough cycle through the system can close the loop and make the dependency bidirectional again. Direction also pins down cause-and-effect, just as ordering does.
+Trace the sequence of runtime messages and the graph of source imports separately. When a use case calls its own port, the request reaches the injected adapter, and the adapter imports the port from the use case. Check indirect paths in the import graph for cycles.
 
 ```
 good:   A -----> B -----> C

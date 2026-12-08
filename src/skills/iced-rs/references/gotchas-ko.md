@@ -69,19 +69,23 @@ fn view(&self) -> Element<'_, Message> {
 
 **What**: state를 `(u64,)`에서 `Connection`을 보유하는 struct로 전환했고 갑자기 `iced::run`이 컴파일되지 않는다.
 
-**Why**: `iced::run`은 초기 값을 구성할 수 있도록 `State: Default`가 필요하다. non-default 필드를 가진 struct는 `Default`를 impl할 수 없다.
-
-**Fix**: `iced::application()`으로 옮긴다. 거기서 `new` 함수를 제공한다:
+**초기 상태 구성.** `iced::run`은 상태 타입의 `Default` 구현으로 초기값을 만든다. 필드에 `Default`가 없으면 자동 derive는 실패하지만, 유효한 초기값이 있으면 상태에 직접 구현할 수 있다.
 
 ```rust
-iced::application(App::new, App::update, App::view).run()
+use std::num::NonZeroUsize;
 
-impl App {
-    fn new() -> (Self, Task<Message>) {
-        (Self { conn: Connection::open().unwrap(), ... }, Task::none())
+struct App {
+    page_size: NonZeroUsize,
+}
+
+impl Default for App {
+    fn default() -> Self {
+        Self { page_size: NonZeroUsize::MIN }
     }
 }
 ```
+
+외부 설정이 필요하거나 연결 실패를 화면에 표시해야 하면 `iced::application(App::new, App::update, App::view)`에 초기화 함수를 제공한다. 함수에서 초기 상태와 필요한 시작 Task를 반환하고, 실패 시 앱이 표시할 상태를 정한다.
 
 ## 4. `tokio::spawn` Inside `update` Vanishes Into the Void
 

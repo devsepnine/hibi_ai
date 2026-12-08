@@ -46,22 +46,22 @@ primitive state라면 re-render 전에 값을 비교할 필요가 없다.
 **Incorrect, unnecessary comparison for primitive state:**
 
 ```tsx
-const [size, setSize] = useState<Size | undefined>(undefined)
+const [width, setWidth] = useState<number | undefined>(undefined)
 
 const onLayout = (e: LayoutChangeEvent) => {
-  const { width, height } = e.nativeEvent.layout
-  setSize((prev) => (prev === width ? prev : width))
+  const { width: nextWidth } = e.nativeEvent.layout
+  setWidth((prev) => (prev === nextWidth ? prev : nextWidth))
 }
 ```
 
 **Correct, sets primitive state directly:**
 
 ```tsx
-const [size, setSize] = useState<Size | undefined>(undefined)
+const [width, setWidth] = useState<number | undefined>(undefined)
 
 const onLayout = (e: LayoutChangeEvent) => {
-  const { width, height } = e.nativeEvent.layout
-  setSize(width)
+  const { width: nextWidth } = e.nativeEvent.layout
+  setWidth(nextWidth)
 }
 ```
 

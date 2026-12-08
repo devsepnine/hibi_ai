@@ -66,13 +66,9 @@ class MarketService {
   // ... no SQL, no HTTP here
 }
 
-// middleware: cross-cutting (auth, logging, rate-limit)
-export const withAuth = (handler) => async (req, res) => {
-  const user = await verifyToken(req.headers.authorization)
-  req.user = user
-  return handler(req, res)
-}
 ```
+
+The [Pages API middleware example](references/repo.md) uses the same JWT verifier as the route handler.
 
 ## Database
 
@@ -135,10 +131,29 @@ Centralized handler covering Zod errors and unknown errors, plus `fetchWithRetry
 
 ### Auth: JWT
 ```typescript
+const credentialErrors = new Set([
+  'jwt malformed', 'invalid token', 'invalid signature', 'invalid algorithm',
+  'jwt signature is required', 'invalid exp value', 'invalid nbf value',
+])
+
 export async function requireAuth(request: Request) {
-  const token = request.headers.get('authorization')?.replace('Bearer ', '')
+  return verifyBearer(request.headers.get('authorization'))
+}
+
+export function verifyBearer(authorization: string | null | undefined) {
+  const token = /^Bearer +([^\s,]+)$/i.exec(authorization ?? '')?.[1]
   if (!token) throw new ApiError(401, 'Missing token', true)
-  return jwt.verify(token, process.env.JWT_SECRET!) as JWTPayload
+  const secret = process.env.JWT_SECRET
+  if (!secret) throw new Error('JWT_SECRET is required')
+  try {
+    return jwt.verify(token, secret) as JWTPayload
+  } catch (error) {
+    if (error instanceof jwt.TokenExpiredError || error instanceof jwt.NotBeforeError ||
+        (error instanceof jwt.JsonWebTokenError && credentialErrors.has(error.message))) {
+      throw new ApiError(401, 'Invalid token', true)
+    }
+    throw error
+  }
 }
 ```
 

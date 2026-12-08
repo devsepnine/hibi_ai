@@ -67,6 +67,7 @@ fn run(terminal: &mut DefaultTerminal) -> anyhow::Result<()> {
         // Poll instead of block-read so a future tick/channel-recv is possible.
         if event::poll(Duration::from_millis(100))? {
             if let Event::Key(key) = event::read()? {
+                if key.kind != event::KeyEventKind::Press { continue; }
                 match key.code {
                     KeyCode::Char('q') => return Ok(()),
                     KeyCode::Up => counter += 1,
@@ -126,6 +127,7 @@ fn run(terminal: &mut DefaultTerminal, rx: mpsc::Receiver<AppEvent>) -> anyhow::
         // 2) Poll keyboard with short timeout so background events can arrive
         if event::poll(Duration::from_millis(50))? {
             if let Event::Key(key) = event::read()? {
+                if key.kind != event::KeyEventKind::Press { continue; }
                 if key.code == KeyCode::Char('q') { return Ok(()); }
                 state.handle_key(key.code);
             }

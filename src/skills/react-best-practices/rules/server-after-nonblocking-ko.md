@@ -12,7 +12,7 @@ tags: server, async, logging, analytics, side-effects
 **잘못된 예, 응답을 차단:**
 
 ```tsx
-import { logUserAction } from '@/app/utils'
+import { logUserAction, updateDatabase } from '@/app/utils'
 
 export async function POST(request: Request) {
   // Perform mutation
@@ -33,20 +33,14 @@ export async function POST(request: Request) {
 
 ```tsx
 import { after } from 'next/server'
-import { headers, cookies } from 'next/headers'
-import { logUserAction } from '@/app/utils'
+import { logUserAction, updateDatabase } from '@/app/utils'
 
 export async function POST(request: Request) {
   // Perform mutation
   await updateDatabase(request)
   
-  // Log after response is sent
-  after(async () => {
-    const userAgent = (await headers()).get('user-agent') || 'unknown'
-    const sessionCookie = (await cookies()).get('session-id')?.value || 'anonymous'
-    
-    logUserAction({ sessionCookie, userAgent })
-  })
+  const userAgent = request.headers.get('user-agent') || 'unknown'
+  after(() => logUserAction({ userAgent }))
   
   return new Response(JSON.stringify({ status: 'success' }), {
     status: 200,
@@ -55,7 +49,7 @@ export async function POST(request: Request) {
 }
 ```
 
-응답은 즉시 전송되고 로깅은 백그라운드에서 처리된다.
+변경 작업을 마친 뒤 응답한다. 예약된 콜백은 로깅 Promise를 반환하므로 런타임이 작업 완료를 추적할 수 있다.
 
 **대표적인 사용 사례:**
 
@@ -67,7 +61,7 @@ export async function POST(request: Request) {
 
 **중요 사항:**
 
-- `after()`는 응답이 실패하거나 redirect되어도 실행된다
+- 등록을 마친 콜백은 이후 응답이 실패하거나 리디렉션되어도 실행된다
 - Server Actions, Route Handlers, Server Components에서 동작한다
 
 참고: [https://nextjs.org/docs/app/api-reference/functions/after](https://nextjs.org/docs/app/api-reference/functions/after)

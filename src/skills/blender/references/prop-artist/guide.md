@@ -52,7 +52,7 @@ Reference → Scale blockout → Primary volumes → Secondary forms
 - UVs → `uv-workflow`
 - Look → `materials` / `lookdev`
 - Placement → `set-dressing`
-- Ship → `asset-optimization` → `export-pipeline` or engine export skill
+- Ship → [asset-optimization](../asset-optimization/guide.md) → [export-pipeline](../export-pipeline/guide.md) or engine export guide
 
 ## Constraints
 

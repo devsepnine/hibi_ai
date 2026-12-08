@@ -1,18 +1,20 @@
 ---
 title: Per-Request Deduplication with React.cache()
 impact: MEDIUM
-impactDescription: deduplicates within request
+impactDescription: deduplicates reads during a Server Component render
 tags: server, cache, react-cache, deduplication
 ---
 
 ## Per-Request Deduplication with `React.cache()`
 
-Use `React.cache()` for server-side request deduplication. Authentication and database queries benefit most.
+Wrap the lookup with `cache` once at module scope and call that shared function from React Server Components in the same render. Calling it directly outside the React render context executes the lookup again.
 
 **Usage:**
 
 ```typescript
 import { cache } from 'react'
+import { db } from './db'
+import { auth } from './auth'
 
 export const getCurrentUser = cache(async () => {
   const session = await auth()
@@ -23,47 +25,53 @@ export const getCurrentUser = cache(async () => {
 })
 ```
 
-Within a single request, multiple calls to `getCurrentUser()` execute the query only once.
+Components calling `getCurrentUser()` during the same server render share the authentication and user lookup. A new request starts with a fresh cache.
 
-**Avoid inline objects as arguments:**
+**Read two fields with the same ID**
 
-`React.cache()` uses shallow equality, `Object.is`, to determine cache hits. Inline objects create new references each call, preventing cache hits.
+```tsx
+import { cache } from 'react'
+import { db } from './db'
 
-**Incorrect, always cache miss:**
+const getUser = cache((id: number) => db.user.findUnique({ where: { id } }))
 
-```typescript
-const getUser = cache(async (params: { uid: number }) => {
-  return await db.user.findUnique({ where: { id: params.uid } })
-})
+async function UserField({ id, field }: { id: number; field: 'name' | 'bio' }) {
+  const user = await getUser(id)
+  return <span>{user?.[field]}</span>
+}
 
-// Each call creates new object, never hits cache
-getUser({ uid: 1 })
-getUser({ uid: 1 })  // Cache miss, runs query again
+export function Profile() {
+  return <><UserField id={1} field="name" /><UserField id={1} field="bio" /></>
+}
 ```
 
-**Correct, cache hit:**
+The two children call the same function with the same ID, so the database is queried once. For an object argument, the object reference also has to match.
 
-```typescript
-const getUser = cache(async (uid: number) => {
-  return await db.user.findUnique({ where: { id: uid } })
-})
+**Share an object argument**
 
-// Primitive args use value equality
-getUser(1)
-getUser(1)  // Cache hit, returns cached result
+```tsx
+import { cache } from 'react'
+import { db } from './db'
+
+type Params = { id: number }
+const getUser = cache((params: Params) => db.user.findUnique({ where: { id: params.id } }))
+
+async function UserField({ params, field }: { params: Params; field: 'name' | 'bio' }) {
+  const user = await getUser(params)
+  return <span>{user?.[field]}</span>
+}
+
+export function Profile() {
+  const params = { id: 1 }
+  return <><UserField params={params} field="name" /><UserField params={params} field="bio" /></>
+}
 ```
 
-If you must pass objects, pass the same reference:
+Passing a separate `params={{ id: 1 }}` to each child creates two distinct references and runs the lookup twice in that render.
 
-```typescript
-const params = { uid: 1 }
-getUser(params)  // Query runs
-getUser(params)  // Cache hit (same reference)
-```
+**Next.js fetch deduplication**
 
-**Next.js-Specific Note:**
-
-In Next.js, the `fetch` API is automatically extended with request memoization. Requests with the same URL and options are automatically deduplicated within a single request, so you don't need `React.cache()` for `fetch` calls. However, `React.cache()` is still essential for other async tasks:
+Eligible GET reads with the same URL and options can be memoized during a server render. Repeated POST calls can each execute. Other reads and computations can use `React.cache()`.
 
 - Database queries, e.g. Prisma, Drizzle, etc.
 - Heavy computations

@@ -1,16 +1,15 @@
 ---
 title: Wrap Strings in Text Components
 impact: CRITICAL
-impactDescription: prevents runtime crash
+impactDescription: keeps raw text inside text components
 tags: rendering, text, core
 ---
 
 ## Wrap Strings in Text Components
 
-Strings must be rendered inside `<Text>`. React Native crashes if a string is a
-direct child of `<View>`.
+Render visible text inside `<Text>`. A non-empty string directly inside `<View>` creates a raw text child outside a text component.
 
-**Incorrect, crashes:**
+**Incorrect, raw text directly inside View:**
 
 ```tsx
 import { View } from 'react-native'
@@ -18,7 +17,6 @@ import { View } from 'react-native'
 function Greeting({ name }: { name: string }) {
   return <View>Hello, {name}!</View>
 }
-// Error: Text strings must be rendered within a <Text> component.
 ```
 
 **Correct:**

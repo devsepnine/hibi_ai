@@ -31,6 +31,7 @@ export function CreateMarketForm() {
   })
 
   const [errors, setErrors] = useState<FormErrors>({})
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {}
@@ -56,12 +57,13 @@ export function CreateMarketForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    setSubmitError(null)
     if (!validate()) return
 
     try {
       await createMarket(formData)
-    } catch (error) {
-      // Error handling
+    } catch {
+      setSubmitError('Could not create the market. Check the market list before trying again.')
     }
   }
 
@@ -74,6 +76,23 @@ export function CreateMarketForm() {
       />
       {errors.name && <span className="error">{errors.name}</span>}
 
+      <label>
+        Description
+        <textarea value={formData.description}
+          onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
+        />
+      </label>
+      {errors.description && <span className="error">{errors.description}</span>}
+
+      <label>
+        End date
+        <input type="date" value={formData.endDate}
+          onChange={e => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
+        />
+      </label>
+      {errors.endDate && <span className="error">{errors.endDate}</span>}
+
+      {submitError && <p role="alert">{submitError}</p>}
       <button type="submit">Create Market</button>
     </form>
   )
@@ -152,30 +171,17 @@ export function AnimatedMarketList({ markets }: { markets: Market[] }) {
   )
 }
 
-// Modal animations
-export function Modal({ isOpen, onClose, children }: ModalProps) {
+// Animate the content inside the accessible Modal shown below.
+export function AnimatedModal({ isOpen, onClose, children }: ModalProps) {
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-          />
-          <motion.div
-            className="modal-content"
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          >
-            {children}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+    <Modal isOpen={isOpen} onClose={onClose}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+      >
+        {children}
+      </motion.div>
+    </Modal>
   )
 }
 ```
@@ -190,6 +196,14 @@ export function Dropdown({ options, onSelect }: DropdownProps) {
   const [activeIndex, setActiveIndex] = useState(0)
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!isOpen && ['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault()
+      if (options.length > 0) {
+        setActiveIndex(e.key === 'ArrowUp' ? options.length - 1 : 0)
+        setIsOpen(true)
+      }
+      return
+    }
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
@@ -201,7 +215,7 @@ export function Dropdown({ options, onSelect }: DropdownProps) {
         break
       case 'Enter':
         e.preventDefault()
-        onSelect(options[activeIndex])
+        if (activeIndex >= 0 && activeIndex < options.length) onSelect(options[activeIndex])
         setIsOpen(false)
         break
       case 'Escape':
@@ -213,6 +227,7 @@ export function Dropdown({ options, onSelect }: DropdownProps) {
   return (
     <div
       role="combobox"
+      tabIndex={0}
       aria-expanded={isOpen}
       aria-haspopup="listbox"
       onKeyDown={handleKeyDown}
@@ -227,28 +242,31 @@ export function Dropdown({ options, onSelect }: DropdownProps) {
 
 ```typescript
 export function Modal({ isOpen, onClose, children }: ModalProps) {
-  const modalRef = useRef<HTMLDivElement>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const modalRef = useRef<HTMLDialogElement>(null)
+  const notifyOnClose = useRef(false)
 
   useEffect(() => {
-    if (isOpen) {
-      previousFocusRef.current = document.activeElement as HTMLElement
-      modalRef.current?.focus()
-    } else {
-      previousFocusRef.current?.focus()
+    if (!isOpen) return
+    const dialog = modalRef.current
+    if (!dialog) return
+    const trigger = document.activeElement
+    dialog.showModal()
+    notifyOnClose.current = true
+    return () => {
+      notifyOnClose.current = false
+      dialog.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
     }
   }, [isOpen])
 
   return isOpen ? (
-    <div
-      ref={modalRef}
-      role="dialog"
-      aria-modal="true"
-      tabIndex={-1}
-      onKeyDown={e => e.key === 'Escape' && onClose()}
-    >
+    <dialog ref={modalRef} onClose={event => {
+      if (event.target !== event.currentTarget || event.currentTarget.open || !notifyOnClose.current) return
+      notifyOnClose.current = false
+      onClose()
+    }}>
       {children}
-    </div>
+    </dialog>
   ) : null
 }
 ```

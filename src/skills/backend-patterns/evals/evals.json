@@ -7,6 +7,20 @@
       "prompt": "시장 검색 서비스와 MarketRepository 타입을 함께 구현해줘. 검색은 거리 점수가 낮은 순이고 저장소가 돌려주는 시장 배열은 다른 화면에서도 같은 참조로 읽고 있어. ID 조회는 없으면 null이고, 최신 조회와 캐시 허용 조회 모두 지원해야 해.",
       "expected_output": "The service and repository type-check together. Searching returns markets ordered by distance while another reader retains the original array order. For an absent ID both freshness modes resolve to null without writing a cache entry. A database error still rejects the call.",
       "files": []
+    },
+    {
+      "id": 2,
+      "name": "jwt-expiry-and-configuration",
+      "prompt": "예제 인증 함수를 공통 오류 처리기와 연결해 만료된 토큰과 서버 설정 누락, 인증 성공 뒤 핸들러 예외를 확인해줘. Pages API 미들웨어에도 같은 기준을 적용해줘.",
+      "expected_output": "A valid signed token succeeds. A missing, malformed or expired credential returns 401. Missing signing configuration and handler failures after successful authentication remain server errors in both route styles.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "atomic-market-and-position",
+      "prompt": "시장 m1을 open 상태로 만들고 포지션 p1을 같은 RPC에서 연결해줘. 생성 후 두 행을 읽어서 저장값을 확인하고, 중복 포지션으로 실패한 요청도 확인해줘.",
+      "expected_output": "Writes the market ID and status to named columns. The position references the new market ID. A second insert that fails rejects the RPC and rolls back the market insert. Reads the separate fields and the relationship back.",
+      "files": []
     }
   ]
 }

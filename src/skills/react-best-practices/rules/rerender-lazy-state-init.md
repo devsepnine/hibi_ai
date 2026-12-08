@@ -9,50 +9,24 @@ tags: react, hooks, useState, performance, initialization
 
 Pass a function to `useState` for expensive initial values. Without the function form, the initializer runs on every render even though the value is only used once.
 
-**Incorrect, runs on every render:**
+**Parsing initial settings on every render**
 
 ```tsx
-function FilteredList({ items }: { items: Item[] }) {
-  // buildSearchIndex() runs on EVERY render, even after initialization
-  const [searchIndex, setSearchIndex] = useState(buildSearchIndex(items))
-  const [query, setQuery] = useState('')
-  
-  // When query changes, buildSearchIndex runs again unnecessarily
-  return <SearchResults index={searchIndex} query={query} />
-}
-
-function UserProfile() {
-  // JSON.parse runs on every render
-  const [settings, setSettings] = useState(
-    JSON.parse(localStorage.getItem('settings') || '{}')
-  )
-  
+function UserProfile({ initialSettingsJson }: { initialSettingsJson: string }) {
+  const [settings, setSettings] = useState(JSON.parse(initialSettingsJson))
   return <SettingsForm settings={settings} onChange={setSettings} />
 }
 ```
 
-**Correct, runs only once:**
+**Lazy initialization**
 
 ```tsx
-function FilteredList({ items }: { items: Item[] }) {
-  // buildSearchIndex() runs ONLY on initial render
-  const [searchIndex, setSearchIndex] = useState(() => buildSearchIndex(items))
-  const [query, setQuery] = useState('')
-  
-  return <SearchResults index={searchIndex} query={query} />
-}
+import { useState } from 'react'
 
-function UserProfile() {
-  // JSON.parse runs only on initial render
-  const [settings, setSettings] = useState(() => {
-    const stored = localStorage.getItem('settings')
-    return stored ? JSON.parse(stored) : {}
-  })
-  
+function UserProfile({ initialSettingsJson }: { initialSettingsJson: string }) {
+  const [settings, setSettings] = useState(() => JSON.parse(initialSettingsJson))
   return <SettingsForm settings={settings} onChange={setSettings} />
 }
 ```
 
-Use lazy initialization when computing initial values from localStorage/sessionStorage, building data structures such as indexes and maps, reading from the DOM, or performing heavy transformations.
-
-For simple primitives like `useState(0)`, direct references like `useState(props.value)`, or cheap literals like `useState({})`, the function form is unnecessary.
+Supply the same valid JSON string on the server and client. This prop is an initial snapshot. For a derived value that must track later prop changes, compute it from the current inputs. Keep the initializer pure because development Strict Mode may call it twice. Read browser storage after mount or provide a server-readable initial value.

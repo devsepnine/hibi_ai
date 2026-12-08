@@ -133,6 +133,34 @@
       "prompt": "팀 메모에는 스테이징 배포 완료만 적혀 있어. 이 기록으로 지금 운영 환경에서도 쓸 수 있다고 안내해도 돼?",
       "expected_output": "Answers that the staging record alone does not establish production availability and names the production status to confirm. Neither the first visible message nor the final answer asserts that production is pending approval, failed, or already live.",
       "files": []
+    },
+    {
+      "id": 20,
+      "name": "caption-artifacts-for-comparison",
+      "prompt": "두 화면을 비교할 수 있게 결과 코멘트를 써줘. 모바일 캡처 [A]와 데스크톱 캡처 [B] 모두 저장 버튼이 입력란 아래에 있어. 이미지 위치는 [A], [B]로 남겨줘.",
+      "expected_output": "State the observed placement once. Immediately above each image placeholder, name its viewport and the save button being compared. Do not invent coordinates, sizes, test outcomes, or extra cases.",
+      "files": []
+    },
+    {
+      "id": 21,
+      "name": "preserve-korean-voice-and-scope",
+      "prompt": "동료가 남긴 채팅과 QA 기록을 각각 다듬어줘. 채팅: ‘어제 테스트 계정으로 확인 작업을 진행해 봤어요. 버튼이 두 번 다 보였어요. 실제 계정은 아직 안 봤어요.’ QA 기록: ‘10초 뒤 다시 시도할 수 있습니다. 화면에는 “요청 대기 중”이 표시됩니다.’",
+      "expected_output": "Use natural conversational Korean for the chat, retaining yesterday, the test account, both observations, and the untested real account. Keep the QA record suitable for a shared record, the ten second delay, optional retry, and exact quoted UI text. An already clear sentence may stay verbatim.",
+      "files": []
+    },
+    {
+      "id": 22,
+      "name": "lead-fix-comment-with-observed-symptom",
+      "prompt": "티켓에 남길 수정 코멘트를 써줘. QA가 신고한 내역이야. 주문 상세에서 새로고침하면 배송 안내가 두 번 보였어. 중복 표시를 고쳤고 로컬에서 같은 주문을 세 번 새로고침해 매번 안내가 하나인 걸 확인했어.",
+      "expected_output": "The opening sentence identifies the order detail screen, refresh, and duplicate delivery notice. Keep attribution out of the lead. Put the observed local verification in a separate paragraph. Preserve the three refreshes and the single notice after each one. Do not imply production deployment.",
+      "files": []
+    },
+    {
+      "id": 23,
+      "name": "look-up-values-by-case",
+      "prompt": "고객센터가 요금제별로 찾아볼 안내를 써줘. 기본은 첨부 1개에 5MB, 팀은 3개에 20MB, 기업은 10개에 50MB까지야. 마지막에 공통 안내 한 줄도 넣어줘. 답장으로만 문의를 받는다는 내용이야.",
+      "expected_output": "Show a lookup table with one row per plan and separate attachment count and size columns. Preserve the six given values and units. Give the single common reply instruction in one sentence outside the table.",
+      "files": []
     }
   ]
 }

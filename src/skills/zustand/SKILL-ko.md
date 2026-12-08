@@ -42,31 +42,30 @@ export type MyStore = MyState & MyActions;
 
 ## 선택: 객체/배열에는 `useShallow`
 
-v5는 React 기본 reference-equality 동작과 일치한다. 즉, **렌더마다 새 배열이나 객체를 반환하는** selector는 무한 렌더 루프를 일으킨다. `useShallow`로 해결한다.
+상태가 그대로면 selector를 여러 번 읽어도 같은 스냅샷을 반환해야 한다. 최상위 값들이 얕은 비교에서 같을 때는 `useShallow`를 쓴다. 매번 새 배열이나 객체를 만드는 멤버가 있다면 안정적인 원본을 선택하고 컴포넌트에서 결과를 계산한다.
 
 ```typescript
 import { useShallow } from 'zustand/shallow';
 
-// ❌ BAD — new array each render → infinite loop in v5
-const [items, addItem] = useMyStore((s) => [s.items, s.addItem]);
-
-// ✅ GOOD — stable reference via shallow compare
-const [items, addItem] = useMyStore(
-  useShallow((s) => [s.items, s.addItem]),
-);
-
-// ✅ GOOD — individual selectors (no wrapper needed)
-const items = useMyStore((s) => s.items);
-const addItem = useMyStore((s) => s.addItem);
+function useItemActions() {
+  return useMyStore(useShallow((s) => [s.items, s.addItem] as const));
+}
 ```
 
-엄지 손가락 규칙: **단일 필드 selector는 wrapper가 필요 없다**; 튜플, 배열, 객체 리터럴을 반환할 때는 `useShallow`로 감싼다.
+```typescript
+import { useMemo } from 'react';
 
-v4의 equality-function API를 선호한다면 `zustand/traditional`의 `createWithEqualityFn`을 쓸 수 있다. 하지만 `useShallow`가 v5의 권장 경로다.
+function useRows() {
+  const items = useMyStore((s) => s.items);
+  return useMemo(() => items.map((item) => ({ item })), [items]);
+}
+```
+
+기존 equality 함수 API를 유지하려면 `createWithEqualityFn`을 사용한다. `zustand/traditional`을 사용하는 경우 선택적 피어 의존성 `use-sync-external-store`가 필요하다.
 
 ## `subscribeWithSelector`: outside-React 전용
 
-`subscribeWithSelector` 미들웨어는 `.subscribe()`에 selector + equality 인자를 추가한다. 이벤트 브릿지, 로깅, URL 동기화처럼 React 바깥에서 store를 subscribe해야 할 때 **만** 포함시킨다. 컴포넌트 안에서는 `useShallow`가 같은 필요를 커버한다.
+`subscribeWithSelector` 미들웨어는 `.subscribe()`에 selector + equality 인자를 추가한다. 이벤트 브릿지, 로깅, URL 동기화처럼 React 바깥에서 store를 subscribe해야 할 때 **만** 포함시킨다. 렌더링할 때는 store hook에 selector를 전달한다.
 
 ```typescript
 import { create } from 'zustand';
@@ -94,7 +93,6 @@ store가 React 안에서만 소비된다면 표면적을 줄이기 위해 미들
 ```typescript
 import { create } from 'zustand';
 import { devtools, persist, createJSONStorage } from 'zustand/middleware';
-import type {} from '@redux-devtools/extension'; // devtools typing
 
 export const useMyStore = create<MyStore>()(
   devtools(
@@ -118,7 +116,7 @@ export const useMyStore = create<MyStore>()(
 
 ## 초기 state + reset
 
-`reset()`과 v5의 `store.getInitialState()`가 동기화 상태로 유지되도록 `initialState`를 한 번만 추출한다.
+`reset()`과 `store.getInitialState()`가 동기화 상태로 유지되도록 `initialState`를 한 번만 추출한다.
 
 ```typescript
 const initialState: MyState = {
@@ -128,7 +126,7 @@ const initialState: MyState = {
 // inside the store:
 reset: () => set(initialState),
 
-// or, v5 API — good for "reset all stores on logout":
+// Restore the initial snapshot, including actions.
 useMyStore.setState(useMyStore.getInitialState(), true);
 ```
 
@@ -138,10 +136,19 @@ store가 ~5개 action을 넘거나 여러 도메인에 걸치면, typed slice로
 
 짧은 버전:
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 
-const createBearSlice: StateCreator<Bear & Fish, [], [], Bear> = (set) => ({ ... });
-const createFishSlice: StateCreator<Bear & Fish, [], [], Fish> = (set) => ({ ... });
+type Bear = { bears: number; addBear: () => void };
+type Fish = { fishes: number; addFish: () => void };
+
+const createBearSlice: StateCreator<Bear & Fish, [], [], Bear> = (set) => ({
+  bears: 0,
+  addBear: () => set((s) => ({ bears: s.bears + 1 })),
+});
+const createFishSlice: StateCreator<Bear & Fish, [], [], Fish> = (set) => ({
+  fishes: 0,
+  addFish: () => set((s) => ({ fishes: s.fishes + 1 })),
+});
 
 export const useJungleStore = create<Bear & Fish>()((...a) => ({
   ...createBearSlice(...a),
@@ -160,7 +167,7 @@ export const useJungleStore = create<Bear & Fish>()((...a) => ({
 
 ## 통합 단계
 
-1. `src/frontend/src/store/<domain>.ts`에 store 생성
-2. `src/frontend/src/store/index.ts`에서 export
-3. `src/frontend/src/store/<domain>.test.ts`에 테스트 추가
+1. 요청에 스토어 경로가 있으면 그 위치를 사용한다. 경로가 없으면 스토어를 사용할 앱의 소스 루트를 확인하고 기존 스토어 옆이나 해당 기능 디렉터리에 둔다.
+2. 이웃 스토어의 import 방식을 따른다. 공용 index를 사용하면 그 파일에서 새 스토어를 export한다.
+3. 앱의 테스트 러너가 찾는 위치와 이름으로 스토어 테스트를 추가한다.
 4. store에 devtools가 필요하면 Redux DevTools 익스텐션이 설치돼 있는지 확인

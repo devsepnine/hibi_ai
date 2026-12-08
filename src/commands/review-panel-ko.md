@@ -8,7 +8,7 @@ effort: high
 
 # Review Panel
 
-`CLAUDE.md` §9의 티어가 A나 B인 diff를 위한 독립 리뷰다. `$ARGUMENTS`는 파일, PR 번호, 기준 브랜치 중 하나를 대상으로 지정한다. 없으면 커밋되지 않은 diff를, 그다음 `git diff main...HEAD`를 쓴다. C에서 E 티어 diff라면 작업 후 `code-reviewer` 게이트 하나로 충분하다. 그렇게 말하고 멈춘다.
+`CLAUDE.md` §9의 티어가 A나 B인 diff를 위한 독립 리뷰다. `$ARGUMENTS`는 파일, PR 번호, 기준 브랜치 중 하나를 대상으로 지정한다. 인자가 없으면 먼저 커밋되지 않은 변경과 ignore되지 않은 미추적 파일을 확인한다. 작업 트리가 깨끗하면 PR의 대상 브랜치 또는 확인한 저장소 기본 브랜치를 기준으로 `git diff <base>...HEAD`를 사용한다. 기준을 확인할 수 없으면 사용자에게 묻는다. C에서 E 티어 diff라면 작업 후 `code-reviewer` 게이트 하나로 충분하다. 그렇게 말하고 멈춘다.
 
 기본 리뷰 게이트는 여전히 `/code-review`나 `code-reviewer` agent이고, 이 패널은 A와 B 티어를 위한 추가 단계다. 독립성은 렌즈 하나씩을 맡은 별개의 agent에서 나온다. 산출물은 판정이다. 수정을 적용하거나 커밋하거나 푸시하지 않는다.
 

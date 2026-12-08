@@ -9,7 +9,7 @@ metadata:
 
 # Vercel React Best Practices
 
-Comprehensive performance optimization guide for React and Next.js applications, maintained by Vercel. Contains 67 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+Comprehensive performance optimization guide for React and Next.js applications, maintained by Vercel. Contains rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
 
 ## When to Apply
 
@@ -30,7 +30,7 @@ Reference these guidelines when:
 - `async-dependencies` Start each asynchronous operation when its own inputs are ready.
 - `async-api-routes` - Start promises early, await late in API routes
 - `async-suspense-boundaries` - Use Suspense to stream content
-- `async-optimistic-ui` - Use `useOptimistic` inside Actions for zero-latency mutations with auto-rollback
+- `async-optimistic-ui` - Show pending saves with `useOptimistic` and handle failures in the Action
 
 ### 2. Bundle Size Optimization, CRITICAL
 
@@ -43,10 +43,10 @@ Reference these guidelines when:
 ### 3. Server-Side Performance, HIGH
 
 - `server-auth-actions` - Authenticate server actions like API routes
-- `server-cache-react` - Use `React.cache()` for per-request deduplication
+- `server-cache-react` - Share reads within a React Server Component render using `React.cache()`
 - `server-cache-lru` - Use LRU cache for cross-request caching
 - `server-dedup-props` - Avoid duplicate serialization in RSC props
-- `server-hoist-static-io` - Hoist static I/O such as fonts and logos to module level
+- `server-hoist-static-io` - Share static asset reads across requests on an instance
 - `server-serialization` - Minimize data passed to client components
 - `server-parallel-fetching` - Restructure components to parallelize fetches
 - `server-parallel-nested-fetching` - Chain nested fetches per item in Promise.all
@@ -63,7 +63,7 @@ Reference these guidelines when:
 
 - `rerender-defer-reads` - Don't subscribe to state only used in callbacks
 - `rerender-memo` - Extract expensive work into memoized components
-- `rerender-memo-with-default-value` - Hoist default non-primitive props
+- `rerender-memo-with-default-value` - Keep default callbacks passed to memoized children stable
 - `rerender-dependencies` - Use primitive dependencies in effects
 - `rerender-derived-state` - Subscribe to derived booleans, not raw values
 - `rerender-derived-state-no-effect` - Derive state during render, not effects
@@ -83,7 +83,7 @@ Reference these guidelines when:
 - `rendering-content-visibility` - Use content-visibility for long lists
 - `rendering-hoist-jsx` - Extract static JSX outside components
 - `rendering-svg-precision` - Reduce SVG coordinate precision
-- `rendering-hydration-no-flicker` - Use inline script for client-only data
+- `rendering-hydration-no-flicker` - Apply the stored theme class before hydration
 - `rendering-hydration-suppress-warning` - Suppress expected mismatches
 - `rendering-activity` - Use Activity component for show/hide
 - `rendering-conditional-render` - Use ternary, not && for conditionals
@@ -113,7 +113,7 @@ Reference these guidelines when:
 
 - `advanced-event-handler-refs` - Store event handlers in refs
 - `advanced-init-once` - Initialize app once per app load
-- `advanced-use-latest` - useLatest for stable callback refs
+- `advanced-use-latest` - Read the latest callback from an Effect Event
 
 ## How to Use
 

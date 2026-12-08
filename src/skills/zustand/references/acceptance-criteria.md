@@ -10,6 +10,8 @@ practices. Includes a Migration section for changes from v4.
 
 ### 1.1 ✅ CORRECT
 
+Zustand v5 exports the same `useShallow` hook from `zustand/shallow` and `zustand/react/shallow`.
+
 ```typescript
 import { create } from 'zustand';
 import { useShallow } from 'zustand/shallow';
@@ -19,22 +21,18 @@ import {
   createJSONStorage,
   subscribeWithSelector,
 } from 'zustand/middleware';
-import { immer } from 'zustand/middleware/immer';
-import type {} from '@redux-devtools/extension'; // for devtools typing
 ```
 
 ### 1.2 ❌ INCORRECT
 
 ```typescript
-// Default import removed in v4+
+// Default import removed in v5
 import create from 'zustand';
 
-// Old path — useShallow moved to 'zustand/shallow' in v5
-import { useShallow } from 'zustand/react/shallow';
-
 // `shallow` as selector equality arg removed from v5 `create`
-// (use `useShallow` hook, or `createWithEqualityFn` from `zustand/traditional`)
+// See the equality-function alternative below.
 import { shallow } from 'zustand/shallow';
+const pair = useStore((state) => [state.a, state.b], shallow);
 ```
 
 ---
@@ -63,7 +61,15 @@ subscribed to from outside React, see §5.
 ### 2.2 ✅ CORRECT: With `get()`
 
 ```typescript
-export const useMyStore = create<MyStore>()((set, get) => ({
+import { create } from 'zustand';
+
+interface CounterWithDouble {
+  count: number;
+  increment: () => void;
+  double: () => void;
+}
+
+export const useMyStore = create<CounterWithDouble>()((set, get) => ({
   count: 0,
   increment: () => set((s) => ({ count: s.count + 1 })),
   double: () => set({ count: get().count * 2 }),
@@ -77,7 +83,10 @@ pair enables type inference through middleware.
 
 ```typescript
 export const useMyStore = create<MyStore>()(
-  devtools((set) => ({ /* ... */ })),
+  devtools((set) => ({
+    count: 0,
+    increment: () => set((s) => ({ count: s.count + 1 }), false, 'counter/increment'),
+  })),
 );
 ```
 
@@ -141,21 +150,18 @@ const increment = useMyStore((s) => s.increment);
 
 ### 4.2 ✅ CORRECT: `useShallow` for arrays, tuples, objects
 
-v5 uses reference equality, so a selector returning a *new array/object each
-render* causes an infinite loop. Wrap with `useShallow`.
+For unchanged state, repeated selector reads must return a stable snapshot. Use `useShallow` when the selected top-level values compare equal. If a member is a newly mapped array or object on every read, select its stable inputs and derive it in the component.
 
 ```typescript
 import { useShallow } from 'zustand/shallow';
 
-// Object literal — wrap
-const { count, isLoading } = useMyStore(
-  useShallow((s) => ({ count: s.count, isLoading: s.isLoading })),
-);
+function useLoadStatus() {
+  return useMyStore(useShallow((s) => ({ count: s.count, isLoading: s.isLoading })));
+}
 
-// Tuple/array — wrap
-const [count, increment] = useMyStore(
-  useShallow((s) => [s.count, s.increment]),
-);
+function useCounter() {
+  return useMyStore(useShallow((s) => [s.count, s.increment] as const));
+}
 ```
 
 ### 4.3 ❌ INCORRECT: Unwrapped multi-field selector
@@ -177,18 +183,18 @@ const { count, isLoading } = useMyStore();
 
 ### 4.5 Alternative: `createWithEqualityFn`
 
-If an existing codebase relies on `create(..., shallow)` equality, migrate
-the specific store to `createWithEqualityFn` from `zustand/traditional`
-rather than refactoring every call site.
+The `zustand/traditional` entry point requires the optional peer `use-sync-external-store`. Add that dependency when choosing this API.
 
 ```typescript
-import { createWithEqualityFn as create } from 'zustand/traditional';
+import { createWithEqualityFn } from 'zustand/traditional';
 import { shallow } from 'zustand/shallow';
 
-const useStore = createWithEqualityFn<MyStore>()((set) => ({ /* ... */ }));
+const useStore = createWithEqualityFn(() => ({ count: 0, text: '' }));
 
 // v4-style selector still works
-const { count, text } = useStore((s) => ({ count: s.count, text: s.text }), shallow);
+function useSummary() {
+  return useStore((s) => ({ count: s.count, text: s.text }), shallow);
+}
 ```
 
 New code should prefer `useShallow`.
@@ -252,7 +258,10 @@ persist(
     name: 'settings-storage',
     version: 2,
     migrate: (persisted: any, fromVersion) => {
-      if (fromVersion < 2) return { ...persisted, theme: persisted.color };
+      if (fromVersion < 2 && persisted?.theme == null && typeof persisted?.color === 'string') {
+        const { color, ...settings } = persisted;
+        return { ...settings, theme: color };
+      }
       return persisted;
     },
   },
@@ -268,7 +277,6 @@ persist(
 ```typescript
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type {} from '@redux-devtools/extension';
 
 export const useMyStore = create<MyStore>()(
   devtools(
@@ -295,18 +303,29 @@ create<MyStore>()(devtools(persist((set) => ({ /* ... */ }), { name: '...' })));
 
 ## 8. Immer Middleware
 
+Install the optional peer `immer` when using `zustand/middleware/immer`.
+
 ### 8.1 ✅ CORRECT
+
+Store a new todo containing the scalar fields the store owns. If the model gains mutable nested data, snapshot those fields as well before inserting them into an Immer draft.
 
 ```typescript
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
+
+type Todo = { id: string; text: string; completed: boolean };
+type TodoStore = {
+  todos: Todo[];
+  addTodo: (todo: Todo) => void;
+  toggleTodo: (id: string) => void;
+};
 
 export const useTodoStore = create<TodoStore>()(
   immer((set) => ({
     todos: [],
     addTodo: (todo) =>
       set((s) => {
-        s.todos.push(todo); // mutation ok inside immer
+        s.todos.push({ id: todo.id, text: todo.text, completed: todo.completed });
       }),
     toggleTodo: (id) =>
       set((s) => {
@@ -357,7 +376,7 @@ See [slices-pattern.md](./slices-pattern.md) for the full guide.
 ### 10.1 ✅ CORRECT
 
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 
 interface UISlice {
   isSidebarOpen: boolean;
@@ -404,7 +423,7 @@ const createUISlice = (set: SetState<AppStore>): UISlice => ({ /* ... */ });
 
 ```typescript
 beforeEach(() => {
-  // v5 API — no need to duplicate initialState manually
+  // Restore the snapshot captured by this store.
   useMyStore.setState(useMyStore.getInitialState(), true);
 });
 
@@ -417,19 +436,22 @@ test('increment advances count', () => {
 ### 11.2 ✅ CORRECT: Global reset registry, e.g., on logout
 
 ```typescript
-import { create as actualCreate, type StateCreator } from 'zustand';
+import { create, type StoreApi } from 'zustand';
 
 const storeResetFns = new Set<() => void>();
 
-export const resetAllStores = () => {
-  storeResetFns.forEach((fn) => fn());
-};
-
-export const create = (<T>() => (creator: StateCreator<T>) => {
-  const store = actualCreate<T>()(creator);
+function registerForReset<T>(store: StoreApi<T>) {
   storeResetFns.add(() => store.setState(store.getInitialState(), true));
-  return store;
-}) as typeof actualCreate;
+}
+
+export function resetAllStores() {
+  storeResetFns.forEach((reset) => reset());
+}
+
+export const useCount = create(() => ({ count: 0 }));
+export const useSettings = create<{ enabled: boolean }>()(() => ({ enabled: true }));
+registerForReset(useCount);
+registerForReset(useSettings);
 ```
 
 ---
@@ -438,21 +460,26 @@ export const create = (<T>() => (creator: StateCreator<T>) => {
 
 | v4 | v5 | Notes |
 |----|----|-------|
-| `create(..., shallow)` in selector | `useShallow((s) => ...)` hook | Preferred |
-| `create(..., shallow)` in selector | `createWithEqualityFn` + `shallow` | Legacy path, use `zustand/traditional` |
-| `from 'zustand/react/shallow'` | `from 'zustand/shallow'` | Path renamed |
-| Manual `initialState` capture | `store.getInitialState()` | New v5 API |
-| Any object/array selector without wrapper | Wrap with `useShallow` | v5 no longer memoizes by default |
+| `useStore(selector, shallow)` | `useShallow((s) => ...)` hook | Preferred |
+| `useStore(selector, shallow)` | `createWithEqualityFn` + `shallow` | Requires `use-sync-external-store` |
+| Manual `initialState` capture | `store.getInitialState()` | Also available in v4.5.7 |
+| Fresh container with stable members | `useShallow` | Select stable inputs first when members are newly allocated |
 
-The key behavioral change: v5 matches React's default reference equality, so
-any selector returning a fresh reference must be wrapped.
+```typescript
+import { useMemo } from 'react';
+
+function useRows() {
+  const items = useMyStore((s) => s.items);
+  return useMemo(() => items.map((item) => ({ item })), [items]);
+}
+```
 
 ---
 
 ## 13. Anti-Patterns Summary
 
 ```typescript
-// ❌ Default import (pre-v4)
+// ❌ Default import (removed in v5)
 import create from 'zustand';
 
 // ❌ Whole-store destructure — re-renders on every state change
@@ -463,9 +490,6 @@ const data = useStore((s) => ({ count: s.count }));
 
 // ❌ Unwrapped tuple selector — infinite loop in v5
 const [a, b] = useStore((s) => [s.a, s.b]);
-
-// ❌ Old useShallow path
-import { useShallow } from 'zustand/react/shallow';
 
 // ❌ Mutating without immer
 set((s) => { s.items.push(item); return s; });

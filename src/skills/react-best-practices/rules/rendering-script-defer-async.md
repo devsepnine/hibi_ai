@@ -59,10 +59,12 @@ export default function Page() {
   return (
     <>
       <Script src="https://example.com/analytics.js" strategy="afterInteractive" />
-      <Script src="/scripts/utils.js" strategy="beforeInteractive" />
+      <Script src="/scripts/utils.js" strategy="afterInteractive" />
     </>
   )
 }
 ```
+
+Reserve `beforeInteractive` for site-wide scripts required before hydration. Place them in the custom `pages/_document` in the Pages Router or in the root `app/layout` in the App Router.
 
 Reference: [MDN Script element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script#defer)

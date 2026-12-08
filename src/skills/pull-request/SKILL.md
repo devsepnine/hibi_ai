@@ -72,15 +72,15 @@ Add user authentication system               # no tracker, or none applies
 
 **Body**: the repository's own template wins unconditionally:
 
+Set `DEFAULT_REF` to the local Git ref for the target repository’s default branch. When several templates are available, select the one requested or prescribed by the repository.
+
 ```bash
-ls .github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE.md \
-   .github/PULL_REQUEST_TEMPLATE/ docs/pull_request_template.md 2>/dev/null
+set -o pipefail
+git -c core.quotePath=false ls-tree -r --name-only "$DEFAULT_REF" |
+  awk 'tolower($0) ~ "^(docs/|[.]github/)?pull_request_template([.]md|/[^/]+)$"'
 ```
 
-Fill that template's sections with the content §2 derives. Only when none
-exists, fall back to `references/pr-body.md`. Do not merge the two. A reviewer
-reading their own template with extra sections spliced in cannot tell what the
-project requires.
+If listing the target repository fails, resolve the ref and retry. If its tree contains no template, inspect the same locations on the default branch of the owner’s public `.github` repository. Run the search in that repository’s checkout or read its tree through the GitHub API. Read the selected template in that repository with `git show "$DEFAULT_REF:$template_path"` or the equivalent read-only API, then fill its sections using §2. Use `references/pr-body.md` only after confirming neither source provides a template. If access fails, report the inherited template as unverified.
 
 **Tracker links**: follow the convention the repo documents, which existing PR bodies
 show. Never hardcode a tracker host.

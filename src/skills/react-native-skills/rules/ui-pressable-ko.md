@@ -13,7 +13,7 @@ tags: ui, pressable, touchable, gestures
 **Incorrect, legacy Touchable components:**
 
 ```tsx
-import { TouchableOpacity } from 'react-native'
+import { Text, TouchableOpacity } from 'react-native'
 
 function MyButton({ onPress }: { onPress: () => void }) {
   return (
@@ -27,7 +27,7 @@ function MyButton({ onPress }: { onPress: () => void }) {
 **Correct, Pressable:**
 
 ```tsx
-import { Pressable } from 'react-native'
+import { Pressable, Text } from 'react-native'
 
 function MyButton({ onPress }: { onPress: () => void }) {
   return (
@@ -41,6 +41,7 @@ function MyButton({ onPress }: { onPress: () => void }) {
 **Correct, Pressable from gesture handler for lists:**
 
 ```tsx
+import { Text } from 'react-native'
 import { Pressable } from 'react-native-gesture-handler'
 
 function ListItem({ onPress }: { onPress: () => void }) {

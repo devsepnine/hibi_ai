@@ -7,6 +7,10 @@ tags: composition, state, context, providers
 
 ## Lift State into Provider Components
 
+The context examples use React 19 or later. In React 18, provide the value with `<Context.Provider>` and read it with `useContext(Context)` at the top level of the component.
+
+The [context interface example](state-context-interface.md) defines the `useComposerContext` hook used below.
+
 Move state management into dedicated provider components. This allows sibling
 components outside the main UI to access and modify state without prop drilling
 or awkward refs.
@@ -79,10 +83,10 @@ function ForwardMessageDialog() {
 **Correct, state lifted to provider:**
 
 ```tsx
-function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
+function ForwardMessageProvider({ messageId, children }: { messageId: string; children: React.ReactNode }) {
   const [state, setState] = useState(initialState)
-  const forwardMessage = useForwardMessage()
-  const inputRef = useRef(null)
+  const forwardMessage = useForwardMessage(messageId)
+  const inputRef = useRef<TextInput | null>(null)
 
   return (
     <Composer.Provider
@@ -95,11 +99,13 @@ function ForwardMessageProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-function ForwardMessageDialog() {
+function ForwardMessageDialog({ messageId }: { messageId: string }) {
   return (
-    <ForwardMessageProvider>
+    <ForwardMessageProvider messageId={messageId}>
       <Dialog>
-        <ForwardMessageComposer />
+        <Composer.Frame>
+          <Composer.Input />
+        </Composer.Frame>
         <MessagePreview /> {/* Custom components can access state and actions */}
         <DialogActions>
           <CancelButton />
@@ -111,7 +117,7 @@ function ForwardMessageDialog() {
 }
 
 function ForwardButton() {
-  const { actions } = use(Composer.Context)
+  const { actions } = useComposerContext()
   return <Button onPress={actions.submit}>Forward</Button>
 }
 ```

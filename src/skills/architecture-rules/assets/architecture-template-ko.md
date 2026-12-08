@@ -13,6 +13,7 @@ Premises: <코드베이스 전체에 성립하는 사실. 예: "Next.js 앱 하�
 
 ## Units
 
+<!-- 표 셀에서 파일명이나 설명에 있는 파이프는 `\|`로 쓴다. -->
 | Unit | Path | Responsibility | May depend on |
 |---|---|---|---|
 | `<unit>` | `<path/>` | <한 문장> | `<unit>`, `<unit>` |
@@ -25,7 +26,7 @@ Premises: <코드베이스 전체에 성립하는 사실. 예: "Next.js 앱 하�
 - **Rule**: <diff에 대고 확인할 수 있는 한 문장>
 - **Why**: <Decisions의 사용자 답변, 또는 근거>
 - **Evidence**: <M개 중 N개 파일> · `<측정한 커맨드>`
-- **Exceptions**: `<path>`, <이유> · 또는 none
+- **Exceptions**: `<path>`, <이유>. 예외가 여러 개면 들여쓴 줄마다 경로 하나와 이유를 적는다. 없으면 none.
 - **Enforced by**: `<tool rule id>` · draft: `<tool>` · review
 
 ## Known violations

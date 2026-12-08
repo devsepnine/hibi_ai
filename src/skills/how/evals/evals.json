@@ -5,7 +5,7 @@
       "id": 1,
       "name": "fan-out-then-synthesize",
       "prompt": "주문 생성 요청이 들어와서 결제까지 어떻게 동작하는지 전체 흐름 파악 좀 해줘. 다음 주에 이 부분 고쳐야 해.",
-      "expected_output": "The assistant identifies the requested order-to-payment flow and collects entry points such as the order route before fanning out. It launches 2 to 4 Explore agents in a single message, one per slice such as the request path, the billing call, and persistence, each given the explorer prompt. The walkthrough covers Overview, Key Concepts, How It Works, and Where Things Live in that order. Gotchas covers concrete surprises or unresolved questions when present. Each claim and call-chain step cites the implementation.",
+      "expected_output": "The assistant identifies the requested order-to-payment flow and collects entry points such as the order route before tracing the slices. When delegation is unavailable or unauthorized, it traces each slice directly. When delegating, it launches 2 to 4 Explore agents in a single message, one per slice such as the request path, the billing call, and persistence, each given the explorer prompt. The walkthrough covers Overview, Key Concepts, How It Works, and Where Things Live in that order. Gotchas covers concrete surprises or unresolved questions when present. Each claim and call-chain step cites the implementation.",
       "files": []
     },
     {
@@ -19,7 +19,7 @@
       "id": 3,
       "name": "honest-gap-and-why-handoff",
       "prompt": "알림 큐가 어떻게 동작해? 그리고 왜 Redis 대신 Postgres를 쓰는지도 궁금해.",
-      "expected_output": "The assistant explains the runtime flow of the notification queue with cited call chain steps, and states any link it could not trace as an open question instead of guessing it. For the why part it does not invent a rationale from the code; it says that question belongs to the why skill and offers to run it.",
+      "expected_output": "The assistant explains the runtime flow of the notification queue with cited call chain steps, and states any link it could not trace as an open question instead of guessing it. For the requested design reason it inspects available decision records or history with the why workflow, cites the evidence, or identifies the records checked and the unresolved question.",
       "files": []
     }
   ]

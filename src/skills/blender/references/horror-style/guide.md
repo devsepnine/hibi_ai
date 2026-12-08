@@ -55,7 +55,7 @@ Do not over-model backgrounds visible only in darkness.
 
 ## Lighting, Horror
 
-Coordinate with lighting skill:
+Coordinate with the [lighting](../lighting/guide.md) guide:
 - High contrast ratio, 8:1 minimum key:fill
 - Visible light source meshes, bare bulb, fluorescent tube
 - Volumetric fog mandatory for depth
@@ -110,7 +110,7 @@ Horror benefits from lowpoly-style efficiency:
 - Prioritize atmosphere over detail
 - Design readable paths with unsettling alternatives
 - Use environmental storytelling objects sparingly
-- Coordinate with lighting skill always
+- Coordinate with the [lighting](../lighting/guide.md) guide always
 - Test scene from player eye height, 1.6m
 
 ### MUST NOT DO

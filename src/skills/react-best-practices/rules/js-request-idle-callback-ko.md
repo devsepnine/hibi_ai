@@ -50,7 +50,8 @@ function handleSearch(query: string) {
 **With timeout for required work:**
 
 ```typescript
-// Ensure analytics fires within 2 seconds even if browser stays busy
+// After 2 seconds the callback is eligible even without idle time.
+// A busy main thread can delay execution beyond the timeout.
 requestIdleCallback(
   () => analytics.track('page_view', { path: location.pathname }),
   { timeout: 2000 }

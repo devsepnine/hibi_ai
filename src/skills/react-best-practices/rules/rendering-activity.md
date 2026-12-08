@@ -23,4 +23,4 @@ function Dropdown({ isOpen }: Props) {
 }
 ```
 
-Avoids expensive re-renders and state loss.
+The hidden menu retains its state and DOM. React can still render it at lower priority when props or context change while it is hidden.

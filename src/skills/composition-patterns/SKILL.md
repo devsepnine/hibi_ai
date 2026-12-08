@@ -26,6 +26,8 @@ Reference these guidelines when:
 
 ## Quick Reference
 
+The context examples use React 19 or later. In React 18, provide the value with `<Context.Provider>` and read it with `useContext(Context)` at the top level of the component.
+
 ### 1. Component Architecture, impact HIGH
 
 - `architecture-avoid-boolean-props` - Use booleans for independent toggles, a discriminated union for exclusive modes, and composition when callers assemble UI elements.

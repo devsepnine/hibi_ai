@@ -31,7 +31,12 @@ src/routes/
 - `[slug]`: required, `/blog/hello`
 - `[[optional]]`: optional, `/blog` 또는 `/blog/hello`
 - `[...rest]`: catch-all, `/docs/a/b/c`
-- `[param=matcher]`: validated, `params.*.ts` matcher 참조
+- `[id=integer]` 라우트는 `src/params/integer.ts`의 matcher를 사용한다.
+
+```ts
+// src/params/integer.ts
+export const match = (value: string) => /^\d+$/.test(value)
+```
 
 ### Route groups `(name)`
 
@@ -83,7 +88,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 규칙:
 
 - universal 파일, 즉 `.ts`이고 `.server.ts`가 아닌 파일에서 `$env/static/private` 또는 `$env/dynamic/private`을 절대 import하지 마라. 컴파일러가 막는다.
-- 반환된 객체는 직렬화된다. function, class instance, proxy는 strip된다. 평이한 데이터를 반환한다.
+- 서버 `load`에서는 일반 객체, Date, Map처럼 devalue로 직렬화할 수 있는 값을 반환한다. 사용자 정의 클래스는 데이터를 일반 객체로 바꿔 반환한다. SvelteKit 2.11 이상에서는 해당 타입을 인코딩하고 디코딩하는 transport hook을 정의할 수 있다.
 - DB connection 같은 request-scoped 서비스는 `locals`를 사용하며, handle hook에서 채운다.
 
 ### Consuming load data
@@ -134,8 +139,8 @@ export const load: PageServerLoad = async ({ locals }) => ({
 })
 
 export const actions: Actions = {
-  // default action: <form method="POST">
-  default: async ({ request, locals }) => {
+  // <form method="POST" action="?/create">
+  create: async ({ request, locals }) => {
     const data = await request.formData()
     const title = String(data.get('title') ?? '').trim()
     if (!title) return fail(400, { title, error: 'Title is required' })
@@ -161,7 +166,7 @@ export const actions: Actions = {
   let { data, form }: { data: PageData; form: ActionData } = $props()
 </script>
 
-<form method="POST" use:enhance>
+<form method="POST" action="?/create" use:enhance>
   <input name="title" value={form?.title ?? ''} />
   {#if form?.error}<p class="err">{form.error}</p>{/if}
   <button>Create</button>
@@ -188,12 +193,17 @@ export const actions: Actions = {
 
 ### Custom enhance behavior
 
+위의 게시글 목록에서 삭제 폼을 다음처럼 바꾸면 성공한 삭제에만 효과를 추가할 수 있다.
+
 ```svelte
-<form method="POST" use:enhance={() => async ({ update, result }) => {
+<form method="POST" action="?/delete" use:enhance={() => async ({ update, result }) => {
   // Run before SvelteKit applies the result
   if (result.type === 'success') confetti()
   await update()          // apply the result (this is what default enhance does)
 }}>
+  <input type="hidden" name="id" value={p.id} />
+  <button>Delete</button>
+</form>
 ```
 
 성공/실패에 사이드 이펙트가 필요할 때, 예를 들어 toast, confetti, optimistic UI에는 커스텀 enhance를 사용한다. 대부분의 폼에는 default enhance가 괜찮다.
@@ -267,15 +277,16 @@ import { env as priv }       from '$env/dynamic/private' // process.env at runti
 
 ## `$app/state` in SvelteKit 2.12+
 
-```ts
-import { page, navigating, updated } from '$app/state'
+```svelte
+<script>
+  import { page, navigating } from '$app/state'
+  const destination = $derived(navigating.to)
+</script>
 
-// Plain reactive access — no $page prefix
-console.log(page.url.pathname, page.params, page.status, page.error)
-
-if (navigating) {
-  console.log('going to', navigating.to?.url.pathname)
-}
+<p>{page.url.pathname}</p>
+{#if destination}
+  <p>Going to {destination.url.pathname}</p>
+{/if}
 ```
 
 legacy 컴포넌트에서 라우트 변경을 추적할 때는 기존 `$app/stores` 구독을 유지한다. SvelteKit 2.12 이상에서 runes로 전환할 때는 마크업이나 파생 식에서 `$app/state`를 읽는다.
@@ -305,16 +316,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 ## Page options
 
-`+page.ts` / `+layout.ts`의 파일별 export:
+정적 문서는 서버 렌더링을 켜 둔 채 해당 경로의 `+page.ts`에 다음 옵션을 선언한다. 빌드 결과 HTML에 본문이 포함된다.
 
 ```ts
-export const prerender = true       // emit as static HTML at build
-export const ssr = false             // SPA: skip server rendering
-export const csr = true              // keep client hydration (default)
-export const trailingSlash = 'never' // url normalization
+export const prerender = true
 ```
 
-진정으로 정적인 페이지, 예를 들어 마케팅이나 문서에 `prerender = true`를 사용한다. deploy 크기와 cold-start 비용을 줄인다. 풀 SSG 사이트는 `adapter-static`과 결합한다.
+브라우저에서만 렌더링할 경로는 해당 `+page.ts`에 다음 옵션을 선언한다. 브라우저가 JavaScript를 실행할 때 본문을 그린다.
+
+```ts
+export const ssr = false
+```
+
+`trailingSlash`는 호스트의 URL 정책에 맞춰 별도로 설정한다.
 
 ## Adapters: quick map
 
@@ -332,8 +346,8 @@ export const trailingSlash = 'never' // url normalization
 ## Common mistakes
 
 - **load에서 `fetch` destructure 없이 fetch**: 글로벌 `fetch`가 쿠키를 운반하지 않고 상대 URL을 해석할 수 없으므로 SSR이 깨진다.
-- **`load`의 long-running 작업**: `load`는 모든 내비게이션마다 실행된다. 캐시하고, `depends` + `invalidate`을 사용하거나, 백그라운드 job으로 옮긴다.
+- **load 데이터 재사용.** 자식 경로 사이를 이동해도 공통 레이아웃은 이전 데이터를 재사용할 수 있다. 추적하는 입력이 바뀌거나 해당 의존성을 무효화하면 load가 다시 실행된다. 외부 데이터 변경 후 갱신하려면 `depends`와 `invalidate`를 사용한다.
 - **`load` 내부에서 `locals` mutate**: `locals`는 `handle`에서 요청당 한 번 설정된다; `load`/`action`에서는 read-only로 취급한다.
 - SvelteKit 2.12 이상의 새 runes 컴포넌트에서 반응형 라우트 값을 읽을 때는 `$app/state`를 사용한다.
 - **form 제출에 `+server.ts` 사용**: progressive enhancement를 잃는다. form action을 사용한다.
-- **서버 `load`에서 직렬화 불가능한 데이터 반환**: class, function, proxy가 조용히 drop된다. plain 객체를 반환한다.
+- **서버 `load`에서 직렬화 불가능한 데이터 반환**: 직렬화 가능한 데이터를 반환한다. 경계를 넘겨야 하는 사용자 정의 타입은 SvelteKit 2.11 이상에서 transport hook을 사용할 수 있다. 이전 버전은 일반 데이터로 변환해 반환한다.

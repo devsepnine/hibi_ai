@@ -15,12 +15,12 @@ tags: javascript, arrays, performance, optimization, comparison
 
 ```typescript
 function hasChanges(current: string[], original: string[]) {
-  // Always sorts and joins, even when lengths differ
-  return current.sort().join() !== original.sort().join()
+  // Always sorts and serializes, even when lengths differ
+  return JSON.stringify(current.toSorted()) !== JSON.stringify(original.toSorted())
 }
 ```
 
-`current.length`가 5이고 `original.length`가 100이어도 두 번의 `O(n log n)` 정렬이 실행된다. 게다가 join하고 문자열 비교까지 추가로 일어난다.
+`current.length`가 5이고 `original.length`가 100이어도 두 번의 `O(n log n)` 정렬이 실행된다. 두 배열을 직렬화하고 문자열을 비교하는 비용도 든다.
 
 **Correct, `O(1)` length check first:**
 
@@ -43,7 +43,6 @@ function hasChanges(current: string[], original: string[]) {
 ```
 
 이 새 접근이 더 효율적인 이유는 다음과 같다.
-- 길이가 다를 때 정렬·join 오버헤드를 피한다
-- join된 문자열에 대한 메모리 소비를 피한다. 큰 배열에서 특히 중요하다
-- 원본 배열을 변경하지 않는다
+- 길이가 다를 때 정렬·직렬화 오버헤드를 피한다
+- 직렬화된 문자열에 대한 메모리 소비를 피한다. 큰 배열에서 특히 중요하다
 - 차이를 발견하면 즉시 return한다

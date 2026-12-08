@@ -71,6 +71,9 @@ useEffect(() => {
   setHeight(isExpanded ? 200 : 0)
 }, [isExpanded])
 
+```
+
+```tsx
 // Correct: derive from state
 const [isExpanded, setIsExpanded] = useState(false)
 const height = isExpanded ? 200 : 0

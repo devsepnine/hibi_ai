@@ -20,7 +20,7 @@ Crunchy low-poly horror. Affine textures. Fog. Limited palette. Tension over fid
 
 ## Vs Related Styles
 
-| Skill | Role |
+| Guide | Role |
 |-------|------|
 | `horror-style` | Broad psychological horror direction |
 | `lowpoly-style` | General PS1/PS2 / Lethal Company |

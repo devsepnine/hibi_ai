@@ -89,9 +89,7 @@ encodes the expected title shape. Typical forms:
 
 ### Wikilinks for vault-internal refs
 
-Obsidian's graph uses `[[...]]` links. Use wikilinks for anything that
-lives in the vault or could live there. Reserve `[text](url)` for external
-references.
+Use `[[Note]]` for new internal references. Obsidian also recognizes Markdown links with URL-encoded vault paths. Preserve existing links that resolve to the intended note.
 
 ```markdown
 - Fixes regression from [[ADR-0009 Sync bundled cache]]      <!-- vault -->
@@ -203,7 +201,6 @@ notes into evergreen ones.
 
 ## Anti-patterns
 
-- **Don't** use `[](path.md)` for vault-internal refs, since it breaks the graph.
 - **Don't** duplicate YAML keys between frontmatter and body.
 - **Don't** invent tag axes such as `#status` or `#year-2026`. Use frontmatter
   fields for structured metadata; reserve tags for topical filters.

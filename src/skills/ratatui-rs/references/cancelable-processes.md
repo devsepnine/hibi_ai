@@ -1,6 +1,6 @@
 # Cancelable Background Processes in TUI
 
-Production pattern for spawning a child process from a TUI while keeping the UI responsive AND letting the user cancel it, Esc / Ctrl+C without quitting the app.
+The TUI stays responsive while a child process runs. Press Esc or q to cancel the running job. Press q when idle to quit the app.
 
 This is the single most important non-obvious pattern in production TUIs. Naive `Command::output()` blocks the event loop, the user can't even press 'q'.
 
@@ -86,18 +86,12 @@ pub fn spawn_cancelable_process(
 
 The TUI side: own a "current cancel sender" so each spawn gets its own fresh channel. Replacing the receiver per spawn means cancellation of job N doesn't kill job N+1.
 
+Add these methods to `ProcessingChannels` from `references/best-practices.md`. Set `processing_active` when starting a job and clear it when the loop receives its completion. The event loop filters for Press before passing the key code to the dispatcher.
+
 ```rust
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc;
 
-pub struct Channels {
-    /// Replaced on each spawn — keeps per-job isolation.
-    pub current_cancel_tx: Sender<()>,
-    pub processing_active: bool,
-}
-
-impl Channels {
-    /// Take the receiver for a new spawn. Replaces internal tx so the
-    /// next call to `cancel()` only affects the NEXT job.
+impl ProcessingChannels {
     pub fn take_cancel_rx(&mut self) -> mpsc::Receiver<()> {
         let (new_tx, new_rx) = mpsc::channel();
         self.current_cancel_tx = new_tx;
@@ -113,13 +107,12 @@ impl Channels {
 **TUI key handler:**
 
 ```rust
-match key.code {
-    KeyCode::Esc | KeyCode::Char('q') if app.processing_active => {
-        app.channels.cancel();
-        // Don't quit the app — just cancel the in-flight job.
+pub fn dispatch_key(app: &mut App, code: KeyCode, channels: &ProcessingChannels) {
+    match code {
+        KeyCode::Esc | KeyCode::Char('q') if channels.processing_active => channels.cancel(),
+        KeyCode::Char('q') => app.should_quit = true,
+        _ => {}
     }
-    KeyCode::Char('q') => app.should_quit = true,
-    _ => {}
 }
 ```
 

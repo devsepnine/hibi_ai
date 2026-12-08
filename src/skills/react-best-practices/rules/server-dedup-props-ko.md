@@ -21,12 +21,18 @@ RSC→client 직렬화는 객체 참조 기준으로 중복 제거하며, 값 �
 **올바른 예, 3개 문자열만 전송:**
 
 ```tsx
-// RSC: send once
 <ClientList usernames={usernames} />
+```
 
-// Client: transform there
+```tsx
 'use client'
-const sorted = useMemo(() => [...usernames].sort(), [usernames])
+
+import { useMemo } from 'react'
+
+export function ClientList({ usernames }: { usernames: string[] }) {
+  const sorted = useMemo(() => usernames.toSorted(), [usernames])
+  return <ul>{sorted.map((name, i) => <li key={i}>{name}</li>)}</ul>
+}
 ```
 
 **중첩 중복 제거 동작:**
@@ -37,11 +43,10 @@ const sorted = useMemo(() => [...usernames].sort(), [usernames])
 - `object[]`: **LOW 영향**: 배열 자체는 중복되지만 중첩 객체는 참조 기준으로 중복 제거됨
 
 ```tsx
-// string[] - duplicates everything
-usernames={['a','b']} sorted={usernames.toSorted()} // sends 4 strings
-
-// object[] - duplicates array structure only
-users={[{id:1},{id:2}]} sorted={users.toSorted()} // sends 2 arrays + 2 unique objects (not 4)
+const usernames = ['a', 'b']
+const users = [{ id: 1 }, { id: 2 }]
+const namesExample = <Names original={usernames} sorted={usernames.toSorted()} />
+const objectsExample = <Users original={users} sorted={users.toSorted((a, b) => a.id - b.id)} />
 ```
 
 **새 참조를 생성해 중복 제거를 깨뜨리는 연산:**
@@ -53,12 +58,12 @@ users={[{id:1},{id:2}]} sorted={users.toSorted()} // sends 2 arrays + 2 unique o
 
 ```tsx
 // Bad
-<C users={users} active={users.filter(u => u.active)} />
-<C product={product} productName={product.name} />
+const withDerived = <C users={users} active={users.filter(u => u.active)} />
+const withName = <C product={product} productName={product.name} />
 
 // Good
-<C users={users} />
-<C product={product} />
+const fromUsers = <C users={users} />
+const fromProduct = <C product={product} />
 // Do filtering/destructuring in client
 ```
 

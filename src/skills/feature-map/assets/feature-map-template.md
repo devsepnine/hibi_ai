@@ -1,6 +1,7 @@
 # <Project> Feature Map
 
 Verified at `<short-sha>` · `<YYYY-MM-DD>` · Structural view: `<docs/CODEMAPS/INDEX.md or "none">`
+Source state: <committed | working tree>
 Premises: <only what holds for every entry, such as "no server, state is localStorage" · "no tests" · "i18n: Lingui, msgid = source text", or delete this line>
 Note: <other documents this is not, such as "`FEATURES.md` at the root is the product roadmap", or delete this line>
 
@@ -10,7 +11,7 @@ On a vague report such as "something in the sidebar is broken" or "the memo fiel
 
 1. **Where** did it happen? → Screen index → candidate feature IDs.
 2. **What words** did they use? → Alias index → narrow the candidates. An alias marked `(ambiguous)` maps to several features, so check each, or ask one question that tells them apart. A row marked `→ none` is something the product does not have.
-3. **What text** did they see? → grep the literal strings listed in the entry.
+3. **What text** did they see? → find the literal text in source files or the decoded string value in a valid JSON translation catalog.
 4. Open the entry's code path top-down; read **Pitfalls** before debugging.
 5. No match anywhere → search the code, then add the missing feature, alias, or string here.
 
@@ -37,6 +38,8 @@ On a vague report such as "something in the sidebar is broken" or "the memo fiel
      Entry files hold entries only, with no Verified-at line. -->
 
 ### `<deposit-memo>`: <one-line purpose in product words>
+
+<!-- Write labels as JSON strings, such as `"Delete \"Draft\"?"` or `"C:\\tmp"`. In table cells, escape a pipe in a filename or description as `\|`. -->
 
 - **Where**: <route / screen → region>, `<route path>`
 - **Aliases**: <inferred words users say>

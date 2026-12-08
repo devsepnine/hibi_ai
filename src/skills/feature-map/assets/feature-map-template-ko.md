@@ -1,6 +1,7 @@
 # <Project> Feature Map
 
 Verified at `<short-sha>` · `<YYYY-MM-DD>` · Structural view: `<docs/CODEMAPS/INDEX.md 또는 "none">`
+Source state: <committed | working tree>
 Premises: <모든 항목에 공통인 것만, 예: "서버 없음, 상태는 localStorage" · "테스트 없음" · "i18n: Lingui, msgid = 원문". 없으면 이 줄 삭제>
 Note: <이 맵과 다른 문서, 예: "루트의 `FEATURES.md` 는 제품 로드맵". 없으면 이 줄 삭제>
 
@@ -10,7 +11,7 @@ Note: <이 맵과 다른 문서, 예: "루트의 `FEATURES.md` 는 제품 로드
 
 1. **어디서** 일어났나? → 화면 인덱스 → 후보 기능 ID.
 2. **어떤 단어**를 썼나? → 별칭 인덱스 → 후보 좁히기. `(ambiguous)` 표시된 별칭은 여러 기능에 걸린다. 전부 확인하거나, 둘을 가르는 질문 하나만 한다. `→ 없음` 행은 제품에 없는 기능이다.
-3. **어떤 문구**를 봤나? → 항목에 적힌 실제 문자열로 grep.
+3. **어떤 문구**를 봤나? → 소스의 실제 문구나 유효한 JSON 번역 카탈로그에서 디코딩한 문자열 값을 찾는다.
 4. 항목의 코드 경로를 위에서부터 연다. 디버깅 전에 **함정**부터 읽는다.
 5. 어디에도 없으면 → 코드를 검색한 뒤, 빠진 기능·별칭·문구를 이 맵에 추가한다.
 
@@ -36,6 +37,8 @@ Note: <이 맵과 다른 문서, 예: "루트의 `FEATURES.md` 는 제품 로드
      docs/features/<화면>.md 를 가리킨다. 항목 파일에는 항목만 두고 Verified at 줄은 넣지 않는다. -->
 
 ### `<deposit-memo>`: <제품 용어로 쓴 한 줄 목적>
+
+<!-- 라벨은 JSON 문자열로 쓴다. 예를 들어 `"Delete \"Draft\"?"`와 `"C:\\tmp"`는 각각 큰따옴표와 역슬래시를 포함한다. 표 셀에서는 파일명이나 설명의 파이프를 `\|`로 쓴다. -->
 
 - **Where**: <라우트 / 화면 → 영역>, `<route path>`
 - **Aliases**: <사용자가 쓰는 말, 추정>

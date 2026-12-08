@@ -11,6 +11,7 @@
         { "id": "uses-ratatui-init", "text": "Code uses ratatui::init() and ratatui::restore() for terminal setup/teardown" },
         { "id": "uses-event-poll", "text": "Code uses event::poll(Duration::from_millis(...)) instead of bare event::read()" },
         { "id": "uses-block-bordered", "text": "Code uses Block::bordered() (or equivalent 0.30 shorthand) instead of Block::default().borders(Borders::ALL)" },
+        { "id": "one-step-per-press", "text": "One Up Press followed by its Release increments the counter exactly once." },
         { "id": "handles-quit-key", "text": "Code matches KeyCode::Char('q') to exit cleanly" }
       ]
     },

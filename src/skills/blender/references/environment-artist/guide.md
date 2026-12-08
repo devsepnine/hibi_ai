@@ -66,7 +66,7 @@ Example: `SM_Env_Wall_Corner_2m`
 | Bush | Cards + cluster | 500 to 2k tris |
 | Grass | Cards or geo nodes scatter | 2 to 50 tris per blade |
 
-Use geometry nodes for scatter; see geometry-nodes skill.
+Use geometry nodes for scatter; see the [geometry-nodes](../geometry-nodes/guide.md) guide.
 
 ## Architecture
 

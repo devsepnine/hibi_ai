@@ -39,4 +39,4 @@ Warm rim color for stylized characters
 
 ## Stylized Style Integration
 
-Coordinate with stylized-style skill for palette and exaggeration levels.
+Coordinate with the [stylized-style](../stylized-style/guide.md) guide for palette and exaggeration levels.

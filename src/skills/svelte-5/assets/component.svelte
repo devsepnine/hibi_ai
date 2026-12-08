@@ -2,7 +2,7 @@
   // -----------------------------------------------------------------------
   // 1) Imports — types first, then Svelte APIs, then local helpers
   // -----------------------------------------------------------------------
-  import type { Snippet } from 'svelte'
+  import { untrack, type Snippet } from 'svelte'
   import { slide } from 'svelte/transition'
 
   // -----------------------------------------------------------------------
@@ -29,7 +29,7 @@
   // -----------------------------------------------------------------------
   // 3) Local reactive state
   // -----------------------------------------------------------------------
-  let expanded = $state(open)
+  let expanded = $state(untrack(() => open))
 
   // -----------------------------------------------------------------------
   // 4) Derived values — pure, no side effects
@@ -38,26 +38,11 @@
   const ariaLabel = $derived(expanded ? `Collapse ${title}` : `Expand ${title}`)
 
   // -----------------------------------------------------------------------
-  // 5) Side effects — only for DOM / subscriptions / external calls,
-  //    never for writing reactive state (that's what event handlers are for)
-  // -----------------------------------------------------------------------
-  $effect(() => {
-    // Example: notify parent on every change, or persist to localStorage.
-    ontoggle?.(expanded)
-  })
-
-  // -----------------------------------------------------------------------
-  // 6) Event handlers
+  // 5) Event handlers
   // -----------------------------------------------------------------------
   function toggle() {
     expanded = !expanded
-  }
-
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      toggle()
-    }
+    ontoggle?.(expanded)
   }
 </script>
 
@@ -65,7 +50,7 @@
   <button
     class="heading"
     onclick={toggle}
-    onkeydown={onKeyDown}
+    type="button"
     aria-expanded={expanded}
     aria-label={ariaLabel}
   >

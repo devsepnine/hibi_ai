@@ -20,11 +20,7 @@ Three constraints keep interconnection complexity in check:
   causality, so you can reason about one stage at a time without holding the
   whole flow in your head. This is what makes partial analysis and partial
   edits possible, which is the pipelining strategy.
-- **Keep connections unidirectional.** A connection is request -> response one
-  way, not a two-way chatty conversation. To send a request you must know the
-  target, so direction is the same thing as dependency direction; one-way
-  direction also fixes the causal order. Watch for large cycles that become
-  bidirectional indirectly even when no single edge is.
+- **Keep connections unidirectional.** Trace runtime calls in order. Check imports and contract ownership for source dependencies, including indirect cycles. An injected adapter can implement a port owned by its caller.
 - **Constrain messages.** Tighten the schema of what crosses the connection so
   invalid input is rejected at the boundary, before it propagates. A permissive
   payload pushes validation downstream where the ripple is already wide.

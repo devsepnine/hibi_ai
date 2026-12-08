@@ -32,14 +32,14 @@ is a file: `rules/<id>.md`, with `rules/<id>-ko.md` as the Korean translation.
 ### 1. Core Rendering: CRITICAL
 
 - `rendering-text-in-text-component` - Wrap text in Text components
-- `rendering-no-falsy-and` - Avoid falsy && for conditional rendering
+- `rendering-no-falsy-and` - Use boolean conditions for numeric JSX children
 
 ### 2. List Performance: HIGH
 
 - `list-performance-virtualize` - Use the project’s virtualized list for long or growing collections.
-- `list-performance-item-memo` - Memoize list item components
+- `list-performance-item-memo` - Pass the fields a memoized row uses
 - `list-performance-callbacks` - Stabilize callback references
-- `list-performance-inline-objects` - Avoid inline style objects
+- `list-performance-inline-objects` - Keep object props passed to memoized rows stable
 - `list-performance-function-references` - Preserve references to unchanged list items
 - `list-performance-images` - Optimize images in lists
 - `list-performance-item-expensive` - Move expensive work outside items
@@ -49,7 +49,7 @@ is a file: `rules/<id>.md`, with `rules/<id>-ko.md` as the Korean translation.
 
 - `animation-gpu-properties` - Prefer transform and opacity when surrounding layout stays fixed.
 - `animation-derived-value` - Use useDerivedValue for computed animations
-- `animation-gesture-detector-press` - Use Gesture.Tap instead of Pressable
+- `animation-gesture-detector-press` - Use Gesture.Tap for animated press feedback
 
 ### 4. Scroll Performance: HIGH
 
@@ -61,9 +61,9 @@ is a file: `rules/<id>.md`, with `rules/<id>-ko.md` as the Korean translation.
 
 ### 6. React State: MEDIUM
 
-- `react-state-minimize` - Minimize state subscriptions
-- `react-state-dispatcher` - Use dispatcher pattern for callbacks
-- `react-state-fallback` - Show fallback on first render
+- `react-state-minimize` - Derive values from existing props and state
+- `react-state-dispatcher` - Use an updater when the next state depends on the previous value
+- `react-state-fallback` - Follow the fallback value until the user chooses
 
 ### 7. State Architecture: MEDIUM
 
@@ -71,7 +71,7 @@ is a file: `rules/<id>.md`, with `rules/<id>-ko.md` as the Korean translation.
 
 ### 8. React Compiler: MEDIUM
 
-- `react-compiler-destructure-functions` - Destructure for React Compiler
+- `react-compiler-destructure-functions` - Preserve method receivers when extracting callbacks
 - `react-compiler-reanimated-shared-values` - Handle shared values with compiler
 
 ### 9. User Interface: MEDIUM
@@ -79,12 +79,12 @@ is a file: `rules/<id>.md`, with `rules/<id>-ko.md` as the Korean translation.
 - `ui-expo-image` - Use the existing image stack and select expo-image when its features are needed.
 - `ui-image-gallery` - Use Galeria for image lightboxes
 - `ui-pressable` - Use Pressable over TouchableOpacity
-- `ui-safe-area-scroll` - Handle safe areas in ScrollViews
-- `ui-scrollview-content-inset` - Use contentInset for headers
+- `ui-safe-area-scroll` - Handle safe areas in iOS ScrollViews
+- `ui-scrollview-content-inset` - Use iOS scroll insets and Android content padding
 - `ui-menus` - Use native context menus
 - `ui-native-modals` - Use native modals when possible
-- `ui-measure-views` - Use onLayout, not `measure()`
-- `ui-styling` - Use StyleSheet.create or Nativewind
+- `ui-measure-views` - Track size with onLayout and optionally measure during mount
+- `ui-styling` - Use padding and gap for spacing and platform-supported visual styles
 
 ### 10. Design System: MEDIUM
 

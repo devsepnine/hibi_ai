@@ -59,10 +59,12 @@ export default function Page() {
   return (
     <>
       <Script src="https://example.com/analytics.js" strategy="afterInteractive" />
-      <Script src="/scripts/utils.js" strategy="beforeInteractive" />
+      <Script src="/scripts/utils.js" strategy="afterInteractive" />
     </>
   )
 }
 ```
+
+사이트 전체에서 hydration 전에 필요한 스크립트만 `beforeInteractive`로 지정한다. Pages Router에서는 `pages/_document`, App Router에서는 루트 `app/layout`에 둔다.
 
 참고: [MDN Script element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script#defer)

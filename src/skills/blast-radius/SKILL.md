@@ -1,6 +1,6 @@
 ---
 name: blast-radius
-description: "Pre-merge blast radius: what a diff breaks beyond itself, proven by running real code. Use when asked what a change could break or if a small diff is safe to merge. 블라스트 레디어스, 뭐가 깨질까, 머지해도 안전해, 사이드 이펙트 검증."
+description: "Pre-merge blast radius: what a diff breaks beyond itself, verified by risk tier. Use when asked what a change could break or if a small diff is safe to merge. 블라스트 레디어스, 뭐가 깨질까, 머지해도 안전해, 사이드 이펙트 검증."
 ---
 
 # Blast Radius
@@ -11,7 +11,7 @@ This is not `dependency-design`: that skill judges coupling while you design; th
 
 ## Don't trust your own writeup
 
-A blast-radius writeup that sounds right is worthless, because it reads as convincing whether or not it is true. Find the one or two facts the change's safety depends on, and prove them by running code.
+A blast-radius writeup that sounds right is worthless, because it reads as convincing whether or not it is true. Find the one or two facts the change's safety depends on, and verify them at the evidence level required for the tier.
 
 ### Evidence ladder
 
@@ -34,23 +34,23 @@ Step 4 is usually one small script that imports the same library version the app
    - When things run: microtasks, effects, unmount and teardown, retries, process restart.
    - What a symbol search misses: JSON an API returns, a DB column, a wire or file format, another language reading the same bytes, a feature flag, config, code three hops downstream.
 4. **Rate each risk honestly**, with a real chance of happening and a real cost if it does. Keep confirmed risks; list checked-and-cleared ones separately. Cite real `file:line`; a search that finds nothing is still an answer; never invent a caller or an API.
-5. **Prove the safety fact.** Write the script or test that runs the real code, run it, and paste the output.
+5. **Prove the safety fact.** Report the step reached and the evidence for it. At step 4 or higher, include the command and its output.
 6. For a wide change, examine persistence, wire contracts, concurrency and timing, and UI separately. Delegate the surfaces in parallel when available and authorized. Otherwise trace them directly. Apply the evidence ladder to each surface and recheck risks found from only one perspective before reporting.
 
 ## What to hand back
 
 ```
 What it does:   <what changed, including the non-obvious part>
-Safe because:   <the one fact>: ladder step N, <proof: command + output, or UNPROVEN>
+Safe because:   <the one fact>: ladder step N, <evidence for this step, or UNPROVEN>
 Risks:
   [HIGH|MED|LOW] <how it breaks>: file:line, likelihood / cost, how to check
 Cleared:
   <what was checked>: <why it is fine>
 Before you merge:
-  <the cheapest test or repro that catches the real bug, including the script you wrote>
+  <the cheapest test or repro that catches the real bug, including any proof script>
 ```
 
-**Evidence floor for tiers A and B.** For an A or B change, report `UNPROVEN` when the safety claim has evidence below step 4.
+**Evidence floor by tier.** Report `UNPROVEN` when the safety claim falls below its tier’s floor on the evidence ladder.
 
 **Remove private information before publishing.** Strip private information before sharing the writeup publicly.
 

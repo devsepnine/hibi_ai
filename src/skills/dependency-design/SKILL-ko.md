@@ -26,7 +26,7 @@ harness 단독으로는 수정에 강한 코드를 만들 수 없다. 어려운 
 
 1. **Cynefin으로 컨텍스트를 분류한다.** 문제가 얼마나 이해되었는지 가늠한다. `clear` → `complicated` → `complex` → `chaotic`. 이해도가 낮을수록 더 느슨하고 유연한 결합이 정당화되고, 이해도가 높을수록 더 단단하고 안전한 결합이 정당화된다. 이후의 모든 선택에 대한 상대적 기준이다. `references/complexity.md` 참조.
 2. **결합 전략을 고른다.** 지금 만들고 있는 결합에 이름을 붙이고 module, connascence, domain 모델로 그 강도를 평가한다. 변화율이 비용을 정당화하지 않는 한 더 약하고 더 명시적인 결합 쪽으로 밀어붙인다. `references/coupling-models.md` 참조.
-3. **단방향 의존성을 강제한다.** 요청하려면 대상을 알아야 하므로, 상호작용의 방향이 의존성의 방향을 확정한다. 의존성을 비순환적이고 선형적인 pipelining 형태로 유지해서 인과관계를 추적 가능하게 하고 부분 수정을 안전하게 유지한다. `references/monorepo.md`와 `references/ai-ownership.md` 참조.
+3. **단방향 의존성을 강제한다.** 호출 순서와 소스 의존성을 따로 추적한다. 소스 의존성은 import와 계약을 소유한 모듈로 확인한다. 의존성을 비순환적이고 선형적인 pipelining 형태로 유지해서 인과관계를 추적 가능하게 하고 부분 수정을 안전하게 유지한다. `references/monorepo.md`와 `references/ai-ownership.md` 참조.
 4. **추상화를 일관되게 유지한다.** 구체적인 내부가 아니라 추상화된 지식을 공개하고, 모듈/레이어마다 하나의 일관된 추상화 기준을 적용한다. 추상화가 일관되지 않으면 모듈화는 무의미해진다. `references/abstraction.md` 참조.
 
 ## Quick Reference

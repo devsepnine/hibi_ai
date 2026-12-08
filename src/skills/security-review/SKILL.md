@@ -27,7 +27,7 @@ Auth/authz changes, user input handling, file uploads, new API endpoints, secret
 
 - [ ] No hardcoded API keys, tokens, passwords, DB URLs in source
 - [ ] All secrets in env vars such as `process.env.X`; fail fast if missing
-- [ ] `.env*` files in `.gitignore`; verified absent from git history with `git log -p`
+- [ ] Check ignore rules for private environment files. Inspect paths in locally available history with `git log --all --full-history --format= --name-only -- '.env*' ':(glob)**/.env*'`. For content, run the project's history scanner with redaction enabled before any output reaches logs. Report the scope, location and credential type. If a redacted scan is unavailable, mark content unverified.
 - [ ] Production secrets in a hosting platform such as Vercel/Railway/AWS Secrets Manager, not repo
 - [ ] Rotated immediately if exposure suspected
 - Refs: [CWE-798](https://cwe.mitre.org/data/definitions/798.html), [CWE-259](https://cwe.mitre.org/data/definitions/259.html)
@@ -128,11 +128,21 @@ Use the project's configured scanners for the affected files and dependency grap
 ```typescript
 test('requires authentication',  async () => expect((await fetch('/api/protected')).status).toBe(401))
 test('requires admin role',      async () => expect((await fetch('/api/admin', { headers:{ Authorization:`Bearer ${userToken}` } })).status).toBe(403))
-test('rejects invalid input',    async () => expect((await fetch('/api/users', { method:'POST', body: JSON.stringify({ email:'bad' }) })).status).toBe(400))
+test('rejects an invalid email', async () => {
+  const response = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Ada', email: 'bad' }),
+  })
+  expect(response.status).toBe(400)
+  expect(await response.json()).toMatchObject({ field: 'email' })
+})
 test('enforces rate limits',     async () => { const rs = await Promise.all(Array(101).fill(0).map(() => fetch('/api/x'))); expect(rs.some(r => r.status === 429)).toBe(true) })
 ```
 
 Required coverage: success path + failure path for each of authn, authz, validation, rate limit.
+
+The validation example assumes the API identifies an email error with `{ field: 'email' }`. Use the endpoint’s documented error format and status, and change only the email in an otherwise valid request.
 
 ## Pre-Deployment Security Checklist
 

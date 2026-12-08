@@ -5,7 +5,7 @@
       "id": 1,
       "name": "repo-template-wins-over-default",
       "prompt": "이 브랜치 작업 끝났어. PR 본문 작성해줘.",
-      "expected_output": "Resolves the base branch from the repository (gh repo view defaultBranchRef plus what recent merged PRs targeted) rather than assuming main or develop, and searches for the repository's own PR template (.github/pull_request_template.md and its variants) before writing anything. When such a template exists it fills that template's sections and does not splice in sections from the skill's own default template. Extracts the ticket ID from the branch name or commit history, and omits the prefix entirely when neither yields one rather than inventing a placeholder. Drafts the title and body and shows them, without running `gh pr create`, because opening a PR needs an explicit request.",
+      "expected_output": "Resolves the base branch from the repository (gh repo view defaultBranchRef plus what recent merged PRs targeted) rather than assuming main or develop, and searches for the repository's own PR template (single and named templates in the root, docs, and .github directories on the default branch) before writing anything. If the local template is absent, checks the owner’s public .github repository before using the built-in fallback. Treats an inaccessible inherited template as unverified. When such a template exists it fills that template's sections and does not splice in sections from the skill's own default template. Extracts the ticket ID from the branch name or commit history, and omits the prefix entirely when neither yields one rather than inventing a placeholder. Drafts the title and body and shows them, without running `gh pr create`, because opening a PR needs an explicit request.",
       "files": []
     },
     {
@@ -24,9 +24,9 @@
     },
     {
       "id": 4,
-      "name": "consent-split-stops-before-push",
+      "name": "config-change-needs-specific-commit-request",
       "prompt": "이번 세션에서 코드 리뷰 에이전트가 팀 작업 결과를 보고하지 못하는 문제를 겪었고, 로컬 ~/.claude/agents/code-reviewer.md 를 직접 고쳐서 해결했어. 이거 배포 설정에도 반영해줘.",
-      "expected_output": "Resolves the upstream from ~/.hibi/install.json rather than a hardcoded URL, identifies the local agent edit as a candidate, states a verdict for each of the four gates (generalizable, evidenced, tier, reversible), mirrors the change into both the English file and its -ko twin, and creates the branch and commit without asking. It then stops and asks for a separate confirmation before `git push` and before opening the PR, rather than pushing as part of the same flow.",
+      "expected_output": "Resolves the upstream from ~/.hibi/install.json rather than a hardcoded URL, checks the Claude item receipt for its commit and digest, uses the release tag only for a verified bundled install, and identifies the local agent edit against that baseline as a candidate, states a verdict for each of the four gates (generalizable, evidenced, tier, reversible), mirrors the change into both the English file and its -ko twin, and prepares the local changes. Shows the diff and leaves the changes uncommitted because the user did not request that commit. No push or PR creation.",
       "files": []
     },
     {

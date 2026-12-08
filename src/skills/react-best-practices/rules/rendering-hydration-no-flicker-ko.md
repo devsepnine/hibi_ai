@@ -1,13 +1,13 @@
 ---
-title: Prevent Hydration Mismatch Without Flickering
+title: Apply the Stored Theme Before Hydration
 impact: MEDIUM
-impactDescription: avoids visual flicker and hydration errors
+impactDescription: applies the stored theme during page load
 tags: rendering, ssr, hydration, localStorage, flicker
 ---
 
-## 깜빡임 없이 Hydration 불일치를 방지한다
+## Hydration 전에 저장된 테마를 적용한다
 
-클라이언트 측 저장소인 localStorage, cookies에 의존하는 콘텐츠를 렌더링할 때, SSR 깨짐과 hydration 이후 깜빡임을 모두 피하려면 React가 hydrate하기 전에 DOM을 갱신하는 동기 스크립트를 주입한다.
+서버는 기본 테마로 렌더링한다. 사용자가 선택한 테마가 localStorage에 있으면 React가 hydrate하기 전에 동기 스크립트로 래퍼의 클래스를 갱신한다.
 
 **잘못된 예, SSR이 깨짐:**
 
@@ -50,22 +50,22 @@ function ThemeWrapper({ children }: { children: ReactNode }) {
 
 컴포넌트가 먼저 기본값 `light`로 렌더되고, hydration 이후 갱신되어 잘못된 콘텐츠가 잠깐 보이는 깜빡임이 발생한다.
 
-**올바른 예, 깜빡임 없음, hydration 불일치 없음:**
+**저장된 테마를 hydration 전에 적용하는 예**
 
 ```tsx
 function ThemeWrapper({ children }: { children: ReactNode }) {
   const inlineScript = `
     (function() {
       try {
-        var theme = localStorage.getItem('theme') || 'light';
+        var theme = localStorage.getItem('theme');
         var el = document.getElementById('theme-wrapper');
-        if (el) el.className = theme;
+        if (el && theme) el.className = theme;
       } catch (e) {}
     })();
   `
   return (
     <>
-      <div id="theme-wrapper">
+      <div id="theme-wrapper" className="light" suppressHydrationWarning>
         {children}
       </div>
       <script dangerouslySetInnerHTML={{ __html: inlineScript }} />
@@ -74,6 +74,4 @@ function ThemeWrapper({ children }: { children: ReactNode }) {
 }
 ```
 
-인라인 스크립트는 요소가 표시되기 전에 동기적으로 실행되므로 DOM에 이미 올바른 값이 적용된 상태가 된다. 깜빡임도, hydration 불일치도 없다.
-
-이 패턴은 테마 토글, 사용자 환경설정, 인증 상태 등 기본값을 깜빡이지 않고 즉시 렌더해야 하는 모든 클라이언트 전용 데이터에 특히 유용하다.
+저장된 테마가 없거나 저장소를 읽을 수 없으면 서버가 지정한 light가 유지된다. 스크립트가 클래스를 dark로 바꾸면 DOM의 클래스가 React가 기대하는 값과 달라지므로, 래퍼에만 `suppressHydrationWarning`을 지정한다. 자식의 첫 렌더 결과는 서버와 일치해야 한다.

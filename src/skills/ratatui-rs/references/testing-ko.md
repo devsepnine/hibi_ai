@@ -80,7 +80,7 @@ TUI의 대부분 버그는 state-machine 버그이다, 선택의 off-by-one, 놓
 
 ## Snapshot-Style Rendering Tests
 
-복잡한 레이아웃의 경우, `Buffer::with_lines(...)`가 예상 문자 셀과 일치하지만 스타일은 무시한다. 스타일도 확인하려면 `Buffer::with_lines` + `set_style`을 사용한다:
+`assert_buffer`는 각 셀의 문자와 스타일을 비교한다. 문자열로 만든 기대 버퍼에는 기본 스타일이 적용된다. 색상을 지정한 영역은 기대 버퍼에도 같은 스타일을 설정한다. 문자만 검사할 때는 셀의 `symbol()`을 비교한다.
 
 ```rust
 use ratatui::style::{Color, Style};
@@ -149,14 +149,15 @@ fn down_selects_next() {
 #[test]
 fn key_table_smoke() {
     let cases = [
-        (KeyCode::Down, 1),
-        (KeyCode::Up, 0),
-        (KeyCode::Char('q'), 0), // unchanged
+        (0, KeyCode::Down, 1),
+        (1, KeyCode::Up, 0),
+        (1, KeyCode::Char('q'), 1), // unchanged
     ];
-    for (key, expected) in cases {
+    for (initial, key, expected) in cases {
         let mut app = App::new(vec!["a".into(), "b".into()]);
+        app.selected = initial;
         handle_key(&mut app, key);
-        assert!(app.selected <= expected);
+        assert_eq!(app.selected, expected);
     }
 }
 ```

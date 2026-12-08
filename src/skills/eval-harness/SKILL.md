@@ -36,6 +36,7 @@ The eval set is a JSON list of `{"query": ..., "should_trigger": true|false}`,
 kept beside the skill it measures as `<skill>/evals/trigger-eval.json`. It is a
 tracked input, not a run artifact, so the gitignored `workspace/` cannot hold it:
 a set nobody else can clone makes the regression gate unrepeatable.
+Each probe and eval query starts in its own empty temporary directory. Supply a fixture directory with `--cwd` to copy the same initial files into each run. Use an existing directory. Relative symlinks that resolve inside the copy and hard links between fixture files retain their relationships. Absolute symlinks and links that resolve outside the copy cause exit 4. Choose a standalone fixture because a linked worktree or submodule gitfile points to the original index. Every copied Git repository must resolve its working tree and Git metadata inside the fixture copy. An external `core.worktree` invalidates the run before any probe starts.
 Each query runs in a nested `claude -p` and the stream is searched for a
 `Skill` tool_use whose `input.skill` equals the skill's **directory** name;
 that is what the runtime emits, not the frontmatter `name:`.
@@ -58,14 +59,13 @@ look like measurements but are not:
   passes vacuously.
 
 `--max-turns`, default 6, is the setting most likely to fabricate failures.
-The nested session inherits your `CLAUDE.md`, so it spends early turns on the
+If the nested session loads a `CLAUDE.md`, it can spend early turns on the
 pre-work checks that file mandates, such as `git status`, before it ever
 weighs a skill. Before the subtype rule existed, `--max-turns 2` made whole
 eval sets read as FAIL with `tools=["Bash","Bash"], skills=[]`; under the
 current rule those rows return INCONCLUSIVE with exit 3, or exit 2 if the gate
 probe dies the same way. Either code is a turn-budget artifact, not a verdict on
-the description. Treat any `error_max_turns` row as a measurement that did not
-happen and re-run it with a larger budget.
+the description. Retry an unfired INCONCLUSIVE row ending in `error_max_turns` with a larger budget. Keep the verdict for a row that already fired.
 
 Exit status: 0 clear, 1 some FAIL, 2 self-test gate failed, 3 some
 INCONCLUSIVE, 4 the harness could not run, as when there is no `claude` on PATH or the eval
@@ -102,7 +102,7 @@ python3 "$skills_dir/eval-harness/scripts/skill_budget.py" "$skills_dir"
 
 The repository’s single line strings work with the Python standard library. Run with PyYAML for block scalars and other complex YAML. With `uv`, replace `python3` in the command above with `uv run --with pyyaml python`. Invalid or unsupported frontmatter reports the file and exits with code 2.
 
-The model-facing skill listing has a hard character budget,
+Set `SLASH_COMMAND_TOOL_CHAR_BUDGET` to a positive integer to measure against a fixed character limit. The default limit is
 `floor(context_window * 4 * 0.01)` = 8,000 at a 200K window. Over budget the
 truncation is **all-or-nothing per skill**: whichever skills do not fit keep
 only `- name` and lose their description, so they stop auto-triggering

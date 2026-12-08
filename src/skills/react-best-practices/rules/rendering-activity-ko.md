@@ -23,4 +23,4 @@ function Dropdown({ isOpen }: Props) {
 }
 ```
 
-비싼 재렌더링과 상태 손실을 피한다.
+숨긴 메뉴는 상태와 DOM을 보존한다. 숨긴 동안에도 props나 context가 바뀌면 React가 낮은 우선순위로 메뉴를 다시 렌더할 수 있다.

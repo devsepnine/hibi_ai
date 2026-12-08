@@ -24,9 +24,13 @@ const VERSION = 'v2'
 
 function saveConfig(config: { theme: string; language: string }) {
   try {
-    localStorage.setItem(`userConfig:${VERSION}`, JSON.stringify(config))
+    localStorage.setItem(`userConfig:${VERSION}`, JSON.stringify({
+      theme: config.theme,
+      language: config.language,
+    }))
+    return true
   } catch {
-    // Throws in incognito/private browsing, quota exceeded, or disabled
+    return false
   }
 }
 
@@ -43,9 +47,18 @@ function loadConfig() {
 function migrate() {
   try {
     const v1 = localStorage.getItem('userConfig:v1')
-    if (v1) {
-      const old = JSON.parse(v1)
-      saveConfig({ theme: old.darkMode ? 'dark' : 'light', language: old.lang })
+    if (!v1) return
+    const current = localStorage.getItem(`userConfig:${VERSION}`)
+    if (current !== null) {
+      const config = JSON.parse(current)
+      if (typeof config?.theme === 'string' && typeof config.language === 'string') {
+        localStorage.removeItem('userConfig:v1')
+      }
+      return
+    }
+    const old = JSON.parse(v1)
+    if (typeof old?.darkMode !== 'boolean' || typeof old.lang !== 'string') return
+    if (saveConfig({ theme: old.darkMode ? 'dark' : 'light', language: old.lang })) {
       localStorage.removeItem('userConfig:v1')
     }
   } catch {}

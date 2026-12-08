@@ -1,6 +1,6 @@
 # Cancelable Background Processes in TUI
 
-TUI에서 자식 프로세스를 spawn하면서 UI를 응답성 있게 유지하고 동시에 사용자가, 앱을 종료하지 않고 Esc / Ctrl+C로, 취소할 수 있게 하는 프로덕션 패턴이다.
+자식 프로세스가 실행되는 동안에도 TUI는 입력을 받는다. Esc나 q를 누르면 실행 중인 작업을 취소하고, 작업이 없을 때 q를 누르면 앱을 종료한다.
 
 이는 프로덕션 TUI에서 가장 중요한 자명하지 않은 단일 패턴이다. 순진한 `Command::output()`은 이벤트 루프를 block한다, 사용자가 'q'조차 누를 수 없다.
 
@@ -86,18 +86,12 @@ pub fn spawn_cancelable_process(
 
 TUI 측: 각 spawn이 자체 새 채널을 얻도록 "current cancel sender"를 소유한다. spawn마다 receiver를 교체하면 job N의 취소가 job N+1을 죽이지 않는다.
 
+아래 메서드는 `references/best-practices.md`의 `ProcessingChannels`에 추가한다. 작업을 시작하면 `processing_active`를 켜고, 이벤트 루프가 작업 종료 결과를 받으면 끈다. 이벤트 루프가 Press를 선별하고 디스패처에는 키 코드만 넘긴다.
+
 ```rust
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc;
 
-pub struct Channels {
-    /// Replaced on each spawn — keeps per-job isolation.
-    pub current_cancel_tx: Sender<()>,
-    pub processing_active: bool,
-}
-
-impl Channels {
-    /// Take the receiver for a new spawn. Replaces internal tx so the
-    /// next call to `cancel()` only affects the NEXT job.
+impl ProcessingChannels {
     pub fn take_cancel_rx(&mut self) -> mpsc::Receiver<()> {
         let (new_tx, new_rx) = mpsc::channel();
         self.current_cancel_tx = new_tx;
@@ -113,13 +107,12 @@ impl Channels {
 **TUI key handler:**
 
 ```rust
-match key.code {
-    KeyCode::Esc | KeyCode::Char('q') if app.processing_active => {
-        app.channels.cancel();
-        // Don't quit the app — just cancel the in-flight job.
+pub fn dispatch_key(app: &mut App, code: KeyCode, channels: &ProcessingChannels) {
+    match code {
+        KeyCode::Esc | KeyCode::Char('q') if channels.processing_active => channels.cancel(),
+        KeyCode::Char('q') => app.should_quit = true,
+        _ => {}
     }
-    KeyCode::Char('q') => app.should_quit = true,
-    _ => {}
 }
 ```
 

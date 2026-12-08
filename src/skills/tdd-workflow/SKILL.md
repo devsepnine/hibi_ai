@@ -16,7 +16,7 @@ Ensures all code follows TDD principles with comprehensive test coverage.
 
 ## Core Principles
 
-1. **Tests BEFORE code**: demonstrate the expected failure with a test, then implement
+1. **Test before changing code.** For a new behavior or bug fix, observe the intended failure. For a behavior-preserving refactor, run a characterization check that passes on the original implementation.
 2. Apply the coverage tiers below to changed files.
 3. **Success and failure considered together**: select reachable error and boundary cases from the changed contract and risk, not from coverage numbers alone
 4. **Behavior, not implementation**: call the code the way its users do and assert what they observe against a literal expected value, as described in Assertion Strength
@@ -24,6 +24,8 @@ Ensures all code follows TDD principles with comprehensive test coverage.
 **Add tests for missing coverage.** Before writing a test or changing the implementation, compare existing tests with the expected behavior. Reuse a test that would catch the regression. When an existing test exercises the scenario and lacks the required assertion, strengthen it. Add a case when a requirement calls for it or an input, entry point or failure path can break independently and lacks coverage. Keep an exploratory reproduction in the suite when it meets the same criteria.
 
 ## Red-Green-Refactor Cycle
+
+For a pure refactor, run the same characterization check before and after each structural change. Record both passing results. If the contract changes, apply the cycle below to the changed behavior.
 
 | Step | Action | Verify |
 |------|--------|--------|
@@ -87,12 +89,18 @@ it('returns 400 on invalid query', async () => {
 ```
 
 ### E2E with Playwright
+
+Seed one matching card per query. Use `Weekend weather` for `weather` and `City election` for `election`.
+
 ```typescript
 test('search returns relevant results', async ({ page }) => {
   await page.goto('/markets')
-  await page.fill('input[placeholder="Search markets"]', 'election')
-  await page.waitForTimeout(600) // debounce
-  await expect(page.locator('[data-testid="market-card"]')).toHaveCount(5, { timeout: 5000 })
+  const search = page.getByPlaceholder('Search markets')
+  const cards = page.getByTestId('market-card')
+  await search.fill('weather')
+  await expect(cards).toHaveText(['Weekend weather'])
+  await search.fill('election')
+  await expect(cards).toHaveText(['City election'])
 })
 ```
 
@@ -137,7 +145,7 @@ src/
 - [ ] Both success and failure paths covered
 - [ ] Failure injection reaches the real operation and asserts its output and state after failure
 - [ ] Unit tests use controlled dependencies. An integration test can use an isolated database when it verifies the database contract.
-- [ ] Mocks reset between tests, as in `beforeEach(jest.clearAllMocks)`
+- [ ] Use `jest.clearAllMocks()` to clear call history. If a test changes implementations, use `jest.resetAllMocks()` and set up the required defaults again before the next test.
 
 ## Coverage Threshold in jest config
 
@@ -183,16 +191,16 @@ Rerun the smallest failing test with the project's runner. Compare the first rel
 
 Apply the items below to behaviors that require tests. For a behavior with a permitted waiver, verify the justification and the actual result of the substitute check.
 
-- [ ] An existing or new test failed for the intended reason before the implementation change. Resolve setup, import or typo errors before verifying Red.
+- [ ] The baseline passed for a pure refactor or failed for the intended reason for a new behavior or bug fix.
 - [ ] The test would fail if the required outcome or effect were missing
-- [ ] Implementation makes test pass without modifying test
+- [ ] The same test passes after the change
 - [ ] Reachable failure and boundary cases selected using [failure case design](#design-failure-cases-before-code), with inapplicable categories explained
 - [ ] Failure cases assert the specific error and promised state preservation, cleanup, and recovery rather than only "throws"
 - [ ] Compare changed file measurements with the applicable tier and sensitive path thresholds, or record the permitted waiver.
 - [ ] No `.skip` / `.only` / disabled tests
 - [ ] Unit tests run in < 30s total
 - [ ] E2E covers ≥ 1 success + ≥ 1 failure path per critical flow
-- [ ] Completion report names the failing-before run and the passing-after run, or the substitute check and why
+- [ ] Report baseline and final results, or the permitted substitute check and its reason.
 
 ## Continuous Testing
 

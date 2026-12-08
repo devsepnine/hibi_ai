@@ -80,7 +80,7 @@ Most bugs in TUIs are state-machine bugs, off-by-one in selection, missed mode t
 
 ## Snapshot-Style Rendering Tests
 
-For complex layouts, `Buffer::with_lines(...)` matches expected character cells but ignores style. To check styles too, use `Buffer::with_lines` + `set_style`:
+`assert_buffer` compares both symbols and styles. An expected buffer built from plain strings uses the default style. Set the expected style for colored regions. For a text-only assertion, compare the cells’ `symbol()` values.
 
 ```rust
 use ratatui::style::{Color, Style};
@@ -149,14 +149,15 @@ This also makes the dispatcher itself testable as a table:
 #[test]
 fn key_table_smoke() {
     let cases = [
-        (KeyCode::Down, 1),
-        (KeyCode::Up, 0),
-        (KeyCode::Char('q'), 0), // unchanged
+        (0, KeyCode::Down, 1),
+        (1, KeyCode::Up, 0),
+        (1, KeyCode::Char('q'), 1), // unchanged
     ];
-    for (key, expected) in cases {
+    for (initial, key, expected) in cases {
         let mut app = App::new(vec!["a".into(), "b".into()]);
+        app.selected = initial;
         handle_key(&mut app, key);
-        assert!(app.selected <= expected);
+        assert_eq!(app.selected, expected);
     }
 }
 ```

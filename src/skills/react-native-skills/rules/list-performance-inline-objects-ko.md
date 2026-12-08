@@ -32,13 +32,13 @@ function UserList({ users }: { users: User[] }) {
 **Incorrect, inline style object:**
 
 ```tsx
-renderItem={({ item }) => (
+const renderItem = ({ item }: { item: User }) => (
   <UserRow
     name={item.name}
     // Bad: new style object on every render
     style={{ backgroundColor: item.isActive ? 'green' : 'gray' }}
   />
-)}
+)
 ```
 
 **Correct, pass item directly or primitives:**
@@ -60,13 +60,13 @@ function UserList({ users }: { users: User[] }) {
 **Correct, pass primitives, derive inside child:**
 
 ```tsx
-renderItem={({ item }) => (
+const renderItem = ({ item }: { item: User }) => (
   <UserRow
     id={item.id}
     name={item.name}
     isActive={item.isActive}
   />
-)}
+)
 
 const UserRow = memo(function UserRow({ id, name, isActive }: Props) {
   // Good: derive style inside memoized component
@@ -81,13 +81,13 @@ const UserRow = memo(function UserRow({ id, name, isActive }: Props) {
 const activeStyle = { backgroundColor: 'green' }
 const inactiveStyle = { backgroundColor: 'gray' }
 
-renderItem={({ item }) => (
+const renderItem = ({ item }: { item: User }) => (
   <UserRow
     name={item.name}
     // Good: stable references
     style={item.isActive ? activeStyle : inactiveStyle}
   />
-)}
+)
 ```
 
 primitive나 안정적인 참조를 넘기면 실제 값이 바뀌지 않은 경우 `memo()`가

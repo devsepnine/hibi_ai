@@ -47,38 +47,32 @@ export type MyStore = MyState & MyActions;
 
 ## Selecting: `useShallow` for objects/arrays
 
-v5 matches React's default reference-equality behavior, which means a
-selector that returns a **new array or object on every render** causes an
-infinite render loop. Fix it with `useShallow`.
+For unchanged state, repeated selector reads must return a stable snapshot. Use `useShallow` when the selected top-level values compare equal. If a member is a newly mapped array or object on every read, select its stable inputs and derive it in the component.
 
 ```typescript
 import { useShallow } from 'zustand/shallow';
 
-// ❌ BAD — new array each render → infinite loop in v5
-const [items, addItem] = useMyStore((s) => [s.items, s.addItem]);
-
-// ✅ GOOD — stable reference via shallow compare
-const [items, addItem] = useMyStore(
-  useShallow((s) => [s.items, s.addItem]),
-);
-
-// ✅ GOOD — individual selectors (no wrapper needed)
-const items = useMyStore((s) => s.items);
-const addItem = useMyStore((s) => s.addItem);
+function useItemActions() {
+  return useMyStore(useShallow((s) => [s.items, s.addItem] as const));
+}
 ```
 
-Rule of thumb: **single-field selectors need no wrapper**; any time you return
-a tuple, array, or object literal, wrap with `useShallow`.
+```typescript
+import { useMemo } from 'react';
 
-If you prefer v4's equality-function API, use `createWithEqualityFn` from
-`zustand/traditional`, but `useShallow` is the preferred v5 path.
+function useRows() {
+  const items = useMyStore((s) => s.items);
+  return useMemo(() => items.map((item) => ({ item })), [items]);
+}
+```
+
+To keep an existing equality-function API, use `createWithEqualityFn`. The `zustand/traditional` entry point requires the optional peer `use-sync-external-store`. Add that dependency when choosing this API.
 
 ## `subscribeWithSelector`: outside-React only
 
 The `subscribeWithSelector` middleware adds a selector+equality argument to
 `.subscribe()`. Include it **only** when the store needs to be subscribed to
-outside React, such as event bridges, logging, and URL sync. Inside components,
-`useShallow` covers the same need.
+outside React, such as event bridges, logging, and URL sync. For rendering, pass the selector to the bound store hook.
 
 ```typescript
 import { create } from 'zustand';
@@ -108,7 +102,6 @@ sees final state. Common chain: `devtools(persist(...))`.
 ```typescript
 import { create } from 'zustand';
 import { devtools, persist, createJSONStorage } from 'zustand/middleware';
-import type {} from '@redux-devtools/extension'; // devtools typing
 
 export const useMyStore = create<MyStore>()(
   devtools(
@@ -132,7 +125,7 @@ Guidelines:
 
 ## Initial state + reset
 
-Extract `initialState` once so `reset()` and v5's `store.getInitialState()`
+Extract `initialState` once so `reset()` and `store.getInitialState()`
 stay in sync.
 
 ```typescript
@@ -143,7 +136,7 @@ const initialState: MyState = {
 // inside the store:
 reset: () => set(initialState),
 
-// or, v5 API — good for "reset all stores on logout":
+// Restore the initial snapshot, including actions.
 useMyStore.setState(useMyStore.getInitialState(), true);
 ```
 
@@ -155,10 +148,19 @@ the final store shape so cross-slice `get()` works.
 
 Short version:
 ```typescript
-import { create, StateCreator } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 
-const createBearSlice: StateCreator<Bear & Fish, [], [], Bear> = (set) => ({ ... });
-const createFishSlice: StateCreator<Bear & Fish, [], [], Fish> = (set) => ({ ... });
+type Bear = { bears: number; addBear: () => void };
+type Fish = { fishes: number; addFish: () => void };
+
+const createBearSlice: StateCreator<Bear & Fish, [], [], Bear> = (set) => ({
+  bears: 0,
+  addBear: () => set((s) => ({ bears: s.bears + 1 })),
+});
+const createFishSlice: StateCreator<Bear & Fish, [], [], Fish> = (set) => ({
+  fishes: 0,
+  addFish: () => set((s) => ({ fishes: s.fishes + 1 })),
+});
 
 export const useJungleStore = create<Bear & Fish>()((...a) => ({
   ...createBearSlice(...a),
@@ -178,7 +180,7 @@ Full guide + devtools integration + cross-slice patterns:
 
 ## Integration Steps
 
-1. Create store under `src/frontend/src/store/<domain>.ts`
-2. Export from `src/frontend/src/store/index.ts`
-3. Add tests at `src/frontend/src/store/<domain>.test.ts`
+1. Use the requested store path. When none is specified, locate the consuming app’s source root and place the store alongside its existing stores or in the feature that owns it.
+2. Follow neighboring stores’ import convention. If they use a shared index, export the new store there.
+3. Place store tests where the consuming app discovers tests, following its naming convention.
 4. If the store needs devtools, confirm Redux DevTools extension is installed

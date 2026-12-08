@@ -121,7 +121,7 @@ See [PBR Value Reference](../realistic-style/pbr-values.md) and [Surface Materia
 | Fill in shadows | Low `LGT_Fill_*` or slight world ambient, avoid pure black crush |
 | Planet / nebula | World shader or `SM_Env_*` placeholder sphere |
 
-Activate **lighting** skill. Match key direction first; tune energy second.
+Use the [lighting](../lighting/guide.md) guide. Match key direction first; tune energy second.
 
 ## Phase 5, Rendering + Grading Match
 
@@ -136,7 +136,7 @@ Activate **lighting** skill. Match key direction first; tune energy second.
 
 **Playback blur fix:** EEVEE + `taa_samples` 1 to 8 + motion blur off + no Cycles viewport during animation scrub.
 
-Activate **rendering** skill for pass output and final stills.
+Use the [rendering](../rendering/guide.md) guide for pass output and final stills.
 
 ## Phase 6, Screenshot Comparison Loop
 
@@ -160,7 +160,7 @@ After each phase, capture and compare:
 6. Missing hero features, decals, windows, env
 7. Micro-detail density mismatch
 
-## Skill Routing, Reference Tasks
+## Guide Routing, Reference Tasks
 
 ```
 blender-director
@@ -213,4 +213,4 @@ Include in completion message:
 - Before/after screenshot description
 - Remaining gaps, if any with honest assessment
 - File path saved
-- Active skills used
+- Active guides used

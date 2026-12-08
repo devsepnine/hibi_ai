@@ -12,7 +12,7 @@ Use Next.js's `after()` to schedule work that should execute after a response is
 **Incorrect, blocks response:**
 
 ```tsx
-import { logUserAction } from '@/app/utils'
+import { logUserAction, updateDatabase } from '@/app/utils'
 
 export async function POST(request: Request) {
   // Perform mutation
@@ -33,20 +33,14 @@ export async function POST(request: Request) {
 
 ```tsx
 import { after } from 'next/server'
-import { headers, cookies } from 'next/headers'
-import { logUserAction } from '@/app/utils'
+import { logUserAction, updateDatabase } from '@/app/utils'
 
 export async function POST(request: Request) {
   // Perform mutation
   await updateDatabase(request)
   
-  // Log after response is sent
-  after(async () => {
-    const userAgent = (await headers()).get('user-agent') || 'unknown'
-    const sessionCookie = (await cookies()).get('session-id')?.value || 'anonymous'
-    
-    logUserAction({ sessionCookie, userAgent })
-  })
+  const userAgent = request.headers.get('user-agent') || 'unknown'
+  after(() => logUserAction({ userAgent }))
   
   return new Response(JSON.stringify({ status: 'success' }), {
     status: 200,
@@ -55,7 +49,7 @@ export async function POST(request: Request) {
 }
 ```
 
-The response is sent immediately while logging happens in the background.
+The mutation completes before the response. The scheduled callback returns the logging promise so the runtime can track its completion.
 
 **Common use cases:**
 
@@ -67,7 +61,7 @@ The response is sent immediately while logging happens in the background.
 
 **Important notes:**
 
-- `after()` runs even if the response fails or redirects
+- A registered callback runs even if the response later fails or redirects
 - Works in Server Actions, Route Handlers, and Server Components
 
 Reference: [https://nextjs.org/docs/app/api-reference/functions/after](https://nextjs.org/docs/app/api-reference/functions/after)

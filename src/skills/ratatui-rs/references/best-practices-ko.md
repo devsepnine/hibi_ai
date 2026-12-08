@@ -24,7 +24,7 @@ src/
 └── fs/              // File-system effects (install, scan)
 ```
 
-**렌더링은 읽기 전용으로 유지.** `ui/`의 파일은 절대 thread를 spawn하거나, 디스크에 쓰거나, `App`을 mutate하지 않는다. `&App`만 읽고 렌더링한다. 이는 UI를 `TestBackend`로 테스트 가능하게 만들고 필요하면 나중에 renderer를 swap할 수 있게 한다.
+**렌더링은 읽기 전용으로 유지.** 렌더러에는 `&App`을 전달한다. 렌더 루프는 목록의 스크롤 위치처럼 프레임 간에 유지할 위젯 상태를 소유하고, 같은 가변 참조를 렌더러에 전달한다. 파일 쓰기와 백그라운드 작업 시작은 이벤트 처리 단계에서 맡는다.
 
 ## State: One App Struct, One View Enum
 
@@ -66,12 +66,15 @@ pub struct ProcessingChannels {
 
 fn run_loop(terminal: &mut DefaultTerminal, app: &mut App) -> anyhow::Result<()> {
     let mut channels = ProcessingChannels::new();
+    let mut list_state = ratatui::widgets::ListState::default();
     loop {
-        terminal.draw(|f| ui::draw(f, app))?;
+        terminal.draw(|f| ui::draw(f, app, &mut list_state))?;
         drain_channels(app, &mut channels);
         if event::poll(Duration::from_millis(50))? {
             if let Event::Key(key) = event::read()? {
-                cli::dispatch_key(app, key.code, &channels)?;
+                if key.kind == event::KeyEventKind::Press {
+                    cli::dispatch_key(app, key.code, &channels);
+                }
             }
         }
         if app.should_quit { return Ok(()); }

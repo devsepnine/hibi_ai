@@ -144,8 +144,9 @@ mod tests {
     #[test] fn add_works() { assert_eq!(add(2, 2), 4); }
 
     #[test]
-    fn divide_errors_on_zero() {
-        assert!(matches!(divide(10, 0), Err(_)));
+    fn divide_reports_invalid_quotients() {
+        assert!(divide(10, 0).is_err());
+        assert!(divide(i32::MIN, -1).is_err());
     }
 
     #[test]

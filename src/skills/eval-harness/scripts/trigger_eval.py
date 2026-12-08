@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -123,6 +124,16 @@ def parse_stream(raw: str, target: str) -> tuple[bool, bool, str, list[str], lis
     return fired, completed, subtype, tools, skills
 
 
+def probe_environment(cwd: Path):
+    # Git commands in the probe must discover their repository inside the copy.
+    environment = os.environ.copy()
+    for key in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"):
+        environment.pop(key, None)
+    environment["GIT_CEILING_DIRECTORIES"] = str(cwd.resolve().parent)
+    return environment
+
+
 def run_query(query: str, expect: bool, target: str, cwd: Path, timeout: int,
               max_turns: int) -> Outcome:
     cmd = [
@@ -137,7 +148,7 @@ def run_query(query: str, expect: bool, target: str, cwd: Path, timeout: int,
     process_error = ""
     try:
         proc = subprocess.run(
-            cmd, cwd=cwd, stdin=subprocess.DEVNULL,
+            cmd, cwd=cwd, env=probe_environment(cwd), stdin=subprocess.DEVNULL,
             capture_output=True, timeout=timeout,
         )
         raw, err = as_text(proc.stdout), as_text(proc.stderr)
@@ -159,10 +170,71 @@ def run_query(query: str, expect: bool, target: str, cwd: Path, timeout: int,
     return Outcome(query, expect, fired, completed, subtype, tools, skills, err.strip())
 
 
+def check_git_metadata(directory, entries):
+    # A copied gitfile still resolves to the original worktree or submodule index.
+    dotgit = Path(directory) / ".git"
+    if ".git" in entries and (dotgit.is_symlink() or not dotgit.is_dir()):
+        raise cannot_run(f"--cwd contains shared Git metadata at {dotgit}; use a standalone fixture")
+    return ()
+
+
+def copy_fixture(source, work):
+    copies = {}
+
+    def copy_file(original, destination):
+        stat = os.stat(original)
+        identity = (stat.st_dev, stat.st_ino)
+        if stat.st_nlink > 1 and identity in copies:
+            os.link(copies[identity], destination)
+        else:
+            shutil.copy2(original, destination)
+            if stat.st_nlink > 1:
+                copies[identity] = destination
+
+    shutil.copytree(source, work, symlinks=True, dirs_exist_ok=True,
+                    ignore=check_git_metadata, copy_function=copy_file)
+    root = work.resolve()
+    for path in work.rglob("*"):
+        if not path.is_symlink():
+            continue
+        try:
+            target = path.resolve()
+        except (RuntimeError, OSError) as error:
+            raise cannot_run(f"cannot resolve fixture symlink {path}: {error}")
+        if os.path.isabs(os.readlink(path)) or not target.is_relative_to(root):
+            raise cannot_run(f"fixture symlink must resolve inside its copy: {path}")
+
+
+def verify_copied_repositories(work):
+    environment = probe_environment(work)
+    for metadata in work.rglob(".git"):
+        result = subprocess.run(
+            ["git", "-C", metadata.parent, "rev-parse", "--path-format=absolute",
+             "--show-toplevel", "--absolute-git-dir", "--git-common-dir"],
+            capture_output=True, env=environment,
+        )
+        if result.returncode:
+            raise cannot_run(f"could not verify Git fixture at {metadata.parent}: {as_text(result.stderr)}")
+        locations = result.stdout.splitlines()
+        if len(locations) != 3 or any(not Path(os.fsdecode(path)).resolve().is_relative_to(work.resolve())
+                                      for path in locations):
+            raise cannot_run(f"Git fixture at {metadata.parent} points outside its copy")
+
+
 def run_batch(rows, target, cwd, timeout, jobs, max_turns) -> list[Outcome]:
+    def run_isolated(query, expect):
+        with tempfile.TemporaryDirectory(prefix="trigger-eval-") as temp:
+            work = Path(temp)
+            if cwd is not None:
+                if cwd == work.resolve() or cwd in work.resolve().parents:
+                    raise cannot_run("--cwd must not contain the temporary directory")
+                copy_fixture(cwd, work)
+                verify_copied_repositories(work)
+            return run_query(query, expect, target, work, timeout, max_turns)
+
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [
-            pool.submit(run_query, q, e, target, cwd, timeout, max_turns)
+            pool.submit(run_isolated, q, e)
             for q, e in rows
         ]
         return [f.result() for f in futures]
@@ -226,7 +298,7 @@ def main() -> int:
                     help="nested turn budget (default 6; below ~4 the pre-work "
                          "checks in CLAUDE.md consume the budget first)")
     ap.add_argument("--jobs", type=int, default=4, help="parallel queries (default 4)")
-    ap.add_argument("--cwd", type=Path, help="scratch working directory (default: a temp dir)")
+    ap.add_argument("--cwd", type=Path, help="fixture directory copied into each fresh working directory")
     ap.add_argument("--negative-probe", default=SELFTEST_NEGATIVE, help="self-test query that must NOT fire")
     ap.add_argument("--json", type=Path, help="also write machine-readable results here")
     args = ap.parse_args()
@@ -238,12 +310,13 @@ def main() -> int:
 
     rows = load_eval_set(args.eval_set)
 
-    scratch = args.cwd or Path(tempfile.mkdtemp(prefix="trigger-eval-"))
-    scratch.mkdir(parents=True, exist_ok=True)
+    scratch = args.cwd.resolve() if args.cwd else None
+    if scratch is not None and not scratch.is_dir():
+        raise cannot_run(f"--cwd must be an existing fixture directory: {scratch}")
 
     print(f"skill={args.skill}  queries={len(rows)}  jobs={args.jobs}  "
           f"timeout={args.timeout}s  max-turns={args.max_turns}")
-    print(f"scratch cwd: {scratch}")
+    print(f"initial files: {scratch or 'empty directory'}")
 
     gate_rows = [
         (SELFTEST_POSITIVE.format(skill=args.skill), True),

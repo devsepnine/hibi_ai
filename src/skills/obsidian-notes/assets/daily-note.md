@@ -5,7 +5,7 @@ date: YYYY-MM-DD
 day_of_week: Monday | Tuesday | ...
 week: YYYY-Wnn
 created: YYYY-MM-DD
-tags: [type/daily, project/<slug-or-none>]
+tags: [type/daily, project/<slug-or-none>, topic/<area>]
 project: <slug or none>
 related: []
 ---

@@ -7,10 +7,7 @@ tags: layout, measurement, onLayout, useLayoutEffect
 
 ## Measuring View Dimensions
 
-동기 측정에는 `useLayoutEffect`를, 이후 업데이트에는 `onLayout`을 함께 사용한다. 동기
-측정은 마운트 시 즉시 초기 크기를 알려주고, `onLayout`은 view가 바뀌었을 때
-값을 최신으로 유지한다. non-primitive state라면 dispatch updater로 값을
-비교해 불필요한 re-render를 막는다.
+변환이 없는 View의 크기는 `onLayout`으로 최초 배치와 이후 변경에서 받는다. 마운트 시점에 크기가 필요하고 호스트에 `getBoundingClientRect()`가 있으면 `useLayoutEffect`에서도 읽을 수 있다. 이 메서드가 없으면 최초 `onLayout`이 크기를 제공한다. 변환이 적용된 시각적 경계와 레이아웃 치수는 다를 수 있다.
 
 **Height only:**
 
@@ -23,10 +20,10 @@ function MeasuredBox({ children }: { children: React.ReactNode }) {
   const [height, setHeight] = useState<number | undefined>(undefined)
 
   useLayoutEffect(() => {
-    // Sync measurement on mount (RN 0.82+)
-    const rect = ref.current?.getBoundingClientRect()
-    if (rect) setHeight(rect.height)
-    // Pre-0.82: ref.current?.measure((x, y, w, h) => setHeight(h))
+    const node = ref.current
+    if (!node || !('getBoundingClientRect' in node) || typeof node.getBoundingClientRect !== 'function') return
+    const rect = node.getBoundingClientRect()
+    setHeight(rect.height)
   }, [])
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -54,8 +51,10 @@ function MeasuredBox({ children }: { children: React.ReactNode }) {
   const [size, setSize] = useState<Size | undefined>(undefined)
 
   useLayoutEffect(() => {
-    const rect = ref.current?.getBoundingClientRect()
-    if (rect) setSize({ width: rect.width, height: rect.height })
+    const node = ref.current
+    if (!node || !('getBoundingClientRect' in node) || typeof node.getBoundingClientRect !== 'function') return
+    const rect = node.getBoundingClientRect()
+    setSize({ width: rect.width, height: rect.height })
   }, [])
 
   const onLayout = (e: LayoutChangeEvent) => {

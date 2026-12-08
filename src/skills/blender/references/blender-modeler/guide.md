@@ -2,7 +2,7 @@
 
 Core Blender modeling specialist for Edit Mode, modifiers, collections, precision modeling, and scene organization. Use for general 3D modeling, blockouts, cleanup, non-destructive workflows, and scene structure in Blender via MCP.
 
-Foundation modeling skill for all Blender geometry work. Non-destructive by default. MCP-first execution.
+Foundation modeling guide for all Blender geometry work. Non-destructive by default. MCP-first execution.
 
 ## When to Use
 
@@ -146,7 +146,7 @@ See [Blender MCP Integration Rules](../shared/mcp-integration.md)
 
 ## Handoff Points
 
-| To Skill | When |
+| To Guide | When |
 |----------|------|
 | hard-surface | Mechanical/sci-fi detail pass |
 | environment-artist | Modular environment pieces |

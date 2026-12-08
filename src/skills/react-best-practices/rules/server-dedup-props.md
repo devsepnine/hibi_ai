@@ -21,12 +21,18 @@ RSC→client serialization deduplicates by object reference, not value. Same ref
 **Correct, sends 3 strings:**
 
 ```tsx
-// RSC: send once
 <ClientList usernames={usernames} />
+```
 
-// Client: transform there
+```tsx
 'use client'
-const sorted = useMemo(() => [...usernames].sort(), [usernames])
+
+import { useMemo } from 'react'
+
+export function ClientList({ usernames }: { usernames: string[] }) {
+  const sorted = useMemo(() => usernames.toSorted(), [usernames])
+  return <ul>{sorted.map((name, i) => <li key={i}>{name}</li>)}</ul>
+}
 ```
 
 **Nested deduplication behavior:**
@@ -37,11 +43,10 @@ Deduplication works recursively. Impact varies by data type:
 - `object[]`: **LOW impact**: array duplicated, but nested objects deduplicated by reference
 
 ```tsx
-// string[] - duplicates everything
-usernames={['a','b']} sorted={usernames.toSorted()} // sends 4 strings
-
-// object[] - duplicates array structure only
-users={[{id:1},{id:2}]} sorted={users.toSorted()} // sends 2 arrays + 2 unique objects (not 4)
+const usernames = ['a', 'b']
+const users = [{ id: 1 }, { id: 2 }]
+const namesExample = <Names original={usernames} sorted={usernames.toSorted()} />
+const objectsExample = <Users original={users} sorted={users.toSorted((a, b) => a.id - b.id)} />
 ```
 
 **Operations that create new references and break deduplication:**
@@ -53,12 +58,12 @@ users={[{id:1},{id:2}]} sorted={users.toSorted()} // sends 2 arrays + 2 unique o
 
 ```tsx
 // ❌ Bad
-<C users={users} active={users.filter(u => u.active)} />
-<C product={product} productName={product.name} />
+const withDerived = <C users={users} active={users.filter(u => u.active)} />
+const withName = <C product={product} productName={product.name} />
 
 // ✅ Good
-<C users={users} />
-<C product={product} />
+const fromUsers = <C users={users} />
+const fromProduct = <C product={product} />
 // Do filtering/destructuring in client
 ```
 

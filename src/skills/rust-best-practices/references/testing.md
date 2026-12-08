@@ -59,8 +59,7 @@ mod tests {
     }
 
     #[test]
-    fn test_add_overflow() {
-        // Test edge cases
+    fn adding_zero_preserves_maximum() {
         assert_eq!(add(i32::MAX, 0), i32::MAX);
     }
 }
@@ -88,7 +87,7 @@ mod tests {
     #[test]
     fn test_floating_point() {
         let result = 0.1 + 0.2;
-        let expected = 0.3;
+        let expected: f64 = 0.3;
 
         // ❌ Don't compare floats directly
         // assert_eq!(result, expected);
@@ -110,7 +109,7 @@ pub fn divide(a: i32, b: i32) -> Result<i32, String> {
     if b == 0 {
         Err("Division by zero".to_string())
     } else {
-        Ok(a / b)
+        a.checked_div(b).ok_or_else(|| "Division overflow".to_string())
     }
 }
 
@@ -121,6 +120,11 @@ mod tests {
     #[test]
     fn test_divide_success() {
         assert_eq!(divide(10, 2), Ok(5));
+    }
+
+    #[test]
+    fn divide_reports_overflow() {
+        assert_eq!(divide(i32::MIN, -1), Err("Division overflow".to_string()));
     }
 
     #[test]
@@ -162,6 +166,13 @@ mod tests {
 
 ### Testing with Result
 
+Give each file test its own temporary directory. Add `tempfile` to the development dependencies in `Cargo.toml`.
+
+```toml
+[dev-dependencies]
+tempfile = "3"
+```
+
 ```rust
 #[cfg(test)]
 mod tests {
@@ -169,18 +180,19 @@ mod tests {
 
     #[test]
     fn test_with_result() -> Result<(), Box<dyn Error>> {
-        let result = parse_number("42")?;
+        let result = "42".parse::<i32>()?;
         assert_eq!(result, 42);
         Ok(())
     }
 
     #[test]
     fn test_file_operations() -> std::io::Result<()> {
-        std::fs::write("test.txt", "content")?;
-        let content = std::fs::read_to_string("test.txt")?;
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("test.txt");
+        std::fs::write(&path, "content")?;
+        let content = std::fs::read_to_string(&path)?;
         assert_eq!(content, "content");
-        std::fs::remove_file("test.txt")?;
-        Ok(())
+        dir.close()
     }
 }
 ```
@@ -312,17 +324,20 @@ pub fn add(a: i32, b: i32) -> i32 {
 ///
 /// # Errors
 ///
+/// Returns an error if the divisor is zero or the quotient cannot fit in an `i32`.
+///
 /// ```
 /// use my_crate::divide;
 ///
 /// let result = divide(10, 0);
 /// assert!(result.is_err());
+/// assert!(divide(i32::MIN, -1).is_err());
 /// ```
 pub fn divide(a: i32, b: i32) -> Result<i32, String> {
     if b == 0 {
         Err("Division by zero".to_string())
     } else {
-        Ok(a / b)
+        a.checked_div(b).ok_or_else(|| "Division overflow".to_string())
     }
 }
 ```
@@ -468,7 +483,7 @@ harness = false
 ```rust
 // benches/my_benchmark.rs
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
-use my_crate::fibonacci;
+use my_crate::{bubble_sort, fibonacci, quick_sort};
 
 fn fibonacci_benchmark(c: &mut Criterion) {
     c.bench_function("fibonacci 20", |b| {
@@ -479,12 +494,13 @@ fn fibonacci_benchmark(c: &mut Criterion) {
 fn comparison_benchmark(c: &mut Criterion) {
     let mut group = c.benchmark_group("sorting");
 
+    let input = vec![5, 2, 8, 1, 9];
     group.bench_function("bubble_sort", |b| {
-        b.iter(|| bubble_sort(black_box(&vec![5, 2, 8, 1, 9])))
+        b.iter(|| bubble_sort(black_box(&input)))
     });
 
     group.bench_function("quick_sort", |b| {
-        b.iter(|| quick_sort(black_box(&vec![5, 2, 8, 1, 9])))
+        b.iter(|| quick_sort(black_box(&input)))
     });
 
     group.finish();
@@ -498,8 +514,8 @@ criterion_main!(benches);
 
 ```bash
 cargo bench
-cargo bench -- --save-baseline before_optimization
-cargo bench -- --baseline before_optimization
+cargo bench --bench my_benchmark -- --save-baseline before_optimization
+cargo bench --bench my_benchmark -- --baseline before_optimization
 ```
 
 ## Mocking and Test Doubles

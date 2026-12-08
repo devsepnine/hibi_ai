@@ -49,7 +49,7 @@ ahujasid의 Blender MCP `blender-mcp`가 연결된 경우 에이전트에 대한
 - 일괄 이름 바꾸기/정리
 - 전용 도구로 다루지 않는 내보내기 작업
 
-**코드 실행 전 Blender 파일 저장.** 코드 실행 전에 항상 `.blend`를 저장하십시오.
+**장면 변경 전 저장.** 장면 조회는 저장 없이 실행한다. 장면을 변경하는 코드를 실행하기 전에는 사용자가 승인한 경로에 `.blend` 파일을 저장한다.
 
 ## 일반적인 bpy 패턴, 대체
 
@@ -124,7 +124,7 @@ bpy.ops.export_scene.fbx(
 )
 ```
 
-대상 엔진별로 축 설정을 조정합니다. `export-pipeline` 스킬을 참조하세요.
+대상 엔진별로 축 설정을 조정합니다. [export-pipeline](../export-pipeline/guide-ko.md)를 참조하세요.
 
 ## 오류 복구
 

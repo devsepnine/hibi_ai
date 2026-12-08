@@ -7,7 +7,7 @@ tags: react19, metadata, seo, ssr, streaming
 
 ## 수동 head 조작 대신 React 19의 네이티브 Document Metadata를 사용한다
 
-React 19는 트리 어디에 두어도 `<title>`, `<link>`, `<meta>` 태그를 자동으로 `<head>`로 호이스트한다. 이는 CSR, streaming SSR, 서버 컴포넌트 모두에서 동작한다. 페이지별 메타데이터 처리를 위해 직접 작성하던 `useEffect(() => { document.title = ... })`나 외부 헬퍼인 react-helmet, app router에서의 next/head 등은 제거한다. 네이티브 호이스트는 더 작고, 스트리밍에 적합하며, 렌더 간 중복도 자동으로 제거된다.
+React 19는 페이지가 렌더한 title, 설명 meta, canonical link를 문서 head에 배치한다. 같은 태그를 여러 컴포넌트가 제공하면 중복될 수 있다. 페이지에서 한 컴포넌트가 이 값들을 소유하고 반복해서 렌더하는 게시물은 본문만 표시하도록 한다.
 
 ### 잘못된 예, 명령형 head 조작
 
@@ -27,26 +27,31 @@ function BlogPost({ post }: { post: Post }) {
 ### 올바른 예, 컴포넌트 내부에 metadata 요소를 인라인으로 둔다
 
 ```tsx
-function BlogPost({ post }: { post: Post }) {
+function PostPage({ post }: { post: Post }) {
   return (
-    <article>
+    <>
       <title>{post.title}</title>
       <meta name="author" content={post.author} />
       <meta name="description" content={post.excerpt} />
       <link rel="canonical" href={`https://example.com/posts/${post.slug}`} />
-      {post.body}
-    </article>
+      <BlogPost post={post} />
+    </>
   )
+}
+
+function BlogPost({ post }: { post: Post }) {
+  return <article>{post.body}</article>
 }
 ```
 
-React는 렌더링 중에 이 요소들을 `<head>`로 호이스트한다. streaming SSR에서는 만나는 즉시 flush되며 전체 트리를 기다리지 않는다.
+페이지 제목·설명·canonical URL은 페이지 소유자가 한 번 제공한다. Next.js App Router에서는 라우트의 `metadata` 또는 `generateMetadata`로 관리할 수 있다. 같은 항목을 본문에서도 다시 선언하지 않는다.
 
-### 가이드라인
+### 스타일시트 공유
 
-- 메타데이터는 데이터가 있는 곳에 둔다. layout까지 끌어올리지 않는다.
-- Next.js App Router에서는 정적으로 알려진 메타데이터에 대해 빌트인 `generateMetadata`/`metadata` export를 우선 사용한다. 라우트 설정이 알 수 없는 렌더별 동적 값에 대해서만 인라인 태그를 사용한다.
-- `<link rel="stylesheet">`도 같은 패턴으로 호이스트되고 중복 제거된다.
-- `react-helmet` / `react-helmet-async`와 섞어 쓰지 않는다. 네이티브 호이스트와 충돌해 태그가 두 번 렌더될 수 있다.
+같은 스타일시트를 여러 컴포넌트가 요청하면 동일한 href와 precedence를 지정한다. React는 이 링크를 head에 한 번 배치하며 precedence 그룹에 따라 순서를 관리한다.
+
+```tsx
+<link rel="stylesheet" href="/styles/post.css" precedence="default" />
+```
 
 참고: [React 19 Document Metadata](https://react.dev/blog/2024/12/05/react-19#support-for-metadata-tags)

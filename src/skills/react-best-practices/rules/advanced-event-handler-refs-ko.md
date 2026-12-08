@@ -12,7 +12,7 @@ tags: advanced, hooks, refs, event-handlers, optimization
 **Incorrect, re-subscribes on every render:**
 
 ```tsx
-function useWindowEvent(event: string, handler: (e) => void) {
+function useWindowEvent(event: string, handler: (e: Event) => void) {
   useEffect(() => {
     window.addEventListener(event, handler)
     return () => window.removeEventListener(event, handler)
@@ -23,14 +23,14 @@ function useWindowEvent(event: string, handler: (e) => void) {
 **Correct, stable subscription:**
 
 ```tsx
-function useWindowEvent(event: string, handler: (e) => void) {
+function useWindowEvent(event: string, handler: (e: Event) => void) {
   const handlerRef = useRef(handler)
   useEffect(() => {
     handlerRef.current = handler
   }, [handler])
 
   useEffect(() => {
-    const listener = (e) => handlerRef.current(e)
+    const listener = (e: Event) => handlerRef.current(e)
     window.addEventListener(event, listener)
     return () => window.removeEventListener(event, listener)
   }, [event])
@@ -40,9 +40,9 @@ function useWindowEvent(event: string, handler: (e) => void) {
 **Alternative: 최신 React라면 `useEffectEvent`를 사용한다:**
 
 ```tsx
-import { useEffectEvent } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
-function useWindowEvent(event: string, handler: (e) => void) {
+function useWindowEvent(event: string, handler: (e: Event) => void) {
   const onEvent = useEffectEvent(handler)
 
   useEffect(() => {
@@ -52,4 +52,4 @@ function useWindowEvent(event: string, handler: (e) => void) {
 }
 ```
 
-`useEffectEvent`는 동일한 패턴을 더 깔끔한 API로 제공한다. 즉, 항상 최신 버전의 핸들러를 호출하는 안정된 함수 참조를 만들어 준다.
+Effect가 등록한 리스너는 재구독 없이 마지막으로 커밋된 핸들러를 호출한다. React는 렌더 사이에 Effect Event의 함수 참조가 같다고 보장하지 않는다.

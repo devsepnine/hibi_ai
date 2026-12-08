@@ -92,6 +92,9 @@ function Box({ isHighlighted }: { isHighlighted: boolean }) {
   return <div ref={ref}>Content</div>
 }
 
+```
+
+```tsx
 // Correct: toggle class
 function Box({ isHighlighted }: { isHighlighted: boolean }) {
   return (

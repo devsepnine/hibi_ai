@@ -5,7 +5,7 @@ week: YYYY-Wnn
 week_start: YYYY-MM-DD
 week_end:   YYYY-MM-DD
 created: YYYY-MM-DD
-tags: [type/weekly, project/<slug-or-none>]
+tags: [type/weekly, project/<slug-or-none>, topic/<area>]
 project: <slug or none>
 related: []
 ---
@@ -21,7 +21,7 @@ related: []
 리뷰 노트가 항상 최신 상태를 유지하도록 라이브 목록을 임베드한다.
 
 ```dataview
-LIST file.link
+LIST
 FROM #type/daily
 WHERE week = "YYYY-Wnn"
 SORT file.name ASC
@@ -35,7 +35,7 @@ SORT file.name ASC
 릴리스 / ADR frontmatter에서 자동 피드, 날짜 교체.
 
 ```dataview
-LIST file.link
+LIST
 FROM (#type/release OR #type/adr)
 WHERE file.cday >= date("YYYY-MM-DD") AND file.cday <= date("YYYY-MM-DD")
 SORT file.cday ASC

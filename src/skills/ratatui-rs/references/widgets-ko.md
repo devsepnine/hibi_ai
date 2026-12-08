@@ -22,26 +22,33 @@ span당 스타일이 섞인 리치 텍스트의 경우, `Text::from(vec![Line::f
 use ratatui::widgets::{Block, List, ListItem, ListState};
 use ratatui::style::{Color, Style, Modifier};
 
-let items: Vec<ListItem> = app.items
-    .iter()
-    .map(|i| ListItem::new(i.as_str()))
-    .collect();
+pub fn draw_list(
+    f: &mut ratatui::Frame,
+    area: ratatui::layout::Rect,
+    items: &[String],
+    selected: Option<usize>,
+    state: &mut ListState,
+) {
+    let rows: Vec<ListItem> = items
+        .iter()
+        .map(|i| ListItem::new(i.as_str()))
+        .collect();
 
-let list = List::new(items)
-    .block(Block::bordered().title("Items"))
-    .highlight_style(
-        Style::new()
-            .bg(Color::DarkGray)
-            .add_modifier(Modifier::BOLD)
-    )
-    .highlight_symbol("> ");
+    let list = List::new(rows)
+        .block(Block::bordered().title("Items"))
+        .highlight_style(
+            Style::new()
+                .bg(Color::DarkGray)
+                .add_modifier(Modifier::BOLD)
+        )
+        .highlight_symbol("> ");
 
-let mut state = ListState::default();
-state.select(Some(app.selected));
-f.render_stateful_widget(list, area, &mut state);
+    state.select(selected.filter(|index| *index < items.len()));
+    f.render_stateful_widget(list, area, state);
+}
 ```
 
-**Key point**: `ListState`는 위젯 외부에 살아 selection이 redraw 간에 지속된다. `App`에 저장한다.
+렌더 루프를 시작할 때 `ListState::default()`를 한 번 생성하고, 매 프레임 같은 상태를 `draw_list`에 전달한다. 위젯은 이 상태에 스크롤 위치를 기록한다. 항목과 선택 인덱스는 읽기 전용으로 전달한다.
 
 ## Table
 

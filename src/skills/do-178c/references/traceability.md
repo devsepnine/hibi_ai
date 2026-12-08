@@ -2,7 +2,7 @@
 
 Traceability is the connective tissue that proves a change is complete and contains nothing extra. It links three things that already exist in this harness: a requirement, the code that implements it, and the test that exercises it. With them linked, you can answer two questions with evidence rather than memory: *did we build everything we were asked to?* and *did we build only that?*
 
-This reference owns only the trace discipline. It does not define requirements, for which see CLAUDE.md section 1 "Problem 1-Pager" and the `eval-harness` skill, the tests themselves, for which see the `tdd-workflow` skill, or the review gate that audits the trace, for which see CLAUDE.md section 4 and the `code-reviewer` agent.
+Use the request or ticket and its acceptance criteria as the requirements baseline. Follow `eval-harness` for acceptance evals, `tdd-workflow` for tests, and the project review instructions to audit the trace.
 
 ## Why Bidirectional
 
@@ -21,21 +21,21 @@ Run only the forward check and you ship gold-plated code that passes every test.
 |---|---|---|
 | `[TICKET]` | The ticket id in the commit/PR title | `commit-rules`, `pull-request` skills |
 | Eval id | The id of an eval case | `eval-harness` skill |
-| 1-Pager item | A Goal/requirement line from the Problem 1-Pager | CLAUDE.md section 1 |
+| Spec item | Requirement from the project specification | Project requirements baseline |
 | Test id/name | The test function name or case id | `tdd-workflow` skill |
 
-A requirement is keyed by whichever of these fits its origin: a ticket for feature work, an eval id for an AI-behavior requirement, a 1-Pager line for a spec item. Code is keyed by `file:symbol`. Tests are keyed by their id or name. The matrix connects these keys; it never replaces them.
+A requirement is keyed by whichever of these fits its origin: a ticket for feature work, an eval id for an AI-behavior requirement, a specification item for a documented requirement. Code is keyed by `file:symbol`. Tests are keyed by their id or name. The matrix connects these keys; it never replaces them.
 
 ## Lightweight Trace Matrix
 
 The matrix is a small Markdown table, not a tool. Keep it where the change is reviewed: inline in the PR description, or in an optional `TRACE.md` for a larger feature. One row per requirement.
 
-| Req: 1-Pager item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
+| Req: spec item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
 |---|---|---|---|
 
 Worked example for a small auth change:
 
-| Req: 1-Pager item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
+| Req: spec item / ticket / eval | Code: `file:symbol` | Test: id/name | Status |
 |---|---|---|---|
 | `[AUTH-42]` reject empty email | `src/auth/login.ts:validateEmail` | `login.test.ts > rejects empty email` | Done |
 | `[AUTH-42]` lock account after 5 failures | `src/auth/login.ts:recordFailure` | `login.test.ts > locks after 5 failures` | Done |

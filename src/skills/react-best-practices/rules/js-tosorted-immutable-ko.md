@@ -11,7 +11,7 @@ tags: javascript, arrays, immutability, react, state, mutation
 
 **Incorrect, mutates original array:**
 
-```typescript
+```tsx
 function UserList({ users }: { users: User[] }) {
   // Mutates the users prop array!
   const sorted = useMemo(
@@ -24,7 +24,7 @@ function UserList({ users }: { users: User[] }) {
 
 **Correct, creates new array:**
 
-```typescript
+```tsx
 function UserList({ users }: { users: User[] }) {
   // Creates new sorted array, original unchanged
   const sorted = useMemo(

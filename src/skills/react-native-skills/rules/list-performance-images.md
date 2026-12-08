@@ -14,6 +14,8 @@ your server or use an image CDN with resize parameters.
 **Incorrect, full-resolution images:**
 
 ```tsx
+import { Image, Text, View } from 'react-native'
+
 function ProductItem({ product }: { product: Product }) {
   return (
     <View>
@@ -28,19 +30,20 @@ function ProductItem({ product }: { product: Product }) {
 }
 ```
 
+Here the list API supplies product.thumbnailUrl for a 200×200 thumbnail, sized for a 100×100 slot on a 2× display.
+
 **Correct, request appropriately-sized image:**
 
 ```tsx
-function ProductItem({ product }: { product: Product }) {
-  // Request a 200x200 image (2x for retina)
-  const thumbnailUrl = `${product.imageUrl}?w=200&h=200&fit=cover`
+import { Image, Text, View } from 'react-native'
 
+function ProductItem({ product }: { product: Product }) {
   return (
     <View>
       <Image
-        source={{ uri: thumbnailUrl }}
+        source={{ uri: product.thumbnailUrl }}
         style={{ width: 100, height: 100 }}
-        contentFit='cover'
+        resizeMode="cover"
       />
       <Text>{product.name}</Text>
     </View>

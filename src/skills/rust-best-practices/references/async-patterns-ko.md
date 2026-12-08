@@ -296,13 +296,7 @@ async fn spawn_multiple() -> Vec<i32> {
 use tokio::task;
 
 async fn cpu_intensive_work() -> Result<Vec<u8>, Error> {
-    // ❌ Bad - blocks the async runtime
-    let data = expensive_cpu_work();
-
-    // ✅ Good - runs on blocking thread pool
-    let data = task::spawn_blocking(|| {
-        expensive_cpu_work()
-    }).await?;
+    let data = task::spawn_blocking(expensive_cpu_work).await?;
 
     Ok(data)
 }
@@ -340,8 +334,10 @@ async fn barrier_example() {
 
 ### Fan-Out/Fan-In Pattern
 
+이 예제에서 `process_item(Item)`의 future는 `Output`을 반환한다. 태스크가 패닉을 일으키거나 취소되면 호출자가 `JoinError`를 받는다.
+
 ```rust
-async fn fan_out_fan_in(items: Vec<Item>) -> Result<Vec<Result>, Error> {
+async fn fan_out_fan_in(items: Vec<Item>) -> Result<Vec<Output>, tokio::task::JoinError> {
     // Fan-out: Process items concurrently
     let handles: Vec<_> = items
         .into_iter()
@@ -365,33 +361,21 @@ async fn fan_out_fan_in(items: Vec<Item>) -> Result<Vec<Result>, Error> {
 ### Worker Pool Pattern
 
 ```rust
-use tokio::sync::mpsc;
+use std::num::NonZeroUsize;
+use tokio::task::{JoinError, JoinSet};
 
-async fn worker_pool(tasks: Vec<Task>, num_workers: usize) {
-    let (tx, mut rx) = mpsc::channel(100);
-
-    // Spawn workers
-    let mut workers = Vec::new();
-    for id in 0..num_workers {
-        let mut rx = rx.clone();
-        workers.push(tokio::spawn(async move {
-            while let Some(task) = rx.recv().await {
-                println!("Worker {} processing task", id);
-                process_task(task).await;
-            }
-        }));
-    }
-
-    // Send tasks
+async fn worker_pool(tasks: Vec<Task>, num_workers: NonZeroUsize) -> Result<(), JoinError> {
+    let mut workers = JoinSet::new();
     for task in tasks {
-        tx.send(task).await.unwrap();
+        if workers.len() == num_workers.get() {
+            workers.join_next().await.expect("the pool is full")?;
+        }
+        workers.spawn(process_task(task));
     }
-
-    // Close channel and wait for workers
-    drop(tx);
-    for worker in workers {
-        worker.await.unwrap();
+    while let Some(result) = workers.join_next().await {
+        result?;
     }
+    Ok(())
 }
 ```
 
@@ -446,24 +430,28 @@ async fn broadcast_example() {
     let (tx, mut rx1) = broadcast::channel(16);
     let mut rx2 = tx.subscribe();
 
-    tokio::spawn(async move {
+    let sender = tokio::spawn(async move {
         for i in 0..5 {
             tx.send(i).unwrap();
         }
     });
 
     // Both receivers get all messages
-    tokio::spawn(async move {
+    let first = tokio::spawn(async move {
         while let Ok(value) = rx1.recv().await {
             println!("Receiver 1: {}", value);
         }
     });
 
-    tokio::spawn(async move {
+    let second = tokio::spawn(async move {
         while let Ok(value) = rx2.recv().await {
             println!("Receiver 2: {}", value);
         }
     });
+
+    sender.await.unwrap();
+    first.await.unwrap();
+    second.await.unwrap();
 }
 ```
 
@@ -495,16 +483,16 @@ use tokio::sync::watch;
 async fn watch_example() {
     let (tx, mut rx) = watch::channel("initial");
 
-    tokio::spawn(async move {
-        loop {
-            if rx.changed().await.is_ok() {
-                println!("Value changed to: {}", *rx.borrow());
-            }
+    let receiver = tokio::spawn(async move {
+        while rx.changed().await.is_ok() {
+            println!("Value changed to: {}", *rx.borrow_and_update());
         }
     });
 
     tx.send("update 1").unwrap();
     tx.send("update 2").unwrap();
+    drop(tx);
+    receiver.await.unwrap();
 }
 ```
 
@@ -854,8 +842,7 @@ async fn monitor_runtime() {
     let handle = Handle::current();
     let metrics = handle.metrics();
 
-    println!("Active workers: {}", metrics.num_workers());
-    println!("Blocking threads: {}", metrics.num_blocking_threads());
+    println!("Worker threads: {}", metrics.num_workers());
 }
 ```
 

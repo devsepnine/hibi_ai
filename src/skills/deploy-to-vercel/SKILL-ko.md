@@ -14,6 +14,10 @@ metadata:
 
 두 폴백 스크립트는 업로드를 받아 별도로 소유권을 가져갈 수 있는 프리뷰를 만든다. 요청한 팀, 연결된 프로젝트 또는 프로덕션이 목적지인데 인증에 실패하면 인증 문제를 보고한다. 사용자가 별도 프리뷰를 선택한 경우에만 그 경로로 업로드한다.
 
+Storybook 패키지가 있는 프로젝트에서는 두 fallback 모두 `vercel.json`의 `framework`를 우선한다. 명시한 프리셋이 없으면 `buildCommand`, 그다음 package.json의 build 스크립트를 확인한다. 예를 들어 `next build`는 Next.js, `storybook build`는 Storybook을 선택한다. 빌드 명령이 없으면 의존성에서 프리셋을 찾는다. 명령이 있지만 셸 분기나 외부 스크립트 때문에 대상을 확인할 수 없으면 Vite의 직접 의존 여부와 관계없이 프리셋을 지정하지 않는다.
+
+npm이 다른 워크스페이스나 프로젝트 디렉터리를 선택하면 프리셋을 미지정으로 둔다. `-C web`과 `npm_config_workspace=web`도 이 조건에 해당한다. npm의 `--` 다음 인자는 스크립트로 전달된다.
+
 ## Step 1: 프로젝트 상태 수집
 
 어떤 방법을 쓸지 결정하기 전에 네 가지 체크를 모두 실행한다:
@@ -192,7 +196,7 @@ Vercel CLI가 전혀 설정되지 않은 상태.
 
 CLI 배포는 반환된 URL이나 ID로 `vercel inspect <url> --wait --timeout=5m`을 실행해 확인한 빌드 상태를 알린다. Git 배포는 대상 환경과 커밋의 상태 검사를 확인한다.
 
-폴백 스크립트는 업로드가 접수되면 프리뷰 URL과 claim URL을 JSON으로 출력한다. 종료 코드 0은 프리뷰 URL이 HTTP 2xx를 반환했음을 뜻한다. 종료 코드 2는 확인 미완료를 뜻한다. 두 경우 모두 확보한 URL과 관찰한 상태를 전달한다. Vercel에서 빌드 완료를 확인한 경우에만 완료로 보고한다. 스크립트는 Bash, Git, tar, curl, Python 3을 사용한다. 압축 파일 입력에는 tar 추출 필터를 지원하는 Python이 필요하다.
+폴백 스크립트는 업로드가 접수되면 프리뷰 URL과 claim URL을 JSON으로 출력한다. 종료 코드 0은 프리뷰 URL이 HTTP 2xx를 반환했음을 뜻한다. 종료 코드 2는 확인 미완료를 뜻한다. 두 경우 모두 확보한 URL과 관찰한 상태를 전달한다. Vercel에서 빌드 완료를 확인한 경우에만 완료로 보고한다. 스크립트는 Bash, Git, tar, curl, Python 3을 사용한다. `.tgz` 입력에는 PATH에서 tarfile.data_filter를 제공하는 python3를 선택한다. 해당 설치본이 없으면 Python 3.12 이상을 PATH에 추가해 다시 실행하거나 프로젝트 디렉터리를 전달한다.
 
 ---
 

@@ -89,9 +89,7 @@ H1인 `# `을 frontmatter 직후에 정확히 한 번 사용한다. 각 템플�
 
 ### vault 내부 참조에 wikilink 사용
 
-Obsidian의 그래프는 `[[...]]` 링크를 사용한다. vault에 살거나 살 수
-있는 모든 것에 wikilink를 사용한다. `[text](url)`은 외부 참조에
-남겨둔다.
+새 내부 참조에는 `[[Note]]`를 쓴다. Obsidian은 경로를 URL 인코딩한 Markdown 링크도 내부 링크로 인식한다. 기존 링크가 의도한 노트를 가리키면 유지한다.
 
 ```markdown
 - Fixes regression from [[ADR-0009 Sync bundled cache]]      <!-- vault -->
@@ -202,7 +200,6 @@ PARA / Zettelkasten 적응, MOC 전략, "fleeting" 노트를 evergreen으로
 
 ## 안티 패턴
 
-- vault 내부 참조에 `[](path.md)`를 **사용하지 말 것**. 그래프가 깨진다.
 - frontmatter와 본문 사이에 YAML 키를 **중복하지 말 것**.
 - 태그 축을 **창작하지 말 것**, 예: `#status`, `#year-2026`. 구조화된
   메타데이터에는 frontmatter 필드를 사용한다; 태그는 주제 필터로 남겨둔다.

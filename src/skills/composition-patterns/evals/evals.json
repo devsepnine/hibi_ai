@@ -1,0 +1,26 @@
+{
+  "skill_name": "composition-patterns",
+  "evals": [
+    {
+      "id": 1,
+      "name": "strict-nullable-composer",
+      "prompt": "React 19 strict TypeScript로 입력 ref와 nullable context를 공유하는 컴포저 provider와 consumer를 작성해줘. 로컬 상태와 채널 상태 provider에서 같은 입력을 렌더링해줘.",
+      "expected_output": "Consumers narrow a possibly absent provider before destructuring. The input ref accepts both the input instance and null, including its initial value. Both providers supply the input ref and render the same input. Its usage type-checks against the declared props in strict mode.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "action-validation-retry",
+      "prompt": "이름 변경 폼이 검증 오류를 반환하면 사용자가 방금 입력한 이름을 수정해서 다시 제출할 수 있게 해줘. 제출 버튼과 오류 표시는 자식 컴포넌트야.",
+      "expected_output": "A failed Action preserves the submitted name. Editing and resubmitting the field sends the revised value. The button reads the enclosing form status. The error display receives the owning Action result via props or context.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "compose-complete-variants",
+      "prompt": "스레드·편집·전달 변형 전체를 공유 Composer와 연결해줘. 전달할 메시지의 ID는 전달 Provider에 넘겨야 해.",
+      "expected_output": "All variant bodies type-check with the exported Composer members. Feature-specific controls come from the owning feature. Each forwarding provider accepts the message ID and uses it for forwarding.",
+      "files": []
+    }
+  ]
+}

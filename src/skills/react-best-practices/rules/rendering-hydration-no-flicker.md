@@ -1,13 +1,13 @@
 ---
-title: Prevent Hydration Mismatch Without Flickering
+title: Apply the Stored Theme Before Hydration
 impact: MEDIUM
-impactDescription: avoids visual flicker and hydration errors
+impactDescription: applies the stored theme during page load
 tags: rendering, ssr, hydration, localStorage, flicker
 ---
 
-## Prevent Hydration Mismatch Without Flickering
+## Apply the Stored Theme Before Hydration
 
-When rendering content that depends on client-side storage such as localStorage or cookies, avoid both SSR breakage and post-hydration flickering by injecting a synchronous script that updates the DOM before React hydrates.
+Render a default theme on the server. When localStorage holds the user’s theme, use a synchronous script to update the wrapper class before React hydrates it.
 
 **Incorrect, breaks SSR:**
 
@@ -50,33 +50,28 @@ function ThemeWrapper({ children }: { children: ReactNode }) {
 
 Component first renders with default value `light`, then updates after hydration, causing a visible flash of incorrect content.
 
-**Correct, no flicker, no hydration mismatch:**
+**Apply the stored theme before hydration**
 
 ```tsx
 function ThemeWrapper({ children }: { children: ReactNode }) {
+  const inlineScript = `
+    (function() {
+      try {
+        var theme = localStorage.getItem('theme');
+        var el = document.getElementById('theme-wrapper');
+        if (el && theme) el.className = theme;
+      } catch (e) {}
+    })();
+  `
   return (
     <>
-      <div id="theme-wrapper">
+      <div id="theme-wrapper" className="light" suppressHydrationWarning>
         {children}
       </div>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-            (function() {
-              try {
-                var theme = localStorage.getItem('theme') || 'light';
-                var el = document.getElementById('theme-wrapper');
-                if (el) el.className = theme;
-              } catch (e) {}
-            })();
-          `,
-        }}
-      />
+      <script dangerouslySetInnerHTML={{ __html: inlineScript }} />
     </>
   )
 }
 ```
 
-The inline script executes synchronously before showing the element, ensuring the DOM already has the correct value. No flickering, no hydration mismatch.
-
-This pattern is especially useful for theme toggles, user preferences, authentication states, and any client-only data that should render immediately without flashing default values.
+If no theme is stored or storage is unavailable, the server’s light class stays in place. The script can change that class to dark before hydration, so apply `suppressHydrationWarning` only to the wrapper. Its children must still match the server render.

@@ -16,15 +16,19 @@ resolutions 또는 npm overrides를 쓴다.
 
 **Incorrect, version ranges, multiple versions:**
 
+`packages/app/package.json`
+
 ```json
-// packages/app/package.json
 {
   "dependencies": {
     "react-native-reanimated": "^3.0.0"
   }
 }
+```
 
-// packages/ui/package.json
+`packages/ui/package.json`
+
+```json
 {
   "dependencies": {
     "react-native-reanimated": "^3.5.0"
@@ -34,8 +38,9 @@ resolutions 또는 npm overrides를 쓴다.
 
 **Correct, exact versions, single source of truth:**
 
+`package.json (root)`
+
 ```json
-// package.json (root)
 {
   "pnpm": {
     "overrides": {
@@ -43,15 +48,21 @@ resolutions 또는 npm overrides를 쓴다.
     }
   }
 }
+```
 
-// packages/app/package.json
+`packages/app/package.json`
+
+```json
 {
   "dependencies": {
     "react-native-reanimated": "3.16.1"
   }
 }
+```
 
-// packages/ui/package.json
+`packages/ui/package.json`
+
+```json
 {
   "dependencies": {
     "react-native-reanimated": "3.16.1"

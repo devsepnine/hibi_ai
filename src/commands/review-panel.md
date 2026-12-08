@@ -8,7 +8,7 @@ effort: high
 
 # Review Panel
 
-An independent review for a diff whose tier in `CLAUDE.md` §9 is A or B. `$ARGUMENTS` names a file, a PR number, or a base branch; with none, use the uncommitted diff, then `git diff main...HEAD`. For a C to E tier diff, the single post-work `code-reviewer` gate is enough; say so and stop.
+An independent review for a diff whose tier in `CLAUDE.md` §9 is A or B. `$ARGUMENTS` names a file, a PR number, or a base branch. With no argument, review uncommitted changes including nonignored untracked files. For a clean checkout, use `git diff <base>...HEAD` with the PR target or the verified default branch of the repository. Ask for the base if neither is available. For a C to E tier diff, the single post-work `code-reviewer` gate is enough; say so and stop.
 
 `/code-review`, or the `code-reviewer` agent, stays the default review gate, and this panel is the extra step for A and B tiers. Independence comes from separate agents each holding one lens. The deliverable is a verdict. Do not apply fixes, commit, or push.
 

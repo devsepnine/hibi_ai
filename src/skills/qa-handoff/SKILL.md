@@ -33,38 +33,39 @@ commands first:
 ```bash
 git rev-parse --is-shallow-repository                  # true → history is truncated
 git symbolic-ref --short -q HEAD || echo "detached"    # current branch, or detached HEAD
-git describe --tags --abbrev=0 2>/dev/null || echo "no tags"
+git tag --merged HEAD
 ```
 
-- **`git describe` returns the newest tag reachable from HEAD**, not the newest tag in the repo. On a branch cut before the last release it returns an older tag, and `<tag>..HEAD` can resolve to zero commits. Compare with `git tag --sort=-v:refname | head -1`; when they differ, say which one you used and why. When both candidates resolve to an empty range, the answer is not a third tag. The branch in hand is probably behind, so ask the user to confirm it is current, for example with `git checkout main && git pull`, instead of hunting for a range that produces output.
-- **Shallow clone**: tags and older commits may be absent, so a range can look far shorter than it is. Tell the user before continuing.
-- **Exit 128 from `git describe`**, with the message "fatal: No names found", means the repo has no tags. Take the no-tags path, not an error path.
+- Use the nearest reachable tag selected by `git describe --tags --abbrev=0 HEAD` for the default release baseline. Its version may be lower than an earlier tag. Honor a specific version or range the user requests.
+- If `git tag --merged HEAD` succeeds with no output, check `git tag --list`. If tags exist only on other branches, report that and use the time window below. Investigate command errors before selecting a fallback.
+- A shallow clone can omit older commits and tags. Report this limit on the available history.
 
 Then resolve the range. Ask only when it is genuinely ambiguous; otherwise take
 the default and state which one you used.
 
-- An explicit range from the user, such as `v1.14.0..HEAD`, a branch, or "last week", wins. Read relative phrases as rolling days: "last week" is the last 7 days, not the calendar week. State that interpretation in the document.
+- An explicit range from the user, such as `v1.14.0..HEAD` or "last week", wins. Read relative phrases as rolling days: "last week" is the last 7 days, not the calendar week. State that interpretation in the document.
+- For a branch name alone, identify the PR target or the base specified by the user. List commits with `git log <base>..<branch>` and inspect changes with `git diff <base>...<branch>`. If the base is ambiguous or the branch has already merged and the range is empty, use the commits recorded on the PR or ask which range the user intends.
 - For the feature or ticket just completed in the conversation, use its known commits rather than expanding to a whole release.
-- Default: `<newest reachable tag>..HEAD`.
-- No tags: take the smaller of the two candidate windows by counting both.
+- Default: `<nearest reachable tag>..HEAD`.
+- No reachable tags: take the smaller of the two candidate windows by counting both.
 
 ```bash
 git log --oneline --since='7 days ago' | wc -l   # candidate A
 git log --oneline -20 | wc -l                    # candidate B
 ```
 
-- **Zero commits in the resolved range**: stop and report it. A document built from an empty range reads as "nothing changed" when the truth is "wrong range".
-- **More than ~30 commits**: a one-screen summary and one row per change cannot both hold. Offer to narrow the range, or group rows by feature instead of by commit, and say which you did. For the diffstat pass use `git log --no-merges --stat=80,40`, or sample the largest commits, rather than dumping every stat block into context.
+- **Check for an empty range.** Run `git rev-list --count <range>` with merges included. Report an empty range only when the command succeeds and returns zero. For one named merge, use `<merge>^!` to select that commit alone.
+- **More than ~30 commits**: a one-screen summary and one row per change cannot both hold. Offer to narrow the range, or group rows by feature instead of by commit, and say which you did. For the diffstat pass use `git log --diff-merges=first-parent --stat=80,40`, or sample the largest commits, rather than dumping every stat block into context.
 
 ### 2. Read the history, not just the subjects
 
 ```bash
-git log --no-merges --date=short --pretty='%h %ad %s' <range>
-git log --no-merges --stat <range>     # which files moved
+git log --date=short --pretty='%h %ad %s' <range>
+git log --diff-merges=first-parent --stat <range>     # which files moved
 git show <sha> -- <path>               # when the subject is not enough
 ```
 
-For a comparison between releases, cross-check the final file changes with `git diff --name-status <base> <head>`. An edit made during a merge can be absent from the ordinary commits, and a reverted change can appear in history but disappear from the final tree.
+For each merge in scope, use `git diff <merge>^1 <merge>` to inspect what changed from its first parent to the merged result. Include behavior introduced during conflict resolution and report overlapping changes from ordinary commits only once. For release comparisons, cross-check `git diff --name-status <base> <head>` to exclude changes reverted before the final tree.
 
 Commit subjects lie by omission. `fix: guard empty input` says nothing about
 what the user now sees. Read the diff for anything you cannot classify with
@@ -129,6 +130,10 @@ Number the actions. Do not label items required, secondary, must-pass, or releas
 Order items by user flow rather than commit order, because testers move through
 screens, not through git history.
 
+**Trace the response that controls the screen.** When a check depends on an API value to select a flow, show or hide an element, or enable or disable a control, identify the HTTP method and request path in **Setup**, even for an existing contract. Trace the request to the response type or schema and the condition the screen actually reads. Give the declared type name when available, the exact nested response field path, and the values or combinations QA needs to reproduce each outcome. Pair each condition with its visible result. Include missing or null values only when the screen handles them differently. Mark unresolved details for developer follow-up.
+
+**Compare response branches in a case table.** Give the request, response type, and nested field path once in **Setup**. In **Expected result**, use a sentence for one condition or a table for multiple cases. Name only the actual fields and screen elements in the headings. Pair each reproducible combination with its outcome in one row. Distinguish hidden from disabled.
+
 ### 7. Name the regression risks
 
 Name the existing feature to recheck and the behavior that should remain unchanged.
@@ -186,7 +191,7 @@ in the relevant checklist item and unresolved questions in developer follow-up.
 ## Writing rules
 
 - **Conclusion first**: every bullet leads with the outcome, detail after. This is the same rule as `coding-standards`.
-- **Product vocabulary**: no file, function, or type names in the summary or checklist. If a technical term is unavoidable, define it in the glossary. Exception: when the repo **is** the product, as in tooling, configuration, skill, or template repos, skill / command / setting names **are** the product vocabulary. Name them exactly, and replace environment preconditions with the install or sync state the reader needs.
+- **Product vocabulary**: use product terms in the summary and checklist. Include response type names and field paths in Setup when they identify a condition QA needs to reproduce. If a technical term is unavoidable, define it in the glossary. Exception: when the repo **is** the product, as in tooling, configuration, skill, or template repos, skill / command / setting names **are** the product vocabulary. Name them exactly, and replace environment preconditions with the install or sync state the reader needs.
 - **One change, one row**: never collapse three commits into "various improvements".
 - **No hedging**: "needs confirmation" is honest; "probably fine" is not.
 - **Summary fits one screen**: detail belongs in the checklist, not the summary.

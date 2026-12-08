@@ -58,7 +58,7 @@ Prefer non-destructive linking for repeated kits.
 ## Handoff
 
 - Dressing → `set-dressing`
-- Mood → `lighting` + style skill
+- Mood → `lighting` + style guide
 - Gate → `qa-review`
 
 ## Constraints

@@ -12,7 +12,7 @@
       "id": 2,
       "name": "timing-and-library-source",
       "prompt": "What could this break? I moved the unsubscribe call from the component's cleanup into an onBeforeUnmount hook from our UI library.",
-      "expected_output": "The assistant checks the library's own source at the version pinned in the lockfile (and any local patch) to establish when onBeforeUnmount runs relative to cleanup, microtasks, and teardown, rather than asserting it. It identifies the safety fact (e.g. the hook always fires before the subscription can emit again) and proves it by running real code, or reports UNPROVEN with the cheapest repro to settle it. Risks and cleared items are listed separately with file:line, and a Before you merge test is proposed.",
+      "expected_output": "The assistant checks the library's own source at the version pinned in the lockfile (and any local patch) to establish when onBeforeUnmount runs relative to cleanup, microtasks, and teardown, rather than asserting it. It identifies the safety fact (e.g. the hook always fires before the subscription can emit again) and reports its tier and the evidence reached. For a tier C change a traced failure path meets the floor. Below the applicable floor, report UNPROVEN with the cheapest repro to settle it. Risks and cleared items are listed separately with file:line, and a Before you merge test is proposed.",
       "files": []
     },
     {

@@ -87,16 +87,30 @@ def instruction_body(path):
     return text
 
 
-def prose_paragraphs(body, env):
-    tokens = MARKDOWN.parse(body, env)
+def prose_paragraphs(tokens):
     for index, (opening, content) in enumerate(zip(tokens, tokens[1:])):
         if opening.type == "paragraph_open" and content.type == "inline":
             first_in_item = index > 0 and tokens[index - 1].type == "list_item_open"
             yield content, first_in_item
 
 
-def normalize_paragraph(text):
+def wrapped_spelling(text):
     return " ".join(line.strip() for line in text.splitlines())
+
+
+def instruction_digest(body, blocks):
+    lines = body.split("\n")
+    start = next(i for i, line in enumerate(lines) if line.strip(" \t"))
+    end = len(lines)
+    # Open HTML and fenced code can consume blank lines at the end of a file.
+    literal_end = max((t.map[1] for t in blocks if t.type in {"fence", "html_block"}), default=0)
+    while end > literal_end and not lines[end - 1].strip(" \t"):
+        end -= 1
+    return hashlib.sha256("\n".join(lines[start:end]).encode("utf-8")).hexdigest()
+
+
+def preferred_spelling(spellings):
+    return min(spellings, key=lambda text: (text.count("\n"), text))
 
 
 def normalize_inline(tokens):
@@ -142,7 +156,7 @@ def matching_rule_bodies(rule_variants, labeled_bodies):
         if len(variants) > 1:
             files = tuple(sorted({path for variant in variants.values() for path in variant}))
             if len(files) > 1:
-                paragraph = min(paragraphs, key=lambda text: (text.count("\n"), text))
+                paragraph = preferred_spelling(paragraphs)
                 comparisons_by_display[paragraph, files].append(key)
     for (paragraph, files), comparisons in sorted(comparisons_by_display.items()):
         for rendered_body in sorted(comparisons):
@@ -157,6 +171,7 @@ def inventory(root):
     missing = []
     matches = defaultdict(list)
     paragraph_files = defaultdict(set)
+    paragraph_spellings = defaultdict(set)
     rule_variants = defaultdict(lambda: defaultdict(set))
     labeled_bodies = defaultdict(set)
     for folder in sorted(root.iterdir()):
@@ -175,18 +190,22 @@ def inventory(root):
             files.append(relative)
             body = instruction_body(path)
             if body.strip():
-                digest = hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
-                matches[digest].append(relative)
                 env = {}
-                for inline, first_in_item in prose_paragraphs(body, env):
+                blocks = MARKDOWN.parse(body, env)
+                matches[instruction_digest(body, blocks)].append(relative)
+                for inline, first_in_item in prose_paragraphs(blocks):
                     source = inline.content
-                    paragraph = normalize_paragraph(source)
+                    rendered = render_rule_text(inline.children, env)
+                    folded = wrapped_spelling(source)
+                    paragraph = (folded, rendered)
                     paragraph_files[paragraph].add(relative)
+                    display = source
+                    if folded != source and render_rule_text(MARKDOWN.parseInline(folded, env)[0].children, env) == rendered:
+                        display = folded
+                    paragraph_spellings[paragraph].add(display)
                     text, task = TASK_MARKER.subn("", source, count=1) if first_in_item else (source, 0)
-                    rule_text = normalize_paragraph(text)
-                    variant = (rule_text, bool(task))
-                    tokens = MARKDOWN.parseInline(text, env)[0].children if task else inline.children
-                    key = render_rule_text(tokens, env)
+                    key = render_rule_text(MARKDOWN.parseInline(text, env)[0].children, env) if task else rendered
+                    variant = (wrapped_spelling(text), key, bool(task))
                     rule_variants[key][variant].add(relative)
                     rule_body = labeled_rule_body(inline, len(source) - len(text))
                     if rule_body:
@@ -200,7 +219,7 @@ def inventory(root):
         "directories_without_entry": missing,
         "matching_bodies": sorted(paths for paths in matches.values() if len(paths) > 1),
         "matching_paragraphs": [
-            {"paragraph": paragraph, "files": sorted(paths)}
+            {"paragraph": preferred_spelling(paragraph_spellings[paragraph]), "files": sorted(paths)}
             for paragraph, paths in sorted(paragraph_files.items())
             if len(paths) > 1
         ],

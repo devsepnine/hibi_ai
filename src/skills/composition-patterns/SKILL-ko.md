@@ -26,6 +26,8 @@ component, 상태 끌어올리기, 내부 컴포지션을 사용해 boolean prop
 
 ## 빠른 참조
 
+컨텍스트 예제는 React 19 이상을 사용한다. React 18에서는 `<Context.Provider>`로 값을 제공하고 컴포넌트 최상위에서 `useContext(Context)`로 읽는다.
+
 ### 1. Component Architecture, impact HIGH
 
 - `architecture-avoid-boolean-props` - 독립적인 토글은 불리언으로, 배타적인 모드는 판별 유니온으로 표현한다. 호출자가 UI 요소를 조합해야 하면 컴포지션을 사용한다.

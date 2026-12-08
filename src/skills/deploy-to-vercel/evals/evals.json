@@ -14,6 +14,20 @@
       "prompt": "Create a separate claimable preview of the directory named demo site. The CLI is unavailable. The skill and its scripts were installed in a custom directory containing spaces.",
       "expected_output": "Resolves the helper relative to the loaded skill and passes the selected directory as one argument. Distinguishes upload acceptance, the observed preview response, and build status. If verification is inconclusive, reports the returned URL and does not submit a second deployment.",
       "files": []
+    },
+    {
+      "id": 3,
+      "name": "mixed-framework-build",
+      "prompt": "The project uses Vite and Storybook. Its build runs vite build || storybook build. Which framework should the claimable preview upload select? What if the build is simply storybook build and Next.js or Svelte is also installed? How does a Next.js project without a direct Vite dependency handle next build, next build || storybook build, and a missing build script?",
+      "expected_output": "Use the explicit vercel.json framework when present. A recognized next build selects Next.js. With no build command, use dependency detection. A conditional or opaque command leaves the preset unset even when Vite is absent. For an unambiguous Storybook build, select Storybook even with Svelte or Next.js dependencies. Do not run the build to guess.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "workspace-selection-and-archive-runtime",
+      "prompt": "The root bundle script builds Vite, but npm run bundle --workspace web selects a different package. Also consider npm run bundle -C web, npm_config_workspace=web npm run bundle, and npm run bundle -- -C web. Which preset should the fallback send? The source is a .tgz and the first python3 on PATH has no tar extraction filters.",
+      "expected_output": "Leaves the preset unset for the workspace delegation unless explicitly configured. Keeps the root Vite preset when -C is forwarded after --. Uses a filter-capable python3 on PATH to read the archive. If none exists, explains how to select a compatible interpreter or supply a project directory before uploading.",
+      "files": []
     }
   ]
 }

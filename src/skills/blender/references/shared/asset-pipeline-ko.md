@@ -53,7 +53,7 @@ Collision Planning (if game asset)
 - 에셋 목적 정의: 주요 소품, 모듈식 키트 피스, 배경 필러
 - 대상 플랫폼: 모바일, 콘솔, PC, 시네마틱 전용
 - 문서 폴리카운트, 텍스처 해상도, LOD 요구 사항
-- 스타일 스킬 선택: 공포, 로우폴리, 양식화, 현실감
+- 스타일 가이드 선택: 공포, 로우폴리, 양식화, 현실감
 
 ### 규모 계획
 - 장면 규모 설정, 1 Blender 단위 = 1미터 기본값
@@ -129,7 +129,7 @@ Collision Planning (if game asset)
 - 별도의 `COL_` 컬렉션; 렌더 메쉬를 충돌로 내보내지 마세요.
 
 ### 내보내기
-- 대상 포맷에 export-pipeline 스킬 적용
+- 대상 포맷에 [export-pipeline](../export-pipeline/guide-ko.md) 적용
 - 스케일, 축, 피벗, 노멀, 애니메이션 확인
 
 ### 검증
@@ -140,7 +140,7 @@ Collision Planning (if game asset)
 
 ## 에셋 유형별 파이프라인
 
-| 에셋 유형 | 중요한 단계 | 일반적인 기술 |
+| 에셋 유형 | 중요한 단계 | 관련 가이드 |
 |------------|-----------------|----------------|
 | 하드 서피스 소품 | 축척 → 실루엣 → 베벨 → UV → PBR | hard-surface, materials, export-pipeline |
 | 환경 모듈식 | 모듈형 계획 → 인스턴스 → 텍셀 밀도 | environment-artist, geometry-nodes, uv-workflow |
