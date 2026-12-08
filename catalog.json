@@ -1,7 +1,7 @@
 {
- "commit": "4aa0c929117c63504068836b7c97b83fe114a4ba",
- "content_sha256": "26dbf1c0f484fafc72c36387b05252c518e02442aeb20bcba78cc2fed579e33f",
- "generation": 261,
+ "commit": "88f69eac24b20ecce6304fd21f51c793f5421723",
+ "content_sha256": "c11fa3631d5ab42492275e71fe1bbf12fd5f8f94f59939ad0310dba911bc7db1",
+ "generation": 262,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -17,14 +17,14 @@
    ]
   },
   "agents/assurance-auditor.md": {
-   "archive_sha256": "f356bb1507660938e678bfaa1445403750e162665a768361abc01e95216cea05",
+   "archive_sha256": "53fd41a5a463603b1e26d8446b26be39b183863b1c55f81468e76e5c0555a7ef",
    "files": {
     "agents/assurance-auditor.md": {
      "mode": 420,
-     "sha256": "786e8b00ea79498785127ff18a42a763e578978f62edeafc87dfcdee5a06280d"
+     "sha256": "6c6f903f41f3863419d8bcd641f2cdaeaacd2cbaf7ce5f71e12a62bb7eaad880"
     }
    },
-   "sha256": "5f481055d5f2ce611128d28e65a1d9a3275ac743a1ccd61d58c3f31867dd52c2",
+   "sha256": "44fe3c1fe5d35311ed6e8bb5371af9810f9710b306b417f7024e32698e1c5b83",
    "targets": [
     "claude"
    ]
@@ -95,14 +95,14 @@
    ]
   },
   "agents/tdd-guide.md": {
-   "archive_sha256": "0eb9e091d8b1b1fd7f0e0ff6db5110938fb79d65c24311f64a50a018c595569a",
+   "archive_sha256": "2a432d0948d119890dc01055a709f9017155db22ae97b230a774ef4f7a60a13a",
    "files": {
     "agents/tdd-guide.md": {
      "mode": 420,
-     "sha256": "97232573920938ded017817772f78943362fb49d4b55dac483020f2f6062903e"
+     "sha256": "19393a37c8aa4172c05257470011f906f5ca91f53bdf440acd9e64e9cd53cadd"
     }
    },
-   "sha256": "d4fafded123b0506daa460f27f9f561c54cc40e6dfcd57ab381de8a4362aae86",
+   "sha256": "708f2c1847edbe90a18b4279819cb383cb0a78f9e30d12e278b0c425e2f92cbe",
    "targets": [
     "claude"
    ]
@@ -121,14 +121,14 @@
    ]
   },
   "commands/blast-radius.md": {
-   "archive_sha256": "8db8ba29b94e09220009486a8e72cebb037dd2936c8584bf87fa5c6e859b0937",
+   "archive_sha256": "739af2ba3bc33826d136a944e3837c63447f08fd25b7164f1d14e1dbde769466",
    "files": {
     "commands/blast-radius.md": {
      "mode": 420,
-     "sha256": "f84c800730a2148d0e7956a9b8e4de179d4708adc16520da4260a999c2615f3d"
+     "sha256": "44937f491863ab0e838b8bc4b2582d404fceceaf9189b7b1703c20c5edd2146c"
     }
    },
-   "sha256": "40f70a842aed4828b45f23ae79f6814a2f79ef832f5ff483d64f51e9287b9e08",
+   "sha256": "bc6622e49522536bf714dd118557a032553d67cfcb1e485efc41141803ff5c05",
    "targets": [
     "claude"
    ]
@@ -186,14 +186,14 @@
    ]
   },
   "commands/commit.md": {
-   "archive_sha256": "0e6cec0c96d6e41fecd7dd6885164b9bc809312d34d8b4830d108897bbefb753",
+   "archive_sha256": "929a9b76f3d323c68d0e27219366ab09f06a5b3ee0b69f2ffa1e0ff8f0d47f0b",
    "files": {
     "commands/commit.md": {
      "mode": 420,
-     "sha256": "884dc7709a3d73108922c6760adb8d11bef0f9094da7bde1ad7cfdf6c5c4430d"
+     "sha256": "c2c504aa0a878357f7881c5b63be4c5931d9eb4d13cf47d59c17a494b2306467"
     }
    },
-   "sha256": "08cecd7d795e70e982e73d0d278f8d3f86d903d4053a531c3285b8c7d07bda5b",
+   "sha256": "671ff8d4b6df187f7534ec6b6aae39cbc43af3b93dae1ba98f17c89c872dca24",
    "targets": [
     "claude"
    ]
@@ -212,14 +212,14 @@
    ]
   },
   "commands/do-178c.md": {
-   "archive_sha256": "28c9931c947b7bb2bb670106224ce8e67877a3a4c76ac21a0e346c42213c4413",
+   "archive_sha256": "e0071213d970db43b8c4258c29b6cb28c312417d058419b62f79ecd89fdee26c",
    "files": {
     "commands/do-178c.md": {
      "mode": 420,
-     "sha256": "f3adeff042776bf84a0c458f423ab6f2c09dab703405ad42666fedcbabb2457b"
+     "sha256": "113aec1252ee71db552ab4b4e27f06094f5bd407d3a9f5b0d68ff1e6f454c841"
     }
    },
-   "sha256": "3cbbc1960a76d139988feec3b39076ad6c3516a46b92d036dba811866ead6361",
+   "sha256": "7aa186cfda78dd4153cdb525034d2701742cf321e821f2e2bfd1cb2532fb4e58",
    "targets": [
     "claude"
    ]
@@ -251,14 +251,14 @@
    ]
   },
   "commands/feature-map.md": {
-   "archive_sha256": "01582a4ca32116ed6ce9f4be933e0f7f1f3fbe88fb91234417e6bde95d670a44",
+   "archive_sha256": "3cf93a67258e0cea053d3143d1fbed3f8238ab75dec0cc31dd63a53b835d4d4d",
    "files": {
     "commands/feature-map.md": {
      "mode": 420,
-     "sha256": "97d57fb7ea4b17281275f2d1ccf80e509f0d7620da8411fe6940f44d43100d72"
+     "sha256": "5f0bc96c24fae60d502aeb5cbfeeb3f1ce6570ca8b6352259c317c34cf5644b3"
     }
    },
-   "sha256": "48a1782c5e4ec9dab216eeaf4bfd04b5b38d17ce03c2fe800baf5af44dcf3954",
+   "sha256": "99d104cae1f8a96a31fe4e93c3927ecc514802fd7028950296b6bd15b7f00886",
    "targets": [
     "claude"
    ]
@@ -316,27 +316,27 @@
    ]
   },
   "commands/pull-request.md": {
-   "archive_sha256": "5c06843181f899f00177c09997d248eb5704db00acf154eee2995cbc1bdda225",
+   "archive_sha256": "cca18e46db0152cadf10deec1676c8840f69e21956956170c73b842d7086c2e4",
    "files": {
     "commands/pull-request.md": {
      "mode": 420,
-     "sha256": "5f993e471e2ab355f247b9767e0b80892a1fbeaf31bafc18a6f456814fe8c8c5"
+     "sha256": "ce4734c7be6567ded7f2758aae6a3f669fc388144c634ace3ce434abc11db09f"
     }
    },
-   "sha256": "b9832db94d8fee21e1ccdc7dc166a60bf4391a49809ebb4f3e5a824d838f5286",
+   "sha256": "eb1f48bec989293ce7ca4b451993e26cf859d72216e079690aa7f2698c54311e",
    "targets": [
     "claude"
    ]
   },
   "commands/qa-handoff.md": {
-   "archive_sha256": "baf75c308a7f35d6e015c1d133f8160c7b8667f7a2cb2771062a748f132687a9",
+   "archive_sha256": "055b3be66715fe90d23ca52686ec7384f2cd087dae2b7a9f90ff2538a20b61f4",
    "files": {
     "commands/qa-handoff.md": {
      "mode": 420,
-     "sha256": "961a429feb85a71be2e60fab21d200e8084de95672dd9600ebaaaa9532844372"
+     "sha256": "ef9c124be0c1724bbeface7384c05a2c00fe7077d403270dccab7a0ef79951f3"
     }
    },
-   "sha256": "b59f15173434e410bc8cb98237a047abdeb2891d68aa75ed5424b6f8cfed8165",
+   "sha256": "feb8d6d8b1b44bdee2beeca670d458c46f1f85f559900fd0586e27f5d281c11d",
    "targets": [
     "claude"
    ]
@@ -368,40 +368,40 @@
    ]
   },
   "commands/review-panel.md": {
-   "archive_sha256": "8773635b222a14c8aec83a032aaf7d99f30e5378d50ca8cd19bfcdcbe70eca1a",
+   "archive_sha256": "e09870ac0421b7bb29e561d0ebcb98472d38e42d1414b83bf2ce8d2299e2ce36",
    "files": {
     "commands/review-panel.md": {
      "mode": 420,
-     "sha256": "ed371753f7fa8f43198fa09aab893abb1b8241e7f638628f32ea0cfd54e4dae5"
+     "sha256": "6720e0ad0ca598d1b75bd793ae838fafb59e9846c1f824cd4477beade94f8e98"
     }
    },
-   "sha256": "3317a65d974752c199c112f4f60134805cfade18511d92b5ecffba53ca451111",
+   "sha256": "65d34db63e75a4e46dc71b3bcbb135b44bf2fa00943433730371c3477a028df7",
    "targets": [
     "claude"
    ]
   },
   "commands/security-review.md": {
-   "archive_sha256": "e264630cfc62efe779774e5a7a5666546009df4c057cb06157b5a6c2d229b84c",
+   "archive_sha256": "f0a0803529fdc8b4f38da0b8a83ac7f15faf20813383c81ca8e60a63c93488ea",
    "files": {
     "commands/security-review.md": {
      "mode": 420,
-     "sha256": "067f49b4618dc4c61bc7deee03a30121f17be36cf925a3cd55c54c041fb9ee8c"
+     "sha256": "1c9344e071f6b1fecc2a39939c75f286dd589333b168d0e4d8373ff1335660cc"
     }
    },
-   "sha256": "51e8705e27182b92875f683d0f6c2198613cb76a9098777803e339f32c96008a",
+   "sha256": "133ef600fca5cd077cf7f08c39c9a012eb8b8936d17e0c6664adb57982bf0643",
    "targets": [
     "claude"
    ]
   },
   "commands/tdd.md": {
-   "archive_sha256": "35518a299671724bc432fe98318f3a0a831d2351bc9a018b7da649b15da37562",
+   "archive_sha256": "1c89c176d5589fe02538917a2759f25cca3725ac19c5a5cc491e7feee404d531",
    "files": {
     "commands/tdd.md": {
      "mode": 420,
-     "sha256": "792cc97f7df98b99b2bffd4aefbd6a0db510fba786e812b66ed64ff17b0b2a54"
+     "sha256": "0c9b081c23861d501c9dbd7ede1e791c69e92dbc5b535020b5b3206df24bd8e3"
     }
    },
-   "sha256": "b972de86a964666e4343cb788acf42cffa776a918bdd12c6f84efcdf642fa82e",
+   "sha256": "fc7a1d8f0de1a43de637e3f1dc561f69158f9589d12e36aeb0ec7b24add5d8df",
    "targets": [
     "claude"
    ]
@@ -446,14 +446,14 @@
    ]
   },
   "commands/upstream-pr.md": {
-   "archive_sha256": "edc306c82cc8b7e8397a149839dc712d4e47662c455afa518d20fb7734d00e96",
+   "archive_sha256": "12f91fcfacdfc9c4fc6e6e9876144c64abdda82b59cc8a702f2bd8f1960d8a3b",
    "files": {
     "commands/upstream-pr.md": {
      "mode": 420,
-     "sha256": "adbe536c7c6ff276f5ca4472efd289b84215aab58166c7d659ff2eb2cb4bab40"
+     "sha256": "ec4f635957bad9cf538680ab7d9fc2c2227c2cd56fd53d1f93f9e49fed0fde65"
     }
    },
-   "sha256": "d00510a0a6c90680a03e9e87d0d55320cfa6f33d588a1548efa4caeb76d2b56f",
+   "sha256": "fba38071f6310c4775d1e84753497f6d538b0f9bc4cb84d7c651632db42092e6",
    "targets": [
     "claude"
    ]
@@ -616,19 +616,19 @@
    ]
   },
   "skills/architecture-rules": {
-   "archive_sha256": "479e632ff8e38f5d3139c9d79ff0880de9114bfbc97e9c1a5a55fd07c781b1aa",
+   "archive_sha256": "e7bc1b56781adc9aed7fd6c3d3fc2c0f9dcb192af8d69d91f199eb72559a5c1b",
    "files": {
     "skills/architecture-rules/SKILL.md": {
      "mode": 420,
-     "sha256": "576883e38e758d623631be3baa78106d69598443707e0983917e4d81d7db50d1"
+     "sha256": "9fe8477a543482ede8d8eca4c98129c834e58c22435226917d0ab0284f51b411"
     },
     "skills/architecture-rules/assets/architecture-template.md": {
      "mode": 420,
-     "sha256": "92990115815b4677c82394d3dc1df958531fdbd7429747ddceec0e3f14af48d0"
+     "sha256": "703995fefe75805c3c54b3f210cc14ed334fb41c57ee22d52329b0edb87a3135"
     },
     "skills/architecture-rules/evals/evals.json": {
      "mode": 420,
-     "sha256": "c563e5fdc839e20b46b5e9e7540171218749e723664a85c5556bbe0e96e936c3"
+     "sha256": "127e864ce095a01d8b38068ce9f98d92437b08026ff8b018c4fe190507a2aed9"
     },
     "skills/architecture-rules/evals/trigger-eval.json": {
      "mode": 420,
@@ -636,25 +636,25 @@
     },
     "skills/architecture-rules/scripts/check_rules.py": {
      "mode": 420,
-     "sha256": "547c97c27bafd1f8d65c269957df055a7a0ccddc198c96aa1b54d8994f97beaa"
+     "sha256": "04590d79fc6d744c72f9f2f811e647b27cd6b769f4c28a9a237bf6adf1f82bea"
     }
    },
-   "sha256": "587e8cea0b2db287703e607ab5e28006dd459626dd855c229a0036745125e9e0",
+   "sha256": "6b81af6d1bf25add7691062405badaa6e39986566a3f20b756649dcde55db59f",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/backend-patterns": {
-   "archive_sha256": "53ca46ae667931b7553ba2eccefaa44647ce735619c88ffe0cd76d9de24e03c7",
+   "archive_sha256": "5691cd272618654ee81f411c2ecd41a4e228352d81679cf383b162159e2fe1e8",
    "files": {
     "skills/backend-patterns/SKILL.md": {
      "mode": 420,
-     "sha256": "96d06b1a733ac7ee910911e0ea061de3b495992a74c4c5f37b5f3b271a121092"
+     "sha256": "101758f4fb9500cfddacd4681267141b5ef6f700a25f1c8d3d0230ed9bb94d59"
     },
     "skills/backend-patterns/evals/evals.json": {
      "mode": 420,
-     "sha256": "66855aee33a0ccf023853b530f2ad3cf7dad09038ecaad34fb56d388b59623c5"
+     "sha256": "c222fb0a2b352eca268b91e5de8df6e62f0c804437084957139010898124e913"
     },
     "skills/backend-patterns/references/cache.md": {
      "mode": 420,
@@ -670,39 +670,39 @@
     },
     "skills/backend-patterns/references/repo.md": {
      "mode": 420,
-     "sha256": "dc440e510668e8e884a70e73ac6d7e42e6781d47e7716b7f9ff950c348d9f111"
+     "sha256": "e084d7d7cd6c317b95a19f69e823603a71c10848558f33976854b43ea6fbb182"
     }
    },
-   "sha256": "50ac006e9161eb73d91c51a9e8c2310df2779211117530202b1e0bded771191d",
+   "sha256": "7203cb0b192fd5db9679c0ab5c5cf4cfe56ac22c6c6a6bd1075668e4c3571810",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/blast-radius": {
-   "archive_sha256": "315d348c4c59b1180190f6b6684150d0465055967e198e088611dc8f6d8b0941",
+   "archive_sha256": "ca9491d430b6cde2e5e2baa265ff8eced00c51810ee8c1bb2d8fc29dd92be193",
    "files": {
     "skills/blast-radius/SKILL.md": {
      "mode": 420,
-     "sha256": "cc6b2d7c68b1c4e4550503871b6c7182adee2e5d7ebcd08e93abc2aae46ee1c8"
+     "sha256": "f37ed258efc9255e7d7e142aacd67df1f45d51bc0258a5b5b4ea1bd292485c31"
     },
     "skills/blast-radius/evals/evals.json": {
      "mode": 420,
-     "sha256": "9225e9924f1d30e66267a50c5aca0c4314137559e352a1bb4491fc601b9a6a35"
+     "sha256": "efdadee5349f8403883a2839dcf25946e1ba0840b48fed3f0c5ab4530aa0a7f1"
     },
     "skills/blast-radius/evals/trigger-eval.json": {
      "mode": 420,
      "sha256": "eb17d41511025f82a3fc3b5e548bf863768b1a136fafa210d05fa98ae7487e53"
     }
    },
-   "sha256": "742010b5099be94cde2c4ef93573a11e89b4856282c62258d6773e5d69291607",
+   "sha256": "2b21d2b02f14b625e1ad69e08a213c81c8f9334365c77ec26032624beeede047",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/blender": {
-   "archive_sha256": "95185d34f0d92e678d3be90bf82b583a6efcfacb6a0b7ee74c02bc26adeb82bb",
+   "archive_sha256": "8d2f1f718a349d4715b9effaf48a4a408666c03efeef057d48d8074c3b9844d8",
    "files": {
     "skills/blender/SKILL.md": {
      "mode": 420,
@@ -730,7 +730,7 @@
     },
     "skills/blender/references/animation/guide.md": {
      "mode": 420,
-     "sha256": "4057cfe4ba43cc10829531c3e4f9aab250119008a174a1798a0c453049a762d8"
+     "sha256": "c6e43503d27f8c4b1d0a58531641fd7fd4bd10cbf06cc0747a379be1064bdbd4"
     },
     "skills/blender/references/animation/walk-cycle.md": {
      "mode": 420,
@@ -790,15 +790,15 @@
     },
     "skills/blender/references/blender-director/guide.md": {
      "mode": 420,
-     "sha256": "fc3a0747c6e43d612f3f07c19959192e8b342a2b06d594d5e9067c4e1f033161"
+     "sha256": "30f9e99206ffae54407d9024b18bb017a32b1a1a5747ba55bfe4ecddc01e0b8c"
     },
     "skills/blender/references/blender-director/skill-routing.md": {
      "mode": 420,
-     "sha256": "32f4b3d960f7e30e36c5cea3915e79bb7a9ae86728b57385cf88ecb2ebaae270"
+     "sha256": "7017aff12443ceb360f0509b5864752756379d3d7b804feb34bf421a9a23f136"
     },
     "skills/blender/references/blender-modeler/guide.md": {
      "mode": 420,
-     "sha256": "13fd94a41f2c01cba9ca49ad8b4523a74e9ae7710c7b3316b48c2e8f55c4f35f"
+     "sha256": "d53a4ec6b6fb27ffec486147d9b82596af10739cb15fc7689b30664d3a78745d"
     },
     "skills/blender/references/blender-modeler/modifier-stack.md": {
      "mode": 420,
@@ -806,7 +806,7 @@
     },
     "skills/blender/references/blender-modeler/scene-organization.md": {
      "mode": 420,
-     "sha256": "dddf27fa51b713928a1b17da82b2c3ccace937e6ba84221f826b772baffb5761"
+     "sha256": "e3b061aa29b31008c5decb48dbfddfbecae413523f82e8400ffc86c9c64afc00"
     },
     "skills/blender/references/body-horror-style/guide.md": {
      "mode": 420,
@@ -854,7 +854,7 @@
     },
     "skills/blender/references/character-archetypes/guide.md": {
      "mode": 420,
-     "sha256": "675d292890f140d7a3474d428c6fea0713f100ea8a54e1f7db15f09f9b280451"
+     "sha256": "f08a239fcda90c2f18fbfb03cae6f1d3833d337c6fd6b0c95050f5eefee7b947"
     },
     "skills/blender/references/character-archetypes/horror-bodies.md": {
      "mode": 420,
@@ -878,7 +878,7 @@
     },
     "skills/blender/references/character-artist/guide.md": {
      "mode": 420,
-     "sha256": "3d9788bba2cc945eb8d4966c04dc9238ade189e1474093670565d6f382a8b5c1"
+     "sha256": "a2f37fe5969580a892d86b95a396952f1b511a076c5cbdacf308852d45d11c29"
     },
     "skills/blender/references/chibi-style/chibi-proportions.md": {
      "mode": 420,
@@ -998,7 +998,7 @@
     },
     "skills/blender/references/environment-artist/guide.md": {
      "mode": 420,
-     "sha256": "68d984ba47779b27ad5aacf96e015543ac34fd89c8503a3e65830d7107905f81"
+     "sha256": "0c8a9c51a27146e8abeccd0dc71d2f403418471ce0075154c57ba18137af5cff"
     },
     "skills/blender/references/environment-artist/modular-kits.md": {
      "mode": 420,
@@ -1214,7 +1214,7 @@
     },
     "skills/blender/references/hard-surface/guide.md": {
      "mode": 420,
-     "sha256": "1fa13fd9a7342faf8fc46fc158376e47bab683f6eef64b7763ae527630439f53"
+     "sha256": "9960f8989da116e4ee4bf6f06fbd2d7005d500f201cad1b5ee5a5842283ce7ca"
     },
     "skills/blender/references/hd-2d-style/guide.md": {
      "mode": 420,
@@ -1242,7 +1242,7 @@
     },
     "skills/blender/references/horror-style/guide.md": {
      "mode": 420,
-     "sha256": "eaa0b73e3248097fdd6a5cf6d963622ca3ae5e9840f8ddf482c10a09777c5133"
+     "sha256": "720b03f4bab9d400dda4384dae2b0031da12c0855ce45c7aa23fa36165d6b359"
     },
     "skills/blender/references/horror-style/horror-layouts.md": {
      "mode": 420,
@@ -1294,7 +1294,7 @@
     },
     "skills/blender/references/lighting/guide.md": {
      "mode": 420,
-     "sha256": "cc658aa243485fba7a3348e36fe43adac7935419ee293633a28f02e861c8115b"
+     "sha256": "e4049f02eb16f3d7155338260f19df0ee2acb083a4bbf1d0f783d0b84c939727"
     },
     "skills/blender/references/lighting/horror-lighting-setups.md": {
      "mode": 420,
@@ -1338,7 +1338,7 @@
     },
     "skills/blender/references/lowpoly-style/guide.md": {
      "mode": 420,
-     "sha256": "26f4c0593eef5b2846ae6df968bc9618487b78e77e7b865424003aa8dd156826"
+     "sha256": "f8559abeb5bef53c3f76e07afad76d201461842e6672933de635e20a4f8b6a0d"
     },
     "skills/blender/references/lowpoly-style/ps1-aesthetic.md": {
      "mode": 420,
@@ -1362,7 +1362,7 @@
     },
     "skills/blender/references/materials/guide.md": {
      "mode": 420,
-     "sha256": "d5bb7202e783318f57e8ffaf9067cad0e5ab7fa20cda64fd375a953fc4d2d57f"
+     "sha256": "4c5483a273364d4d08c212efed26f3ce65175399e00c5ce9a4627704632e6936"
     },
     "skills/blender/references/materials/procedural-patterns.md": {
      "mode": 420,
@@ -1446,7 +1446,7 @@
     },
     "skills/blender/references/prop-artist/guide.md": {
      "mode": 420,
-     "sha256": "2eb826f5649466568e2aee2ec5d891073c4c817f4cef8ef1677114d06bdf1d06"
+     "sha256": "1f870a7520e6a99d4e06b9674dc22947fb5a653a1bf19454bee6ba8205e45460"
     },
     "skills/blender/references/prop-artist/kitbash-library.md": {
      "mode": 420,
@@ -1458,7 +1458,7 @@
     },
     "skills/blender/references/psx-horror-style/guide.md": {
      "mode": 420,
-     "sha256": "243a30afe0f6173145948cfd4a3a4f7e931c98ef1ab3500f4599c8f47ce1e7c4"
+     "sha256": "6ab7fe6057816b3ac12e997aaab8bdec566ee8fc54ff596eca194bb7d3dfa2fd"
     },
     "skills/blender/references/psx-horror-style/psx-horror-budgets.md": {
      "mode": 420,
@@ -1498,7 +1498,7 @@
     },
     "skills/blender/references/rendering/npr-rendering.md": {
      "mode": 420,
-     "sha256": "ba778878ef6cfc42d1b06f9827a5587404d5dd53dd6e2c2d17f4b04d0283765e"
+     "sha256": "76307276d3e1439bb490dbff1dc9451da641f360aae2a38bfcd4d1c1d4b3486e"
     },
     "skills/blender/references/rendering/render-passes.md": {
      "mode": 420,
@@ -1550,7 +1550,7 @@
     },
     "skills/blender/references/scene-assembly/guide.md": {
      "mode": 420,
-     "sha256": "d579eadeb09ac435eb1280cc431ade469f746695c501d6950544d896892ef3a7"
+     "sha256": "a4b9838f83b92e8c3e940e0c93c23d1091f5202fdda003480ef12083b23501af"
     },
     "skills/blender/references/scene-assembly/linking-overrides.md": {
      "mode": 420,
@@ -1602,11 +1602,11 @@
     },
     "skills/blender/references/shared/asset-pipeline.md": {
      "mode": 420,
-     "sha256": "6c0cd9b9f8ab38d9fbcdbcd9222d6ab6623329914d08f023681471aa13e32e58"
+     "sha256": "c49b83780378f1c850862f72bb6b00ea0167af5104b00baec37f7c394d0bed7f"
     },
     "skills/blender/references/shared/blender-mcp-setup.md": {
      "mode": 420,
-     "sha256": "1297750abbf63724a662688ed89c104db1a3a7c57783e24e929363509115fdc8"
+     "sha256": "c7ef2d6f89a8507d299906dade120a8893e95955f24930ac4854340357b847a0"
     },
     "skills/blender/references/shared/mcp-integration.md": {
      "mode": 420,
@@ -1614,7 +1614,7 @@
     },
     "skills/blender/references/shared/mcp-tools.md": {
      "mode": 420,
-     "sha256": "1a192713290bd6c8dcec0118da6ab8bea82410bbc10ac4c44498c38e71d0bf23"
+     "sha256": "19f8fc5d860226ad63d04a78cb9b90f20677bc7e4d73b843d7563cff8fa70ddd"
     },
     "skills/blender/references/shared/naming-conventions.md": {
      "mode": 420,
@@ -1626,11 +1626,11 @@
     },
     "skills/blender/references/shared/reference-analysis-template.md": {
      "mode": 420,
-     "sha256": "5bc7f6d72c13956cbc4db13ced7e04dedbf63e541e1b01821e3b0720549332cf"
+     "sha256": "d727a527e568d05fb095e61b802d783f2fe3f6f4e90db4111fcff27f981e95bf"
     },
     "skills/blender/references/shared/reference-image-match.md": {
      "mode": 420,
-     "sha256": "9c54eb7163b0ba0ab55dd8999c7d8d821c07c39d779dbb7a63255e6ae7961965"
+     "sha256": "5308a726e0592c6c1964799a4a625ef547d16e7670b82d7157f5b068e9ccd274"
     },
     "skills/blender/references/shared/validation-checklist.md": {
      "mode": 420,
@@ -1654,7 +1654,7 @@
     },
     "skills/blender/references/stylized-style/guide.md": {
      "mode": 420,
-     "sha256": "a40913551fa732e7bea942717c89cd7c1e25120aea599663f907d9b5b1955a2b"
+     "sha256": "842b3c60e3b2781e7ac34db64fcd253b4aa3df2e03237f06c4f012eed8612647"
     },
     "skills/blender/references/stylized-style/npr-shaders.md": {
      "mode": 420,
@@ -1797,21 +1797,21 @@
      "sha256": "be467bf78c8c07b98c12587167c69183860e4321e9c5778047658d475c822831"
     }
    },
-   "sha256": "85553f7e0a141b67c4c3af74c64a520e1cce1550cf0f69af352557a6832ee6a4",
+   "sha256": "3b6a514b0aa6e1bbaebdc68956d2eb607d8c9f4cf4668f0373a4a617ee8ec5c0",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/clickhouse-io": {
-   "archive_sha256": "6698d696a37f3515c844264fe3eb140bcc7d485e40befaaecb8f7bf29a85701d",
+   "archive_sha256": "d57c3014fd5bc9c00ea83dabd0d077ffd6bca5fb981661ad7544400c31e4ebc4",
    "files": {
     "skills/clickhouse-io/SKILL.md": {
      "mode": 420,
-     "sha256": "421ca25b3fa0f677c2251838899a4ecb3535ad8db5e7f67435d9901df49521e6"
+     "sha256": "6f29ef5189d3a4ac48db0459dac722e0e96bc2aaae72f625d7a7331ea6950996"
     }
    },
-   "sha256": "d884a363a56571a6f7ccf9e982de7ffbd63d95da9837f4170b94f80c14972025",
+   "sha256": "84c9607cf099584e9352391d47bdde2b557cee2387ad6f759ad0493e9b122fcd",
    "targets": [
     "claude",
     "codex"
@@ -1850,7 +1850,7 @@
    ]
   },
   "skills/coding-standards": {
-   "archive_sha256": "169845c3f46c20ee500eb2f34fb2fdf4289b578c4cc6aa72cb11047563e6ddb6",
+   "archive_sha256": "c6a05b6633e0c2b3a2f30456db158c2a0fc93720667726b0073d24880614f06b",
    "files": {
     "skills/coding-standards/SKILL.md": {
      "mode": 420,
@@ -1858,7 +1858,7 @@
     },
     "skills/coding-standards/evals/evals.json": {
      "mode": 420,
-     "sha256": "5461954cd3d16fdf9931f8f8d0af3e76b0b6bc99d255f67ad3738a31ae8ed47f"
+     "sha256": "0480e1fba031efa27e391e02b0658b80d53571bb007d164b1f229a86710e5f84"
     },
     "skills/coding-standards/references/code-thresholds.md": {
      "mode": 420,
@@ -1870,14 +1870,14 @@
     },
     "skills/coding-standards/references/react-patterns.md": {
      "mode": 420,
-     "sha256": "6926281d54b89138bfc7d874e633b6a988fea351d2797681a0a29c7c1f439fbc"
+     "sha256": "39d6bade10ba3bb42cd1af71ac31a105a4918239b2f84f41ab916ebd2ac636cf"
     },
     "skills/coding-standards/references/review-checklist.md": {
      "mode": 420,
      "sha256": "c1035ef461dfca5e893a7eba0efa9cfb8916e7cedf481be1e746e982ee9f20a7"
     }
    },
-   "sha256": "5ada094e9f3c7bcd7291621e37dc9a4fae30ee387534e4782fe6fda2d4e11fef",
+   "sha256": "c73aa082e719f6566e59a20e04fcc138e8450c21f9a99ad2f53386e5821077e7",
    "targets": [
     "claude",
     "codex"
@@ -1898,11 +1898,15 @@
    ]
   },
   "skills/composition-patterns": {
-   "archive_sha256": "fdaa9d42d59be0e152ec8593fcf0e3c400f97d799c6709b70f8306eb5db1c797",
+   "archive_sha256": "2bce14a01e88d5a7b5913bebee815d0aef964930449c50d8430b5033fbaebfd5",
    "files": {
     "skills/composition-patterns/SKILL.md": {
      "mode": 420,
-     "sha256": "d255a1b65e76f1baa4436aa37359b58b766ae4a6eff50d491c5585ec7b115882"
+     "sha256": "2d9ccc485ffb04d9940ce876aea9743e6ecfef96ceae8dd7425d54371bbfb583"
+    },
+    "skills/composition-patterns/evals/evals.json": {
+     "mode": 420,
+     "sha256": "ac7453e4242f645fb9aa190390ba714e4d62d9b52a700c141484f071e324c189"
     },
     "skills/composition-patterns/rules/_README.md": {
      "mode": 420,
@@ -1918,11 +1922,11 @@
     },
     "skills/composition-patterns/rules/architecture-avoid-boolean-props.md": {
      "mode": 420,
-     "sha256": "4dc6ea481f4d0442d7ef1c1fcb719fd8e6ed82f660316433fefca542c11a9601"
+     "sha256": "295d0d8c4b35e8eefb0c9a46f0d13d2cca134eb1078203af0b79e58c2b3658bf"
     },
     "skills/composition-patterns/rules/architecture-compound-components.md": {
      "mode": 420,
-     "sha256": "a0708e2ee8eebf9f3f5ce58ad54b8451877136dbc0a2b10ee4f36115088f7e45"
+     "sha256": "98b337ddbd518d87bab4f83384a49460a5580dc118a205d001c971b21a51e0c1"
     },
     "skills/composition-patterns/rules/patterns-children-over-render-props.md": {
      "mode": 420,
@@ -1930,11 +1934,11 @@
     },
     "skills/composition-patterns/rules/patterns-explicit-variants.md": {
      "mode": 420,
-     "sha256": "788fa5332a46c36bbf3735317c76868ee0b22636ad37ddc1346e6f29721eefd0"
+     "sha256": "0b5f8c39931bffff422d867cd2d80a037567c8b30b8cd0d1aec8955f0d3852d0"
     },
     "skills/composition-patterns/rules/react19-actions.md": {
      "mode": 420,
-     "sha256": "15d862de4d03634ba2f3b0e006586dfb51f28e5c1e0ba13b802bc7833f6918a0"
+     "sha256": "91920dc4a1cd1ccb4ae292277915f691078b1ed369b6429ac8e10896410ca365"
     },
     "skills/composition-patterns/rules/react19-no-forwardref.md": {
      "mode": 420,
@@ -1942,33 +1946,33 @@
     },
     "skills/composition-patterns/rules/state-context-interface.md": {
      "mode": 420,
-     "sha256": "92fde3e7a349994f2ecdce36a9db929a16e69cb5947ead828d73d0ce1ead4923"
+     "sha256": "5a0be838dc77496796db49781c3bdf9db227b3469317a57f84c2250261ba681b"
     },
     "skills/composition-patterns/rules/state-decouple-implementation.md": {
      "mode": 420,
-     "sha256": "a0b495dbae478be2e2ef8989827aa93e75b835a7b52d53d3e2e5a9f2685b05d5"
+     "sha256": "cc7d7fbd8785dc65f734e519eab510d16f22ef1176d1d2a7d5761dd7693c8644"
     },
     "skills/composition-patterns/rules/state-lift-state.md": {
      "mode": 420,
-     "sha256": "e2cb336fdb1733caa71e1326044c99bccdf063ff6ba5fa002373e993ffb4d5a8"
+     "sha256": "109d57be9f346f9f94762f6c62d380c09f0036e647f69f11ff229f141bfe1624"
     }
    },
-   "sha256": "bfd3a9ecad543133abd3c164a3c5a730617e2af1178fc4a762ed76e27f479051",
+   "sha256": "81366e9812b130fddef1c23ecb8188b02910e5a0b520c0891dcc09e4d2a3d404",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/dependency-design": {
-   "archive_sha256": "1acb753d55ade220616014051480e18952546563f843296b7e4c4e3613f6a2bd",
+   "archive_sha256": "7d688f4c6177ef5590c04326729f0e4c8ac8e653b698c384d25546bac5e193e3",
    "files": {
     "skills/dependency-design/SKILL.md": {
      "mode": 420,
-     "sha256": "c834e96bd7b2d12ad77635a6147956b8789b777d0ef688e36c4b52353baa9fb8"
+     "sha256": "7061bda78e5d46c390432c741ceadedb7986428a357c6597effdcb48543e802d"
     },
     "skills/dependency-design/evals/evals.json": {
      "mode": 420,
-     "sha256": "5e219f7eb918a90d8631fdafe098d64e641f595a3960cf6317d736968824abb0"
+     "sha256": "2b80d30c3906727d94c63354c69f42c1ca5f1f26eba00579d200f38810064534"
     },
     "skills/dependency-design/evals/trigger-eval.json": {
      "mode": 420,
@@ -1984,7 +1988,7 @@
     },
     "skills/dependency-design/references/complexity.md": {
      "mode": 420,
-     "sha256": "357888b64a24f15aae3b717fcb1c65114251304a577c0003c0115d673bd1a554"
+     "sha256": "80e6ecb8ed68cc1e8a7124faf5cbcb6bab0ea411da7916345802df4e59830b6c"
     },
     "skills/dependency-design/references/coupling-models.md": {
      "mode": 420,
@@ -2028,7 +2032,7 @@
     },
     "skills/dependency-design/rules/architecture-linear-interconnection.md": {
      "mode": 420,
-     "sha256": "c06573b86f480ae1df708b1651944fc838860882238ee6cf83a8075b187e7037"
+     "sha256": "404b5f4043cfc452626d0381c26183045b35fc06e86fd1456b79afa6272aebfe"
     },
     "skills/dependency-design/rules/architecture-monorepo-apps-to-packages.md": {
      "mode": 420,
@@ -2075,22 +2079,22 @@
      "sha256": "28491f15038c7abe220722e3337d20bd0dc0547c0ff83098df8c01b2164e596d"
     }
    },
-   "sha256": "056cd1a03a6dbce1aaf7a90c06878955a53fcbc16c2ca737cfa6ae859798c855",
+   "sha256": "75062fe83c9a87baeaf192c3bec1cdc6ac86861a2152a8546515e1a8bcc60ad1",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/deploy-to-vercel": {
-   "archive_sha256": "8f0c6f53dd567442b9a35378d108ec1cdb848d59ebef21a57feca611eca45730",
+   "archive_sha256": "e4b2f31b4af92793e8c2412708d726f1ab1294d23e80b0d5431e1409dc29bd3b",
    "files": {
     "skills/deploy-to-vercel/SKILL.md": {
      "mode": 420,
-     "sha256": "452f90a9f0e176af2c5b42c73f8c54eb9a47e573cd03b43985e284d2104246c8"
+     "sha256": "cc42913342465b558ff0652f9e17ba2dd71f5393515116071a26b9ebae520e39"
     },
     "skills/deploy-to-vercel/evals/evals.json": {
      "mode": 420,
-     "sha256": "ecaae0aefe7d2691048090db2eb46b6305b43ed99d4c4fe9cafd5af8bf6b4584"
+     "sha256": "b3cdb94c42fa397ce3cc05fb52c727b0759f4f1336f41ee2f060087873384369"
     },
     "skills/deploy-to-vercel/scripts/deploy-codex.sh": {
      "mode": 420,
@@ -2098,7 +2102,7 @@
     },
     "skills/deploy-to-vercel/scripts/deploy-common.sh": {
      "mode": 420,
-     "sha256": "426a9fd2ce91fc0143bbc64d56ed24fdef9d0053a1d169e7a53c4eb82eca00f4"
+     "sha256": "f1b2ef253a47987b7b9b93bde18965d87226a3d27a9cd00d1fb091ed6419d486"
     },
     "skills/deploy-to-vercel/scripts/deploy.sh": {
      "mode": 420,
@@ -2107,9 +2111,13 @@
     "skills/deploy-to-vercel/scripts/deployment-files.py": {
      "mode": 420,
      "sha256": "b4cad89b0c62ecfe4a37e928b944f8ab887da1de37dad9818123f1f94632a177"
+    },
+    "skills/deploy-to-vercel/scripts/framework-inputs.py": {
+     "mode": 420,
+     "sha256": "ad519275c13a8f30031ef04ce8ddaf770c5f2764a6199d87c9fa3853e4321aed"
     }
    },
-   "sha256": "109cc17b04a41cac53075448e3ae8103f9270e0aa6baa5126c385d6fc6902cf9",
+   "sha256": "1170f72a69ed1b69716aeb8829cca4bd2826e98c64c46c0c8467433ffce5fa37",
    "targets": [
     "claude",
     "codex"
@@ -2130,15 +2138,15 @@
    ]
   },
   "skills/do-178c": {
-   "archive_sha256": "1e8b4a428f99035d6cce0f3cd319751fbea6a2f62a0212bd592b73bcaef81503",
+   "archive_sha256": "362eaa857730abf6331c87225f5de75373e84e4e919cb920718e83af1182d25a",
    "files": {
     "skills/do-178c/SKILL.md": {
      "mode": 420,
-     "sha256": "e720f4ab2b5ec9a33f57042c1faf5f728c0ebe4b10f5c8cc08a2ebabb5219e76"
+     "sha256": "358988571ba1307588c4cb753015822e15d687812b9ec794c7f39d8c81fa9845"
     },
     "skills/do-178c/evals/evals.json": {
      "mode": 420,
-     "sha256": "2eabb45db4985ff40aeeef8ab7fc5a877c03b52ce44bf9fd4ff2737c3ea77271"
+     "sha256": "1c1b1108491c8bc0a2a01689e8a98f70bcfacec5fe4c8559a7dafd2028ab7563"
     },
     "skills/do-178c/evals/trigger-eval.json": {
      "mode": 420,
@@ -2146,59 +2154,59 @@
     },
     "skills/do-178c/references/assurance-levels.md": {
      "mode": 420,
-     "sha256": "31a374fca6e893d239072252542a1f3b08b444925ca5bd6db126351125027a4d"
+     "sha256": "c19b6ab030fc337d8fe1ef841c663b0233faf56c6fec1dcba9303c2ee886fecf"
     },
     "skills/do-178c/references/objectives-map.md": {
      "mode": 420,
-     "sha256": "dd690fa53934c8567d8b1d5d28cad166cef40e0d8ebc5f9367ae053e7262749f"
+     "sha256": "cbc9b7e7fb053ba525657165cbe262fa2697715f46839cc5264e87af49932647"
     },
     "skills/do-178c/references/traceability.md": {
      "mode": 420,
-     "sha256": "9bb38413ea81795433df0570eca0c7cea48e34191a8ae19344dd5702a4439a0b"
+     "sha256": "ff09eb3e07ea788520cb0f7d933f81eaeb6040f306ab6336cb40c4d457705799"
     }
    },
-   "sha256": "c015f80c932ee083d1358ce5af070b272847339727d0681960dd6c6f1c5c908a",
+   "sha256": "d5f3610b4a15273c62ba849416a0c115d70bdc5ed1cab39b778697f009c2386b",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/eval-harness": {
-   "archive_sha256": "7a3dec067a26d34dda5e793f554aa991a29fe38c75482a1eee843785acbd2fcd",
+   "archive_sha256": "fe9772edcaf9d43ffb56f7896d6e63d1fce69c5135357ae9f8c55a12a7bcc19f",
    "files": {
     "skills/eval-harness/SKILL.md": {
      "mode": 420,
-     "sha256": "2e24646c4a04fdf5a6423594d031b4d8e8b41698a6895617d2c766b51b3bb8bf"
+     "sha256": "630bbaa65d9a9f488fef552cc9ecfda3351b18bc51869aba12b95772bdd344d9"
     },
     "skills/eval-harness/scripts/skill_budget.py": {
      "mode": 493,
-     "sha256": "a32ee2e54cd429734311c90942017a76af1cfd7f099474dba3a65396d0658175"
+     "sha256": "bcc3c1eff4d7606cf571a85e28176f2bbb54539e0aecd58c95cc5d9c560345d4"
     },
     "skills/eval-harness/scripts/trigger_eval.py": {
      "mode": 493,
-     "sha256": "b5acf980abce2a12d65785d925c15046402df7d34b5dd02770e825eff69dea71"
+     "sha256": "0f081250df2c7cdd295627ccbe0ef4b7f5758512e150b6a319c83f58fafe40bb"
     }
    },
-   "sha256": "40afc18b48c5953bff9017cb18e9fe9b33f0442ae9c9db5738f0a03c2eb5f628",
+   "sha256": "c65ce96feb4c646ea3ed956c3e8e9039e2365e152a464f3cf254d5d91cbb76ff",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/feature-map": {
-   "archive_sha256": "f9d1f8a287d1df99ee6786ce5e583710f660d138642e8434f1f3a2657e4e31eb",
+   "archive_sha256": "bd5122e781c76f9f316a5da7e00a12ec14313569f4ea0177b61898177d0d3845",
    "files": {
     "skills/feature-map/SKILL.md": {
      "mode": 420,
-     "sha256": "fd99e89e803ee480e6e9c588242a87e0b86ada19eb59e77694854c50982f0548"
+     "sha256": "bf5a0c850556868798648adc1c0a58882bdc305b7d7cbe01d4811edcf097ab56"
     },
     "skills/feature-map/assets/feature-map-template.md": {
      "mode": 420,
-     "sha256": "682b297f6ae5219c571124d5d918a07d60315489b317dcf9c541255fd4843c59"
+     "sha256": "951b8a167e122378f9c37841cf7b4552eac6ff533cdfb504a272f94bbddeca29"
     },
     "skills/feature-map/evals/evals.json": {
      "mode": 420,
-     "sha256": "bcbcc36046cbe33374050c3563eacc66dbc9a714a3bbb604f2f0fde4f23127cc"
+     "sha256": "38edf52c7dbace9d3797a3be4fedf01bc9590e4866d150bb42b651f1a20ff620"
     },
     "skills/feature-map/evals/trigger-eval.json": {
      "mode": 420,
@@ -2206,10 +2214,10 @@
     },
     "skills/feature-map/scripts/check_map.py": {
      "mode": 420,
-     "sha256": "627a08211c012cd8bd09d7942ba7419225286c9d090423bcd0d565fb6f44cea8"
+     "sha256": "2cc12e78a29dcf6553704c152e4755ba097454eb172ae9876e0db5b0ab9ae0e3"
     }
    },
-   "sha256": "fddd160cda952d66804d1dfa6b3cca45e337417bff5ab82fee46a0f9853c4950",
+   "sha256": "6f6238988cd6c494b94b6cf2342596d130403a10c6993d2592b835e73276c5f3",
    "targets": [
     "claude",
     "codex"
@@ -2290,14 +2298,14 @@
    ]
   },
   "skills/git-repos-syncer": {
-   "archive_sha256": "34f02b12ea5cf78c8ab429c653c684c84c882e954608c17f65f91ee77fb6314a",
+   "archive_sha256": "ee0aa2a4ad1cae8c700f3e9ca8a53455c66af61faf05dc7913f5a1cba59cb92b",
    "files": {
     "skills/git-repos-syncer/SKILL.md": {
      "mode": 420,
-     "sha256": "0321d89367432df8fd60de7a9e93f832fc5f62cfbfaae73b51fb95fb3f861c2d"
+     "sha256": "6f5d9385f53d9fbe142870a74540ed3631aea91c9249480433943c53e4bd7a97"
     }
    },
-   "sha256": "e8855d1ae3d6cbff121cde89c15d276c88a6cb033216e85fcdf813ab22d4c5db",
+   "sha256": "aa14559e721d3947b8a73be8b8a7d2d5184e57ac2d9ec583d63517647646659a",
    "targets": [
     "claude",
     "codex"
@@ -2318,15 +2326,15 @@
    ]
   },
   "skills/how": {
-   "archive_sha256": "2e6e946bf10c6f713025a0aaec4c2a77e5de9b68d56cb4961b607cc6baa593bf",
+   "archive_sha256": "ac7988b0b8e75b3658d7b38164565d298f18161a7e061588a23e044aac893011",
    "files": {
     "skills/how/SKILL.md": {
      "mode": 420,
-     "sha256": "078f1a55bb17a29e05e1bf765b28b4d90b646af30acb39591088cba462a709c1"
+     "sha256": "e017f21a6ff9013f4cf6be09bc4cd71b724cc7aee8b8ad5f485de1accd42835f"
     },
     "skills/how/evals/evals.json": {
      "mode": 420,
-     "sha256": "d0807ff8103c3cdda9c8dac62be1b7e88b6d98044526e706d2ef4cd6a85a2b96"
+     "sha256": "b97121221d5398510a9e36ad1dd871ee1ef5025a445d2c3fc6b11006b0e3f1a9"
     },
     "skills/how/evals/trigger-eval.json": {
      "mode": 420,
@@ -2337,18 +2345,18 @@
      "sha256": "64ca968543751c4b694119e79aaa606a763ba77df9cd4f85f841fd6388e146bf"
     }
    },
-   "sha256": "d1554767149f6dd8bdeae38d84406c3ea6132bec22c5541d86e093670752c322",
+   "sha256": "af161a954c33079d134d5c6d8352763d6dd18ed885f24d030f2e690b24aec6a1",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/iced-rs": {
-   "archive_sha256": "9f07897dc82d28365b4d17af5eab065cce7194ca52fb3489d40e0f413fa127b7",
+   "archive_sha256": "c9bffbd772e0b527271527185526dc2b07ca706a0d23a864bb088291e0ba349f",
    "files": {
     "skills/iced-rs/SKILL.md": {
      "mode": 420,
-     "sha256": "5add180995c840da9d3146ff7bac839b424967e5a3c894f0d11f4e435a279eb0"
+     "sha256": "0b3ebd621076d52bb42ee7388f250c9747302a6b4d99e3146c71fb8624a67f41"
     },
     "skills/iced-rs/evals/evals.json": {
      "mode": 420,
@@ -2368,7 +2376,7 @@
     },
     "skills/iced-rs/references/gotchas.md": {
      "mode": 420,
-     "sha256": "2fd4756491999248e6a53454b90ce4b18511af2c4e387b9a1ab42e9b26e47a4b"
+     "sha256": "d5349669b83004008ca6e3f21243e5678ca12b04fa11fca7bf9fb58fe46e9f60"
     },
     "skills/iced-rs/references/migration.md": {
      "mode": 420,
@@ -2391,18 +2399,18 @@
      "sha256": "3bcda7450e8ca1649b2d62dd114432016e23b11e600ecd1a37912c4ae0c698cf"
     }
    },
-   "sha256": "3873104fbbd689acf2a9e9e75e336e858630fa6b8d3a2ae50e5034b7c21680f4",
+   "sha256": "4416c6f5c78972513def0af83244f2b8c91c413de06f90edaefe1fd285c73f1a",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/obsidian-notes": {
-   "archive_sha256": "8f49cd17bdbe143a8fd54952c45c40ca996524ebb32d3fadfabeca4fed12d9d9",
+   "archive_sha256": "4638647f11ff2e371bab252936996e63c9a72d46e8e84693576cab25430f5a3f",
    "files": {
     "skills/obsidian-notes/SKILL.md": {
      "mode": 420,
-     "sha256": "ee32bbdf12b4206af13f8e97527ea498083aefa81cfab9e6a1b5629fead44545"
+     "sha256": "3483f6b34620fe1a2d68a5cf7cb913bdc138b817eccddbf8d5b09916b95dd744"
     },
     "skills/obsidian-notes/assets/adr.md": {
      "mode": 420,
@@ -2414,7 +2422,7 @@
     },
     "skills/obsidian-notes/assets/daily-note.md": {
      "mode": 420,
-     "sha256": "d779ab4448645651f8f9a3c03c99e03a11b4a31a0966dc1359c2f702ccbb4207"
+     "sha256": "8bd1925e69e4ec5ea0797a3a4d1a5d5eedbf6f4caf0ab9ba18c464c6bda701e9"
     },
     "skills/obsidian-notes/assets/debug-log.md": {
      "mode": 420,
@@ -2434,11 +2442,11 @@
     },
     "skills/obsidian-notes/assets/meeting-note.md": {
      "mode": 420,
-     "sha256": "92f707340820a11274343f513c62a3f9ccb7091b05f133b1b894d099f169e2ba"
+     "sha256": "ac91a8be94e2c86fcb87f3944b47994454bb34cfbc529edd54a85af538172a8c"
     },
     "skills/obsidian-notes/assets/project-moc.md": {
      "mode": 420,
-     "sha256": "9716cad405384f2e0b0c0341e7c4cb2689288f391d68727cc023c2a7437547c8"
+     "sha256": "1a05b64b6ca674befdc8ee04d5dd989fb6852c3e9c4b6518535fdddb1ebc09e8"
     },
     "skills/obsidian-notes/assets/release-note.md": {
      "mode": 420,
@@ -2450,19 +2458,19 @@
     },
     "skills/obsidian-notes/assets/weekly-review.md": {
      "mode": 420,
-     "sha256": "e3e7007d43dab92117516dd375ffa0a04833c13a7525d663d97a9a110bc83c35"
+     "sha256": "22ee83b43c73e5ca063e07b96790a539136d396ec590e09b8605d63721792798"
     },
     "skills/obsidian-notes/evals/evals.json": {
      "mode": 420,
-     "sha256": "d5573e1bca46f654d104712cc5de555b62e562c138cc5e0ae38d8033dd598a41"
+     "sha256": "6e7667a8f75a98d2827b479e1b0dddce864352005739e767ff765f92b0efe61c"
     },
     "skills/obsidian-notes/evals/trigger-eval.json": {
      "mode": 420,
-     "sha256": "521c940d75a7d848850024eb706c81df287263bd9de0475e381800272e005b9c"
+     "sha256": "024cde3d2b3c2df5d612bff406527b69a1ca5a7abedf961c7024736ac52541a2"
     },
     "skills/obsidian-notes/references/dataview-recipes.md": {
      "mode": 420,
-     "sha256": "3ee9d09e13b81df6194141cd46fd67dc5aed854d3789983e73baec728085e122"
+     "sha256": "9b3c0f06a7fe3198543532b77d9d6820fd470b59bb7d8a1850c9ab604b83b9ef"
     },
     "skills/obsidian-notes/references/diagrams.md": {
      "mode": 420,
@@ -2481,7 +2489,7 @@
      "sha256": "cd76a5a7fade66bbe8b4fce5c5d055e65112ae97421f7fffe8e4cdf7c1982d8f"
     }
    },
-   "sha256": "850c03ff7a0b7b21d63e09533335a0a5936dada912137067e16475647e19269b",
+   "sha256": "dfe7bc5ba5a45cb54a9523126122a2d7e4016b586361fb815b27f986b792d599",
    "targets": [
     "claude",
     "codex"
@@ -2516,15 +2524,15 @@
    ]
   },
   "skills/pull-request": {
-   "archive_sha256": "dc8144ff6a2c1f6739a4cfeefb24f90c16c8832fe7abaae520508858849ce26c",
+   "archive_sha256": "4bb02379918e90b2f4a561c110c3a8297809b9e820be7c0bca44c98a0b47f3dc",
    "files": {
     "skills/pull-request/SKILL.md": {
      "mode": 420,
-     "sha256": "c125f56f771ef76dee3738cc02f9a7c3558fdbb0588c0fabbfc044c6f0489091"
+     "sha256": "0c505db7fc11b15feb2cb647a13abb43f4a4c6e36dd70b13a4177ae25bc5b741"
     },
     "skills/pull-request/evals/evals.json": {
      "mode": 420,
-     "sha256": "74bcae7e3730fc73ff467bdc05b35e333fb3119d596009d3aa7ab0f4cefa3e96"
+     "sha256": "368954b77023c0827d4f7e0644684eadaddd564dbc9580f07a8cac7245d38862"
     },
     "skills/pull-request/evals/fixtures/independent-review-payout.mjs": {
      "mode": 420,
@@ -2540,55 +2548,59 @@
     },
     "skills/pull-request/references/pr-body.md": {
      "mode": 420,
-     "sha256": "3e7efe7130e07a8774556c4c917b6046705fe5242d6078c0b641839bdeb515c5"
+     "sha256": "5526c7cd42150b765baaeb756a99a17b67dde0dc72d8f83ce42e4671ceb465d8"
     },
     "skills/pull-request/references/upstream-config.md": {
      "mode": 420,
-     "sha256": "a85ceffa7f52c33db99a1c7374b755caf41ac28d548de19cc433f162127972e8"
+     "sha256": "452e697e0c4bbe4070ffa04f7f3ad5c04520073b831e6a7d2a5805d700f08737"
     }
    },
-   "sha256": "1d01d79de777f111fbe988d9d72da3e1baab97bb2d6c78dbc14d15718b8a5244",
+   "sha256": "31373630e29bc4ca7af4bd5683ec8594d356088156c6254cd8d0c57069f4444f",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/qa-handoff": {
-   "archive_sha256": "c2a14aad6fa8ef11c7f8807f834da9b067a350866a952319bc027dc687254d69",
+   "archive_sha256": "3f8c2a554f7f27a54587cce9350596a39bd88efe3a8f1e4399b4a70578714508",
    "files": {
     "skills/qa-handoff/SKILL.md": {
      "mode": 420,
-     "sha256": "f4f934d48106f50981272e48f85064cc3e649db0d8a641d36537914d6e364df5"
+     "sha256": "221f51449955765c67f07f5d3510907b0f0752c3fe89d6d7cc0cb0fbb81a2581"
     },
     "skills/qa-handoff/assets/handoff-template.md": {
      "mode": 420,
-     "sha256": "31454ee66a05c215a428cbc07faf2b4215d5a3edbcc1ae77deb7b3392ff194bc"
+     "sha256": "5a32de2d0156ebf638b784b3bc01b313fdc3d32640e8c0215245d04229a589d0"
     },
     "skills/qa-handoff/evals/evals.json": {
      "mode": 420,
-     "sha256": "e0d1958c45e73c9fe18b69ea3470b72813b0cf2c1982b3a2c3df04bd4a92d690"
+     "sha256": "ccc09e5e46ab6fd717ba244d3511a13d92004631fc89d711832d7cf09656bcc1"
+    },
+    "skills/qa-handoff/evals/fixtures/checkout-button.ts": {
+     "mode": 420,
+     "sha256": "5e7555fbc32dc6a6321b5c49be0c98435b1687cd6924e9d4e83e2b6ed69bbe04"
     },
     "skills/qa-handoff/evals/trigger-eval.json": {
      "mode": 420,
      "sha256": "e18a9c5ca8f79e90975d6ebc570c10059a49a4dc737a3d78911b73cb80425117"
     }
    },
-   "sha256": "be70fd1cb4b390c0efa75112f6b790661480155ff26748187122ab3f90fb21a1",
+   "sha256": "8679024e491f8aa15687eb07961f44077894c0fff1a7f9fe76c7e057d03c0efe",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/ratatui-rs": {
-   "archive_sha256": "c28e33a31511625baed8bdcce62d8939852395f8f86dfea1743f81259e17e149",
+   "archive_sha256": "17e1397fb9a2877584688f514ea3b090acaf27d68e7bcee55704b308d539f828",
    "files": {
     "skills/ratatui-rs/SKILL.md": {
      "mode": 420,
-     "sha256": "1a9077fecbabd7d2179b1e9c7331902d3c6d98ba225fc8d13cd51fd9913ebb54"
+     "sha256": "b8723ccc23b63c3003040f2085c6282fee058e2b7deee3ce26ba6d4c10cd7e65"
     },
     "skills/ratatui-rs/evals/evals.json": {
      "mode": 420,
-     "sha256": "90448123d25d56eb5bcd47988b6a39e112b1c80487d3bd2080e39c7a495f7b38"
+     "sha256": "266526d25c8bd3aca0f8d96e781fb34f2c1d1806589a8d0132c9514996fd7f5a"
     },
     "skills/ratatui-rs/evals/trigger-eval.json": {
      "mode": 420,
@@ -2596,11 +2608,11 @@
     },
     "skills/ratatui-rs/references/best-practices.md": {
      "mode": 420,
-     "sha256": "59ac872ccdbe49cc1482e9bf2898ba03e31bd382b691fd051a7a652f7c6c4e00"
+     "sha256": "5ac85ee1ccec0ecd0a1ec5c8e53682861160cc4fa124db27282617c2bd3d119e"
     },
     "skills/ratatui-rs/references/cancelable-processes.md": {
      "mode": 420,
-     "sha256": "407c40b531b09f3ffad452f2169e84a1fd3038380ad88cb2a04fee2a8a9a992a"
+     "sha256": "bd1356091f0d25bc7f3fb90e1d847c64b1a63501ac2fe81e437cc750bde8c75a"
     },
     "skills/ratatui-rs/references/cross-platform.md": {
      "mode": 420,
@@ -2608,33 +2620,33 @@
     },
     "skills/ratatui-rs/references/gotchas.md": {
      "mode": 420,
-     "sha256": "8befca35a17f67d88a56feccf0bc48f85604d08504a6c66e6af3a05514b33752"
+     "sha256": "d531a7985e822728cb44c2408acae0ed98378bcbf8c2e12a8f65ecb46a0e324f"
     },
     "skills/ratatui-rs/references/testing.md": {
      "mode": 420,
-     "sha256": "a92baeb39b09f44280ab8436f1c3e25e1442441dbaf9c8fae7ce0d9f161fbb56"
+     "sha256": "4f11c1acb823fd98fd3699e69764c8886d9bcdf4890dfed104bc9a8a86ff3fc8"
     },
     "skills/ratatui-rs/references/widgets.md": {
      "mode": 420,
-     "sha256": "75bc8dcabf2ca3c9cef2b55fcbd5563d32ce74252cd2577aa482dc5975a9f528"
+     "sha256": "59b5c9db3e9c88e7cce75a89bf6f0eea1ecbba3656e2ddef6089dc8458a16492"
     }
    },
-   "sha256": "56015a49adc532398afa9496b38a2fdd7bac4cb5058d447857eff006a19b29c4",
+   "sha256": "0590098e22d63cd1e5f473155eaaa331db5b03d3f410fd7d13b08c517e46b131",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/react-best-practices": {
-   "archive_sha256": "9995c9d8593ed0eabfa843af3e697f618358e19df61c5245cb111386f38f7058",
+   "archive_sha256": "881c828ebc0f64c6882fbdd2f25d78f04dd570da1330d94a159dae07ff46e557",
    "files": {
     "skills/react-best-practices/SKILL.md": {
      "mode": 420,
-     "sha256": "9280fb0d1275131504298cdd54ea5d86bc0bb807d3cb313bb1517e3553489359"
+     "sha256": "42a124ca26dc263a624596aa643047042497e6fdcef2925cccf36ca0a4a84114"
     },
     "skills/react-best-practices/evals/evals.json": {
      "mode": 420,
-     "sha256": "caac71ba96c6352248daa56302a72cfa0527209315e2c63d359be4e244a03a5a"
+     "sha256": "36cf8b3c1f18ef1bd6cdfcc2722c33e8e44bdd319fbb381b6fbc388d5c0db42e"
     },
     "skills/react-best-practices/rules/_README.md": {
      "mode": 420,
@@ -2650,7 +2662,7 @@
     },
     "skills/react-best-practices/rules/advanced-event-handler-refs.md": {
      "mode": 420,
-     "sha256": "b999ce4ef3702d541962fe54374508aab7fdab779551387f0b3cd17380bb97c2"
+     "sha256": "ffbc2ff40a7764cf46cf1b557a964f59fe9cc3d2b5413e836d3cf38f77919358"
     },
     "skills/react-best-practices/rules/advanced-init-once.md": {
      "mode": 420,
@@ -2658,7 +2670,7 @@
     },
     "skills/react-best-practices/rules/advanced-use-latest.md": {
      "mode": 420,
-     "sha256": "c08a20da25295354b6cefacfce6b3964eb9c40baf155c4df6262e4cac0b1f29a"
+     "sha256": "96c2b58382c728e6a4ec5fc1ab0111f6a8067cf8067baa785aa33bb9674fbfed"
     },
     "skills/react-best-practices/rules/async-api-routes.md": {
      "mode": 420,
@@ -2670,7 +2682,7 @@
     },
     "skills/react-best-practices/rules/async-defer-await.md": {
      "mode": 420,
-     "sha256": "330764cad909b2f3da8e427373b749a63c6245197fc71e76250804b3837ff018"
+     "sha256": "144a9ee5533e7da0e467fce9aa4c042ca9f1418bf8898f527c980487fe213d13"
     },
     "skills/react-best-practices/rules/async-dependencies.md": {
      "mode": 420,
@@ -2678,7 +2690,7 @@
     },
     "skills/react-best-practices/rules/async-optimistic-ui.md": {
      "mode": 420,
-     "sha256": "2fa46b42539da519a50030829346768d6e5114c8bb88a0e15a7508394ee171a9"
+     "sha256": "3eefaf31961032439330df7c9b90b5ea3f753c054da38ae3b8ac617c143d6c6b"
     },
     "skills/react-best-practices/rules/async-parallel.md": {
      "mode": 420,
@@ -2694,27 +2706,27 @@
     },
     "skills/react-best-practices/rules/bundle-conditional.md": {
      "mode": 420,
-     "sha256": "6e06478517f2eafbc78de4c74536d4d403ac61ee16a131a3bfceee7060b7525f"
+     "sha256": "cb08adac3068c270b5edd18afdc210e5eb13442153e848e2679aba9d5e0633f7"
     },
     "skills/react-best-practices/rules/bundle-defer-third-party.md": {
      "mode": 420,
-     "sha256": "434c4c23b25b56ff21f19edefa74d600b51fe3d0b7170000ac2e5c65bd0075ce"
+     "sha256": "619f557ee7a8e7311bf15191ec43607b0b0ee0dba042e867a1ac391b861f04d1"
     },
     "skills/react-best-practices/rules/bundle-dynamic-imports.md": {
      "mode": 420,
-     "sha256": "cb481a6ad7534b49d8befaec80949cc6e1aed8061cf2a877fc80561a377418ad"
+     "sha256": "c63da804b85bf05e4dbc7b9d31c44517e9e05d005a75023b1b21b3143ac7f2ea"
     },
     "skills/react-best-practices/rules/bundle-preload.md": {
      "mode": 420,
-     "sha256": "08d447bd0eeba4b0c5a6150d8f22364d35d6b6580f38a5adc718b728aa9d4e9a"
+     "sha256": "4f81399ee610347d2e3af8c6577f0c7078ec855427207e1995f77d3571c741f0"
     },
     "skills/react-best-practices/rules/client-event-listeners.md": {
      "mode": 420,
-     "sha256": "8135baec8bf81404f61bf248e32f9a455d3b65e26724062c1879a5deea9277a6"
+     "sha256": "ea2148b867fee53c08b49bc1b92a6ca27b348de3ca264eecae07013f6d1e61d7"
     },
     "skills/react-best-practices/rules/client-localstorage-schema.md": {
      "mode": 420,
-     "sha256": "472a6a09b3defb74248d677444955a3038bb475223a6976cf9d212e41e809852"
+     "sha256": "0b60e578457c6e21f5a1c5114ffce54302b26bd2e22879a0c09f24734256afc2"
     },
     "skills/react-best-practices/rules/client-passive-event-listeners.md": {
      "mode": 420,
@@ -2722,15 +2734,15 @@
     },
     "skills/react-best-practices/rules/client-swr-dedup.md": {
      "mode": 420,
-     "sha256": "4bc7501a3b31dc37dad66fa8ec04159a0aa7b0ac493fe17223c10bbabae89bdb"
+     "sha256": "a57f6a6808db242526b4464cfd786047d37ec25dce6da609e0e0636be9afff19"
     },
     "skills/react-best-practices/rules/js-batch-dom-css.md": {
      "mode": 420,
-     "sha256": "3fc44e97e1706d8369bf301b7c014e09584ab0602c267f85e12efb2c461d8958"
+     "sha256": "edcfea3f7d2bb5cb3155ea3b00ed724ac712771e780a40d3454f60db51593c0c"
     },
     "skills/react-best-practices/rules/js-cache-function-results.md": {
      "mode": 420,
-     "sha256": "ec8b41f14255d1870dc427a79c1665932f1d1b5c325653fc849d037fff503963"
+     "sha256": "1efee02039f4448ed3ce15c7b9d09ffb360c96e6a2e31f886b88c61305577cd1"
     },
     "skills/react-best-practices/rules/js-cache-property-access.md": {
      "mode": 420,
@@ -2750,11 +2762,11 @@
     },
     "skills/react-best-practices/rules/js-flatmap-filter.md": {
      "mode": 420,
-     "sha256": "4c9b34f87ff4d8fef28051b4b79047a287abefe7b1d7ed4250fe3c9e46a55cd2"
+     "sha256": "a7f715c9c640e929fafeab50dbd3de3a45df64a7ff01a01b6e74d4b52cd22e2d"
     },
     "skills/react-best-practices/rules/js-hoist-regexp.md": {
      "mode": 420,
-     "sha256": "bda8073cc494c344cd4d9dc08daf7b4a14f2a043b36a3972446b606c6765c4e0"
+     "sha256": "b73732ecd1dc35c638e91e35eb024528a2fae0b2d768742f5763ff7fe70fd5e6"
     },
     "skills/react-best-practices/rules/js-index-maps.md": {
      "mode": 420,
@@ -2762,7 +2774,7 @@
     },
     "skills/react-best-practices/rules/js-length-check-first.md": {
      "mode": 420,
-     "sha256": "4aab8951562610535aab18becbe089d502b7d2ff7e5ae99019828face16b0a8f"
+     "sha256": "da69d7ad03b3298a916f6b23b20d54563abfb52f15cd50830f2a0e08f7337478"
     },
     "skills/react-best-practices/rules/js-min-max-loop.md": {
      "mode": 420,
@@ -2770,19 +2782,19 @@
     },
     "skills/react-best-practices/rules/js-request-idle-callback.md": {
      "mode": 420,
-     "sha256": "6f7d2f47a1b3ab3cd96c31dcaec9e975048b240ffa54e8fa51ecb390a536b220"
+     "sha256": "d491f5cb80e11d6e9f14959a829a11ddce5550a86146a742f755718cbff23360"
     },
     "skills/react-best-practices/rules/js-set-map-lookups.md": {
      "mode": 420,
-     "sha256": "51343a8892bdca65dff1c2ab3f8b24f1b28bf1e3f7a9dde61b553dd6cf6fafd7"
+     "sha256": "7fccf89595f7f2ef91526d41ca784d63d6a7bc53ff82fa42b7a552c15346e8e1"
     },
     "skills/react-best-practices/rules/js-tosorted-immutable.md": {
      "mode": 420,
-     "sha256": "33c197bb21fefc70a73a8e13fefc80a9ff3311a941df28f162039bb35985d45a"
+     "sha256": "dade6942fbf9e95fc9a9a003b9729904941fc57be7fc4c90cc970815156dded6"
     },
     "skills/react-best-practices/rules/rendering-activity.md": {
      "mode": 420,
-     "sha256": "1e5e7eaf3555e61d6a2e900089c676527d26259501db5594f59544b6c664f85a"
+     "sha256": "888690e0508394cd18736f9752b52c6047320527f15b73cab5105e20c44447ee"
     },
     "skills/react-best-practices/rules/rendering-animate-svg-wrapper.md": {
      "mode": 420,
@@ -2798,7 +2810,7 @@
     },
     "skills/react-best-practices/rules/rendering-document-metadata.md": {
      "mode": 420,
-     "sha256": "9d43574fb44fea890fcde9dae71fb8379fc158c53131b67015e1e145580c7c9a"
+     "sha256": "934a8e3ed0f69ec812d48720a13bca55d3e1d858a3b5dc3b03be8762ec02bef9"
     },
     "skills/react-best-practices/rules/rendering-hoist-jsx.md": {
      "mode": 420,
@@ -2806,7 +2818,7 @@
     },
     "skills/react-best-practices/rules/rendering-hydration-no-flicker.md": {
      "mode": 420,
-     "sha256": "43ff334e4fd2633e52ac1f11e10fb37664c45bf31bb4153c14b966f055ab1fc3"
+     "sha256": "09c89619f38b90526249552060d4c28d9b98932952bd4235739540c84816be05"
     },
     "skills/react-best-practices/rules/rendering-hydration-suppress-warning.md": {
      "mode": 420,
@@ -2818,7 +2830,7 @@
     },
     "skills/react-best-practices/rules/rendering-script-defer-async.md": {
      "mode": 420,
-     "sha256": "59d4e5b05650ef99377a7b48debdd17afdd6932e9964945d46579cee0fd7fdcd"
+     "sha256": "ad2f8b1f73c791d73520110600090301190612b6d4a63749c69b640376e41be5"
     },
     "skills/react-best-practices/rules/rendering-svg-precision.md": {
      "mode": 420,
@@ -2850,11 +2862,11 @@
     },
     "skills/react-best-practices/rules/rerender-lazy-state-init.md": {
      "mode": 420,
-     "sha256": "85a066e236f189287f8c58f3aa306f234403dad95990a863a1fbfde9f5011d5a"
+     "sha256": "68e49b6486dac6ef8613440792b6b4ed2483b5b41528d245dc042dc13f1ef08c"
     },
     "skills/react-best-practices/rules/rerender-memo-with-default-value.md": {
      "mode": 420,
-     "sha256": "b095a7064773c694a6ada97ad6b14487789a514d0a1b0adc28aae154ceba1301"
+     "sha256": "f7a40bd5713b686729fee13414483ed42b2b4f0211d175b1abac164cfb4d97df"
     },
     "skills/react-best-practices/rules/rerender-memo.md": {
      "mode": 420,
@@ -2882,7 +2894,7 @@
     },
     "skills/react-best-practices/rules/rerender-use-deferred-value.md": {
      "mode": 420,
-     "sha256": "53d44fc290f632f2812eb1908cc9085da5a141d65d6f2aa5e76743ea2bbcb6ca"
+     "sha256": "7adff66bd79c7036c6f3ec886cc93c01367c264c1aa634dd426fcb02422ed711"
     },
     "skills/react-best-practices/rules/rerender-use-ref-transient-values.md": {
      "mode": 420,
@@ -2890,7 +2902,7 @@
     },
     "skills/react-best-practices/rules/server-after-nonblocking.md": {
      "mode": 420,
-     "sha256": "0e5ca7a2a95d6e96cfecaec6926adb6e31e43062ab677b3234f15a881c01cad7"
+     "sha256": "0daa2dd12487dd5ab9e890d74de44b9c0d31bb3e2143dc4b8e6e3606709def79"
     },
     "skills/react-best-practices/rules/server-auth-actions.md": {
      "mode": 420,
@@ -2898,19 +2910,19 @@
     },
     "skills/react-best-practices/rules/server-cache-lru.md": {
      "mode": 420,
-     "sha256": "179ebc74ca2085f3a92d9ee1f6108cc351289790193742b22ba37b35bd7422ad"
+     "sha256": "bb3f4b9e546da1c1de60ab45733936ddb171fd4ca55c8268c95be4acd3252839"
     },
     "skills/react-best-practices/rules/server-cache-react.md": {
      "mode": 420,
-     "sha256": "75400ef3b511042602086ffa4c4a99d0ca008a152e6761f1a09df9e3a5808f9a"
+     "sha256": "7c3a4c8a36b8e35ecc33ee35b3f1a9f5c526845a88e0d0cd279843bf16c053ff"
     },
     "skills/react-best-practices/rules/server-dedup-props.md": {
      "mode": 420,
-     "sha256": "a674bced84019d04a27b82c3a698a859339086b79b2ca0cf925d54fab684d1a1"
+     "sha256": "0a74c3fce0253a5f952d6cb21edf675378393fe3e55a1c544a5ba7163491676b"
     },
     "skills/react-best-practices/rules/server-hoist-static-io.md": {
      "mode": 420,
-     "sha256": "31c67e09a098e2cd0b5e9513aae347e5a94c56e777431b9528633be60d874045"
+     "sha256": "832629274dfea14d6b4304194c1cf6649bc393a760e6773be9ddad286daa6fbd"
     },
     "skills/react-best-practices/rules/server-parallel-fetching.md": {
      "mode": 420,
@@ -2922,21 +2934,21 @@
     },
     "skills/react-best-practices/rules/server-serialization.md": {
      "mode": 420,
-     "sha256": "5ea0f8e530cae6ea5d6ce5763c4e69fd2ffca429b36cfecdf9728b22b14ef80b"
+     "sha256": "b79887b19af839022d71d94f1bba02747a5f8e990eeb204b149234a9f3e033eb"
     }
    },
-   "sha256": "35761ce0c5477b3c8423f5ff897e04049eabc6286a2d67d0ce708feea37d63e6",
+   "sha256": "72a6e48787eb97f7ceb55616616d98331ffce1b84c857f94502e187d3cd2d89d",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/react-native-skills": {
-   "archive_sha256": "f345400682614372d62bec49e220dc3fa327b132cd45ef436a6889beab1e3265",
+   "archive_sha256": "801f6e0a2379a759a2479f94e059c10a0307d5f8dd0abcb4401b7e3816c5c7fb",
    "files": {
     "skills/react-native-skills/SKILL.md": {
      "mode": 420,
-     "sha256": "23983cd9d0e11f1617f774c6228438cc44913cb4627fc1903e07ce021d82d677"
+     "sha256": "c9437116ee084b90070458da4b0a8bc7755406a3bd7906229860388f47e793d3"
     },
     "skills/react-native-skills/rules/_README.md": {
      "mode": 420,
@@ -2956,7 +2968,7 @@
     },
     "skills/react-native-skills/rules/animation-gesture-detector-press.md": {
      "mode": 420,
-     "sha256": "d9292b3def1dbec48d5cb918963a947f50d18944691926b4c784a2c98b66d1ba"
+     "sha256": "755b6da1755c13fefac6edfa854240cc51f337dafc3a9d38457d09c7b37c5564"
     },
     "skills/react-native-skills/rules/animation-gpu-properties.md": {
      "mode": 420,
@@ -2964,11 +2976,11 @@
     },
     "skills/react-native-skills/rules/design-system-compound-components.md": {
      "mode": 420,
-     "sha256": "4345ecb8c019e567a1bda2ce28fbfccf11dd0fc83bd3ad3c72232df7056c4292"
+     "sha256": "4d01fb163dbca04bd78da6d518b3139ee8dec54e7fe1a3be56280ee085870e06"
     },
     "skills/react-native-skills/rules/fonts-config-plugin.md": {
      "mode": 420,
-     "sha256": "f60117d402a6fedf51f5bf4e2149a631e5f59640a0b09a632be32346337d9ec3"
+     "sha256": "ce25851602f1421152cd5df664d520a3845f88160fec4fe30ae474f43c50a4d2"
     },
     "skills/react-native-skills/rules/imports-design-system-folder.md": {
      "mode": 420,
@@ -2980,7 +2992,7 @@
     },
     "skills/react-native-skills/rules/list-performance-callbacks.md": {
      "mode": 420,
-     "sha256": "208793a59fa003476d8ee6db5dc7b733e15e92447ce7b36a472fcd19b8aabfb1"
+     "sha256": "f3f1bae395c515161a9e55fe2c1a6f33852a51863ea04ee96ebe7999c1d416ec"
     },
     "skills/react-native-skills/rules/list-performance-function-references.md": {
      "mode": 420,
@@ -2988,19 +3000,19 @@
     },
     "skills/react-native-skills/rules/list-performance-images.md": {
      "mode": 420,
-     "sha256": "aca89cae7a8f053c5d60f47de4ed4931634ceffcd800c028a5a2f24650c6bfcd"
+     "sha256": "9054f96bea42b81ed614cfe4d574f7454df056183083bf35ce2aff7c6f27a812"
     },
     "skills/react-native-skills/rules/list-performance-inline-objects.md": {
      "mode": 420,
-     "sha256": "1fafe49b0cd3283792b6a64e3497e01ab5969ddc01101dfbfd65e56868ea2e88"
+     "sha256": "00f4484a1c6feb2b79ffeb31574661158016797ea38b7adeba49c6a94f3e8c49"
     },
     "skills/react-native-skills/rules/list-performance-item-expensive.md": {
      "mode": 420,
-     "sha256": "c34a73cb1ab48ff899d8e383f38cbb10d3b3e1f2165d928942fceaa0e8c6a0f3"
+     "sha256": "6d08b481d72312eea0e6e3ef9692b56ad3fcefe63dd344fa247e608bf8498999"
     },
     "skills/react-native-skills/rules/list-performance-item-memo.md": {
      "mode": 420,
-     "sha256": "5b9509d10e077a362dde566d66c93eadf4f20ca704cbc7f1df8d7753688cc564"
+     "sha256": "8937a3f217deb445bee851f24926312beb6b174247a0c8657a3d483578311a2a"
     },
     "skills/react-native-skills/rules/list-performance-item-types.md": {
      "mode": 420,
@@ -3012,11 +3024,11 @@
     },
     "skills/react-native-skills/rules/monorepo-native-deps-in-app.md": {
      "mode": 420,
-     "sha256": "9472033703f04c02fc0c44b70b582d2a562fa5f743d192aac145fd5e4342c100"
+     "sha256": "6e601434df9062787040b83af29d52eaac9d9dde0cc25272b91de9475b02347f"
     },
     "skills/react-native-skills/rules/monorepo-single-dependency-versions.md": {
      "mode": 420,
-     "sha256": "24b8185df69ba43bd99687f9d6de0d732e92234ae9e4c92adcc2eacd9fd7b7e8"
+     "sha256": "12eca5d177b19a2327891d89f712b7105adbcc3c07c15385943e64a666da35d9"
     },
     "skills/react-native-skills/rules/navigation-native-navigators.md": {
      "mode": 420,
@@ -3024,105 +3036,105 @@
     },
     "skills/react-native-skills/rules/react-compiler-destructure-functions.md": {
      "mode": 420,
-     "sha256": "efff8331d2cb8ee477a1ece82d6a5e884cb77a623c21311f8904f5c514986d6d"
+     "sha256": "2e321e2d56d793600f8131563103cbc0d9d2482045665a98e2e85b8208f02147"
     },
     "skills/react-native-skills/rules/react-compiler-reanimated-shared-values.md": {
      "mode": 420,
-     "sha256": "a3210b392cd57978ffabca7fe6cb29cade743e88fcd9cba3f88ecbb3f40d8ec8"
+     "sha256": "b1d7a1d148427ef5ed397635cf72c23cfd2d9c9a3674debb8c6be767ed8fa28e"
     },
     "skills/react-native-skills/rules/react-state-dispatcher.md": {
      "mode": 420,
-     "sha256": "ff4d3de4afff4a51e2d79b2d35ae6ef4de217680a3c1c5bf2d099eecba4579c0"
+     "sha256": "5408ded369c129f867576e5d31425f26350edda328023319a50e1c1b41e9b675"
     },
     "skills/react-native-skills/rules/react-state-fallback.md": {
      "mode": 420,
-     "sha256": "b721b956496df8ab8f577d898d5be0ef3eefcadcc0eddabd1f9c90150956a3cb"
+     "sha256": "a35a762bfcbb0e380cd89ee48f74db12f50296211bed932ec70b4c2f6135b83c"
     },
     "skills/react-native-skills/rules/react-state-minimize.md": {
      "mode": 420,
-     "sha256": "2c9280b9a59856a3f4a2eb7349c93cdd42d3a26a35ee4c7305c1ac7bffad9fbf"
+     "sha256": "7e83dbdbdee1d41aa3f7d033a0b3d55a4b868260cbec941b8a5b7373ed41aec0"
     },
     "skills/react-native-skills/rules/rendering-no-falsy-and.md": {
      "mode": 420,
-     "sha256": "2335f54916cf9e4f276efae5c54bb6b1f409d38deb747a26f060000d395b43ca"
+     "sha256": "5bfe0c9de1ec5cba0f9d48c88f5dffc46488935f511311b73172119b0fff4a6b"
     },
     "skills/react-native-skills/rules/rendering-text-in-text-component.md": {
      "mode": 420,
-     "sha256": "707c54687c5a174413e790c063c893220f2c43de3162fc46b734b2aaf1083c4d"
+     "sha256": "27cd000dea7244b221d96e2bf07f1725b126cae8b870d02c3d5c782bad5623c0"
     },
     "skills/react-native-skills/rules/scroll-position-no-state.md": {
      "mode": 420,
-     "sha256": "26b1bc1c05532444f73c6d35c8b0a0d4e98d7083c8cea8d70383b2c3583f0d0d"
+     "sha256": "bf69edd30e9506c2b888a8befec265f03e878a5762c6d2721d9fb0bc4e013f74"
     },
     "skills/react-native-skills/rules/state-ground-truth.md": {
      "mode": 420,
-     "sha256": "593a0cb915043cd47774c8a68d5c94ac19fb9b14e01cc2c33b8c7d0ebc4da52f"
+     "sha256": "7a4ccd3d28be3644379370e20f4448e67e85361d35e81ec0dcf71a60161e9595"
     },
     "skills/react-native-skills/rules/ui-expo-image.md": {
      "mode": 420,
-     "sha256": "5211796d58490e84f8d835b2773ffba18d559b709938edab3364d2a6bc160e13"
+     "sha256": "4560831c342cfea4d57f9bb629479a237d45a0e98ff58f8242abc98e8223e6cc"
     },
     "skills/react-native-skills/rules/ui-image-gallery.md": {
      "mode": 420,
-     "sha256": "daeee25104b866573c39b4f0e18348838032aad866f833ccf38e357a93a49570"
+     "sha256": "9cea717d537c462662ddafd576ea2ba194025c53497430430bdbc95264b23c4f"
     },
     "skills/react-native-skills/rules/ui-measure-views.md": {
      "mode": 420,
-     "sha256": "bb0ad3984c524355920e14356c5540604e21ded03d3916a1aae9c43f8f8b9e96"
+     "sha256": "4344eaea5058fa2858163613b22212824fdced669f2d3416656b326bb37da6f9"
     },
     "skills/react-native-skills/rules/ui-menus.md": {
      "mode": 420,
-     "sha256": "c3d4fddb947b28602d14d1eecaf50e296b3b7378996ab138c8a8971aab6323a3"
+     "sha256": "c5f0710c28fd439e3d8828a6148ae5580c837cabc49955a78eaeebc4e631becc"
     },
     "skills/react-native-skills/rules/ui-native-modals.md": {
      "mode": 420,
-     "sha256": "8335d1389fa1957601e27e26fb73fef874bedce95cd69e74f5d90b9914e6f10f"
+     "sha256": "cb96b05445c8b95968a287be0ac5e3d113e83d956e3eb41d614fcd50e464dc3c"
     },
     "skills/react-native-skills/rules/ui-pressable.md": {
      "mode": 420,
-     "sha256": "b80386515960e4186cb4ff168e14faa91d905b9c60ea750d8004a53442cff223"
+     "sha256": "339510fd275f9173bf0f4c07e63929d905375f8b3e974f6a6951fbeaab470e3a"
     },
     "skills/react-native-skills/rules/ui-safe-area-scroll.md": {
      "mode": 420,
-     "sha256": "45a749bc4e6b80019ea18ee6391e7c3b9b3e43b83b35ab49ddfc135067700341"
+     "sha256": "edbdc70227aae7c56a4f379bb690898e4375a1a2d2dbbf5416979381740f818b"
     },
     "skills/react-native-skills/rules/ui-scrollview-content-inset.md": {
      "mode": 420,
-     "sha256": "64610d516219c2ac0bb4d121f6194bfde4ed06c2ec853b664037a1d3e3e66699"
+     "sha256": "d63a702729cd8d3e3e8b65efbe2504311d29be703347d6fb2e93bf0782a44a19"
     },
     "skills/react-native-skills/rules/ui-styling.md": {
      "mode": 420,
-     "sha256": "1385a7215faaac0a15148f2334aa1a5e0114bc1c4f66403de0064b159d594e73"
+     "sha256": "7efbad6bdd6e46e453d8a2254d92841f55d0a6dc383efd1c96fa2aa52e19127a"
     }
    },
-   "sha256": "1b20d385d742c479a04e656ab66dd5f7b5abca7446cf655e84ca84d7ef586069",
+   "sha256": "f9d7e42ee034b3d37f6741b8679651a316e105ebf6c29006779faabaacfb0992",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/rust-best-practices": {
-   "archive_sha256": "6bdee905c1d7d8c8c520226493c9bbd9a1e03a518c2107c163c0119e9556300c",
+   "archive_sha256": "312ad782d55a6ea62ffd29dc70f86619efb7d69c9edcabddb74dd9f9c59661e0",
    "files": {
     "skills/rust-best-practices/SKILL.md": {
      "mode": 420,
-     "sha256": "a93f7b0efe2f91a9058a81f6278dd29cd29e1b9454f725ad469b71e16cb3f1ec"
+     "sha256": "71e950e1e36c441a32aacd2c419c258ef1ef02b7b9db9ed3807d54ce5513e557"
     },
     "skills/rust-best-practices/evals/evals.json": {
      "mode": 420,
-     "sha256": "b6ca6bddf6baa651d1976faad3f11f908ba0b74c6e775d8ce4ffc637f6b7f215"
+     "sha256": "089fef147950b8e487589e82e6f67d17076fe38745147ceab28312d0107a13d6"
     },
     "skills/rust-best-practices/references/async-patterns.md": {
      "mode": 420,
-     "sha256": "b1009def1b0f351212c4c2cb8f0e3afe557804c80577b6d94b5a5b6c510f21e7"
+     "sha256": "2973c6f5039168c9022a1b7def5f0cfc3200b4871dd34bdbdbc4a4c55122f7b7"
     },
     "skills/rust-best-practices/references/edition-2024.md": {
      "mode": 420,
-     "sha256": "47d33e5138520f1bb2959462b1dbb1391d4390e8de20c58ec123298d53f7a97a"
+     "sha256": "9804e1e40c1305476fa6ae6c03cb7f1c818ceab334c3753283357837804f1d5b"
     },
     "skills/rust-best-practices/references/error-handling.md": {
      "mode": 420,
-     "sha256": "119bb5421a06d7d10cfeabec0929f1d4e3cbc981fb0faa55fd9a7455d125adbc"
+     "sha256": "2e171e66cb7b5dae5c7960466f7bf1782691fbce08b61c59faba006d0377bc59"
     },
     "skills/rust-best-practices/references/ownership-borrowing.md": {
      "mode": 420,
@@ -3138,24 +3150,24 @@
     },
     "skills/rust-best-practices/references/testing.md": {
      "mode": 420,
-     "sha256": "690088046bcf0941cc175e46782c74439ab1572cbe354069fd518f2f3ebcf7ed"
+     "sha256": "7113d3a8b02385924377fb69d0636c27e42cafef5e021d47939c7af676edb6d0"
     }
    },
-   "sha256": "dc97512a739d547a99d7ee9e32f57c5bfa248f8eb6f9fb9b6c8486707db5eefd",
+   "sha256": "181f6bb30fc96111d6e73924f7144b363d0f12a3ab4d1219181fa1503272a244",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/security-review": {
-   "archive_sha256": "988b76e678fc55b1b1778a72e65f94a80b01995938d04ca754faab3273dc85c6",
+   "archive_sha256": "0026f53a98be82ee39ebcca46916cf3a4e6a9c1cdf4caa70f5f4443a8c57d0e2",
    "files": {
     "skills/security-review/SKILL.md": {
      "mode": 420,
-     "sha256": "0332389383936324addd687f5f53c684617835948d9335ce62c83b42717b99b4"
+     "sha256": "40dfcccafa0646e46406229c927922308a954a6da3a5cb78a4babea721d39807"
     }
    },
-   "sha256": "11460b1d2157faf80fb79c891ebc245b052b76616de96c665a065cba911c8d43",
+   "sha256": "feafb80242120a1918d04f788235114ed84678cb57aadafeb2210283448bc215",
    "targets": [
     "claude",
     "codex"
@@ -3176,7 +3188,7 @@
    ]
   },
   "skills/skill-audit": {
-   "archive_sha256": "1c3b809d568752db97824e5d8bd7e28138d921d033be456cd0d8a217c12d0222",
+   "archive_sha256": "3aa94f781ded409b693580c02fad73265a7e6b3114246ae24f09b0a3ed8d2b4e",
    "files": {
     "skills/skill-audit/SKILL.md": {
      "mode": 420,
@@ -3200,14 +3212,14 @@
     },
     "skills/skill-audit/references/comparative-trials.md": {
      "mode": 420,
-     "sha256": "9e72c4898ee433868f291c69641bc361baee69a1412b90b7c6000ecab591f1d1"
+     "sha256": "acdb157fb0857b9c63860144482b6c3014baf5372c3160b9e555a0b169d3d088"
     },
     "skills/skill-audit/scripts/inventory.py": {
      "mode": 420,
-     "sha256": "23be5c751c14bdd7f2e3cf7209f199b58f026162f9cb0f8903e8f7a571b42f53"
+     "sha256": "3aea6d67c4488ddac10acf308d0a54246ccb43d38c092cd95c80742cf2a47db6"
     }
    },
-   "sha256": "fdbe1205f9bbfb40e6a65ee6976bc8ea03cb8e1f4a3773a0ee4411b28338f9ea",
+   "sha256": "6d6951a312438df38a6e5adf88c9d0767ab7aab69876d4a1a90911bee2966296",
    "targets": [
     "claude",
     "codex"
@@ -3228,89 +3240,89 @@
    ]
   },
   "skills/superset": {
-   "archive_sha256": "d15eb727df4bb7ab5e2e40b61475c2c24b9627cf85a6b8702aee838cfcc174f8",
+   "archive_sha256": "4dec0a52ba80df0a1d53ab935d0ef353e0669e124e775980a6fd4f4c5a847151",
    "files": {
     "skills/superset/SKILL.md": {
      "mode": 420,
-     "sha256": "2b1d591b8842d3e807fced25cbacfee6db746f4febcffcf464c9f85496d5e9b9"
+     "sha256": "00a16b3f74d9e5b594bbacd363b60c9d058790a525dc80b3f597649be3a2e13f"
     }
    },
-   "sha256": "488e37abad3a9d467ac32392215b313bba9a20e1fe07f1e174c27bea2bd39cd5",
+   "sha256": "804208027a2bb20a4479ffcfa31e23365d1c2bc8112390185165a21ecd49e67e",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/svelte-5": {
-   "archive_sha256": "cb3000d3bbc1de8035b9843790d74fe97ee5571082f9142e8a4f94cddafa7586",
+   "archive_sha256": "df1d7b9023cc47802a0fa746dd7ff9c7981c6d7437adf5191118ea62afdfa904",
    "files": {
     "skills/svelte-5/SKILL.md": {
      "mode": 420,
-     "sha256": "15771c0ba6e8c333bd33c526c803b48194d98aa2fd22d80c5a4540b282f26b82"
+     "sha256": "94b39aa567fd3a5fb4b94e0c0d9d71d592f343ed4a7f62f066ccdb4a392b7880"
     },
     "skills/svelte-5/assets/component.svelte": {
      "mode": 420,
-     "sha256": "b7663e9906eb4d9eb2a16dd3189a1afb64963e401cc170c5962840b23cfbd26e"
+     "sha256": "1515f3b6aac36857c929b9ea65a0476c12f570166d7bbfe4d5ffeb5c154b398b"
     },
     "skills/svelte-5/assets/store.svelte.ts": {
      "mode": 420,
-     "sha256": "2db0661ada4bbcc0cbc071c2d9ab0d2f02c6439537956fdf640291bdc018ef19"
+     "sha256": "82d7821acd803c2482c387cf5e24b56814c4d2cd7efe2264c57b6ae41f998c95"
     },
     "skills/svelte-5/evals/evals.json": {
      "mode": 420,
-     "sha256": "096440c0db05b9d0e0a5fec6dc05f886b21dc8c9a83b755f011389a904d252a0"
+     "sha256": "254b14d246d4fbe26485822eca881ac9dd1cfb7d047a967ae1ede9f6e6df45a6"
     },
     "skills/svelte-5/references/migrating-from-svelte-4.md": {
      "mode": 420,
-     "sha256": "74f0845c1094051b900d05d7457574172fd0f5c108a104e2010bc4266e05b170"
+     "sha256": "5679c3ab5430adfc5786d213b316f60f4b5ee1d086148f63b05d3779d9189f21"
     },
     "skills/svelte-5/references/runes.md": {
      "mode": 420,
-     "sha256": "23b8221f03aebe1e681aabf430f01d276f8835ec1f968bf898f47511e1e8f378"
+     "sha256": "f859c6d7631211825068d2e08e1226bcf527411e0fedb44d623eeb0f14cc7ea8"
     },
     "skills/svelte-5/references/sveltekit.md": {
      "mode": 420,
-     "sha256": "c8e1c6b445cbd999180aed0ea7df89d18233588655959142db3ee3440a861144"
+     "sha256": "0cdb1031c4b8b142c521bae349171984a59a340e816fcb9d9bcf1ccc34cd31da"
     }
    },
-   "sha256": "e4b0a0a4a753bd051368932b1a444147911c3cc054e217d07f43b39dcada11b2",
+   "sha256": "90802384720b1c8c0381c02c7105f122852e210de437b23ff62e5eb957d99d38",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/tdd-workflow": {
-   "archive_sha256": "0ef852606f46ca9f62b1b80191317e77cb522554bb58e8d273fa0ac621871790",
+   "archive_sha256": "d214464a238f370690763f9089f0e88216830fc042ee9a89ab232784ec9b87d8",
    "files": {
     "skills/tdd-workflow/SKILL.md": {
      "mode": 420,
-     "sha256": "2b74a0007d4ea291f743a6a840f320c08b34f64f7a72f111bca96677166f6747"
+     "sha256": "e025a9379af4210a51973ad07466a792a16a7ab19120537a95dcac300e63cb69"
     },
     "skills/tdd-workflow/evals/evals.json": {
      "mode": 420,
-     "sha256": "e2610a833f949fa3a29b5523cc84cdd361a193b045a9cd3cec6ed53e501f545c"
+     "sha256": "ef002025c00058630b285d5e18b6aa20041db68ef697b93927831542558c46c0"
     },
     "skills/tdd-workflow/evals/trigger-eval.json": {
      "mode": 420,
      "sha256": "e69e6089114322ddceafae96f3cabcc56a255be22f14864f3e8ba29acab8ec21"
     }
    },
-   "sha256": "623b2d9dc39dff8498fcd97d0ede7ca67ddeb4c3c55737f42b5e979533b7fcc8",
+   "sha256": "3631102b5e4cf1120e6389429b9836fd31d9afbc33b7bc1c94a928082a0201f8",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/technical-writing": {
-   "archive_sha256": "e7a1ea3e118860d6a5178816f1e090390e43504eb32f34c61a35d5e69f0e949b",
+   "archive_sha256": "20b6151ed686244acaf5464011b306d400cba95635030d469287507ccebbccc3",
    "files": {
     "skills/technical-writing/SKILL.md": {
      "mode": 420,
-     "sha256": "a1b9e6014a8b9fd1a6a7cf42645aa6dce5acfe29a5e8c54985c6a6ab02887617"
+     "sha256": "52f7cf14f958869ab8ffa5ee15b32aaec093ab7ba755760d153f35ec44b88882"
     },
     "skills/technical-writing/evals/evals.json": {
      "mode": 420,
-     "sha256": "29bb3ec8c34f7858e6d5f3c28d34ce0f2248131aaa6710832af18332b183b712"
+     "sha256": "36770efa00d11d14376a58a469bd64af6f6ff86b366b8e805fdc7a1847bc8cac"
     },
     "skills/technical-writing/evals/trigger-eval.json": {
      "mode": 420,
@@ -3325,7 +3337,7 @@
      "sha256": "9b777fcc38529a8b06ce22477b2c0ab7e525140af22cf3c3138c24e59bf699fe"
     }
    },
-   "sha256": "d1831a5c541439126110dd051f5dcadcf08301224196adc73ea9e8ac3e5697be",
+   "sha256": "f09c6f24b499b8c6f8bc4108670327499f68b8844a379bc896e3b60ec78608c2",
    "targets": [
     "claude",
     "codex"
@@ -3440,7 +3452,7 @@
    ]
   },
   "skills/why": {
-   "archive_sha256": "3acf6e0575b4ecb594d5a80639e39e17727df0c6073abb11e423dbd5d03aefff",
+   "archive_sha256": "77f417b4ac253ab42eb0eed029f191ab9e03532f23f76139c76c2d19578fd0de",
    "files": {
     "skills/why/SKILL.md": {
      "mode": 420,
@@ -3448,7 +3460,7 @@
     },
     "skills/why/evals/evals.json": {
      "mode": 420,
-     "sha256": "8e46b4221965635cea0a6fe833079861ddfc931aaa2e114765c10e619bc3b2f5"
+     "sha256": "06cd59f5e3b17548a9da5447ff08d374b0065710bf7178a54a41f383d43f7c17"
     },
     "skills/why/evals/trigger-eval.json": {
      "mode": 420,
@@ -3459,37 +3471,37 @@
      "sha256": "d785a91bb529a69f7cfbd287042de4110c09d1aa0bf00118b0aeb59f9b9b9a8f"
     }
    },
-   "sha256": "d94dcc9022a2275d712cd8d9ae7191b555c82e70916249bf34a29ebb7a605325",
+   "sha256": "c01078a09b8a41da5c7f1371d3f38b0552127c176de3d2a81790ea17211a65de",
    "targets": [
     "claude",
     "codex"
    ]
   },
   "skills/zustand": {
-   "archive_sha256": "80c700437af3198e8d71d4b1006d471d8166762e76732bf1b415453ae0fb8fb9",
+   "archive_sha256": "069464b9a3655712e43fc48f0abb2525a7c03e1165e32fb32a5dbec6d59e964f",
    "files": {
     "skills/zustand/SKILL.md": {
      "mode": 420,
-     "sha256": "cca8e1de50e076f59fc4d997d63bb1afcf77d5f61016c4f2db7a4dbfb0234fa7"
+     "sha256": "75732c5dec1cf50676288f7909d6cb4597dd9ebdc5afebdad4cbba18be26b633"
     },
     "skills/zustand/assets/template.md": {
      "mode": 420,
-     "sha256": "8f38d15b383f6f6b3c8648008638f2f0dd052d49f6af8c3222cf4fb0629812c3"
+     "sha256": "2e732365756c62d6cd73f65ee8e6964cb89a69db730c25e38c8aa2a67114f1c8"
     },
     "skills/zustand/evals/evals.json": {
      "mode": 420,
-     "sha256": "9a62f9b6c298d1a28e611496be9e5d2444444b8064d8def9e99470e7d4aa1fef"
+     "sha256": "a15fb0533be42681706b9403c84fbc58d907c73471573e3ae80a7e6d7ccf9743"
     },
     "skills/zustand/references/acceptance-criteria.md": {
      "mode": 420,
-     "sha256": "7f7802903ac0bdf3788c9ca759450acb34a774060cf74e0fba05099dc66b509e"
+     "sha256": "ac1d701cb216d067e847ef91411483bbeaf29edc91328c56a8cfb6afa6e8080b"
     },
     "skills/zustand/references/slices-pattern.md": {
      "mode": 420,
-     "sha256": "c4c7464833ba4f1b17c35f86437655b5f4ca9ada648f64a8404a7ee366b5fa20"
+     "sha256": "96588808ba8315e72f7cd1ff512f11013e0dd611a264e5fb93b37ccf76bea344"
     }
    },
-   "sha256": "d09c2ab50fb0226cc8e4519a006396bf2ef4cf9263ce43bee8b1add5fa9f8218",
+   "sha256": "be6037b54170d28031fc293dcf331f55640961024ea24ad0a4abbad8af8f683e",
    "targets": [
     "claude",
     "codex"
