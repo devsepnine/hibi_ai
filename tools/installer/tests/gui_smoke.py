@@ -230,6 +230,14 @@ esac
     def text(self, image=None):
         return " ".join(word["text"] for word in self.words(image))
 
+    def sidebar_text(self):
+        frame = self.capture()
+        crop = frame.crop((70, 235, 175, 635))
+        dark = sum(frame.getpixel((0, 0))) < 300
+        words = self.recognize(
+            [(layer, 70, 235, "6") for layer in (crop, text_layer(crop, dark))], frame.height)
+        return " ".join(word["text"] for word in words)
+
     def expect(self, label, timeout=8):
         return self.expect_any((label,), timeout)
 
@@ -757,9 +765,9 @@ esac
         self.check_sidebar_repaint()
         self.click_theme()
         self.expect_theme("light")
-        sidebar_text = " ".join(w["text"] for w in self.words() if w["x"] < 210)
+        sidebar_text = self.sidebar_text()
         self.wheel(140, 420, 6)
-        sidebar_text += " " + " ".join(w["text"] for w in self.words() if w["x"] < 210)
+        sidebar_text += " " + self.sidebar_text()
         for category in ["Agents", "Commands", "Contexts", "Rules", "Skills", "Hooks", "Styles", "Statusline", "Config", "MCP", "Plugins"]:
             assert normalized(category) in normalized(sidebar_text), (category, sidebar_text)
         self.passed("03b-all-eleven-categories-reachable")
