@@ -481,10 +481,12 @@ fn back_sits_below_the_window_controls_and_keeps_each_destination() {
             let bounds = desktop.label_bounds("←");
             assert_eq!(bounds.len(), 1, "{view:?}");
             let position = bounds[0].center();
+            let resize_inset = if cfg!(target_os = "macos") { 0.0 } else { 4.0 };
+            let content_y = bounds[0].y - resize_inset;
             assert!(
                 bounds[0].x < 75.0
-                    && bounds[0].y >= super::window_bar::HEIGHT
-                    && bounds[0].y <= super::window_bar::HEIGHT + 12.0,
+                    && content_y >= super::window_bar::HEIGHT
+                    && content_y <= super::window_bar::HEIGHT + 12.0,
                 "{position:?}"
             );
             assert_eq!(position, *expected_position.get_or_insert(position));
