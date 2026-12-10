@@ -97,7 +97,7 @@ fn render_log(f: &mut Frame, app: &App, area: Rect) {
     let log_items: Vec<ListItem> = app
         .processing_log
         .iter()
-        .map(|msg| {
+        .flat_map(|msg| {
             let style = if msg.starts_with("[OK]") {
                 Style::default().fg(app.theme.success())
             } else if msg.starts_with("[ERR]") || msg.starts_with("[ERROR]") {
@@ -107,7 +107,9 @@ fn render_log(f: &mut Frame, app: &App, area: Rect) {
             } else {
                 Style::default().fg(app.theme.text_secondary())
             };
-            ListItem::new(Line::from(Span::styled(msg.clone(), style)))
+            msg.lines()
+                .flat_map(|line| super::layout::wrap_line(line, area.width.saturating_sub(2)))
+                .map(move |line| ListItem::new(Line::from(Span::styled(line, style))))
         })
         .collect();
 

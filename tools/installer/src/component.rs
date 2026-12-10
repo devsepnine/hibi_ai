@@ -164,6 +164,16 @@ pub struct Component {
     pub setting_entry: Option<SettingEntry>,
     pub source_name: String,
     pub(crate) listed_file: Option<ListedFile>,
+    pub(crate) source_fingerprint: Option<SourceFingerprint>,
+    pub(crate) hook_definition: Option<(PathBuf, String)>,
+    pub(crate) hook_inventory: Option<Vec<String>>,
+    pub(crate) selection_overridden: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SourceFingerprint {
+    Git([u8; 32]),
+    Local([u8; 32]),
 }
 
 impl Component {
@@ -189,12 +199,46 @@ impl Component {
             setting_entry: None,
             source_name: "bundled".to_string(),
             listed_file: None,
+            source_fingerprint: None,
+            hook_definition: None,
+            hook_inventory: None,
+            selection_overridden: false,
         }
     }
 
     pub fn with_hook_config(mut self, config: HookConfig) -> Self {
         self.hook_config = Some(config);
         self
+    }
+
+    pub(crate) fn set_selection(&mut self, selected: bool) {
+        self.selected = selected;
+        self.selection_overridden = true;
+    }
+
+    pub(crate) fn git_fingerprint(&self) -> Option<[u8; 32]> {
+        match self.source_fingerprint {
+            Some(SourceFingerprint::Git(fingerprint)) => Some(fingerprint),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn selection_key(
+        &self,
+    ) -> (
+        &ComponentType,
+        &std::path::Path,
+        Option<&[String]>,
+        Option<&str>,
+    ) {
+        (
+            &self.component_type,
+            &self.dest_path,
+            self.setting_entry
+                .as_ref()
+                .map(|entry| entry.keys.as_slice()),
+            self.hook_config.as_ref().map(|hook| hook.event.as_str()),
+        )
     }
 
     pub fn with_setting_entry(mut self, setting: SettingEntry) -> Self {

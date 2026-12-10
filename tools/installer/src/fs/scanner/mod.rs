@@ -1,3 +1,5 @@
+use crate::source::GitCacheReadLocks;
+
 mod components;
 pub(crate) use components::scan_special;
 mod external;
@@ -12,10 +14,10 @@ use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::path::Path;
 
-use crate::component::{Component, ComponentType};
+use crate::component::{Component, ComponentType, SourceFingerprint};
 use crate::mcp::McpServer;
 use crate::plugin::Plugin;
-use crate::source::ResolvedSource;
+use crate::source::{ResolvedSource, SourceKind};
 use crate::target::TargetCli;
 
 fn tree_types(target: TargetCli) -> &'static [ComponentType] {
@@ -65,12 +67,12 @@ fn is_apple_double(entry: &walkdir::DirEntry) -> bool {
 ///
 /// For each source, `scan_fn` produces a list of items. Items with the same
 /// key (produced by `key_fn`) are replaced by later sources. Each item gets
-/// its `source_name` set via `set_source`.
+/// its source metadata set via `set_source`.
 fn merge_scanned<T, K>(
     sources: &[ResolvedSource],
-    scan_fn: impl Fn(&ResolvedSource) -> Result<Vec<T>>,
+    mut scan_fn: impl FnMut(&ResolvedSource) -> Result<Vec<T>>,
     key_fn: impl Fn(&T) -> K,
-    mut set_source: impl FnMut(&mut T, &str),
+    mut set_source: impl FnMut(&mut T, &ResolvedSource),
 ) -> Result<Vec<T>>
 where
     K: Eq + Hash,
@@ -82,7 +84,7 @@ where
         let items = scan_fn(source)?;
         for mut item in items {
             let key = key_fn(&item);
-            set_source(&mut item, &source.label);
+            set_source(&mut item, source);
 
             if let Some(&idx) = seen.get(&key) {
                 merged[idx] = item;
@@ -130,6 +132,7 @@ pub fn scan_all_sources(
     sources: &[ResolvedSource],
     dest_dir: &Path,
     target_cli: TargetCli,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<Vec<Component>> {
     let mut merged = merge_scanned(
         sources,
@@ -138,12 +141,12 @@ pub fn scan_all_sources(
                 if let Some(comp_type) = parse_map_to(map_to) {
                     let type_dir = comp_type.display_name().to_lowercase();
                     let dest = dest_dir.join(&type_dir);
-                    components::scan_flat(&source.path, &dest, comp_type, target_cli)
+                    components::scan_flat(&source.path, &dest, comp_type, target_cli, locks)
                 } else {
                     Ok(Vec::new()) // Unknown map_to value, skip silently
                 }
             } else {
-                components::scan_components(&source.path, dest_dir, target_cli)
+                components::scan_components(&source.path, dest_dir, target_cli, locks)
             }
         },
         |c| {
@@ -153,10 +156,15 @@ pub fn scan_all_sources(
                 c.name.replace('\\', "/")
             )
         },
-        |c, label| c.source_name = label.to_string(),
+        |c, source| apply_source_metadata(c, source, target_cli),
     )?;
 
-    if let Some(index) = merged.iter().position(Component::is_settings_file) {
+    refresh_hook_inventory(&mut merged, dest_dir);
+
+    if let Some(index) = merged.iter().position(|item| {
+        item.is_settings_file()
+            && !matches!(item.status, crate::component::InstallStatus::Blocked(_))
+    }) {
         let file = &mut merged[index];
         match super::installer::scan_setting_entries(file) {
             Ok(entries) => {
@@ -181,12 +189,70 @@ pub fn scan_all_sources(
     Ok(merged)
 }
 
+fn apply_source_metadata(c: &mut Component, source: &ResolvedSource, target_cli: TargetCli) {
+    c.source_name.clone_from(&source.label);
+    if source.kind == SourceKind::Git && c.is_install_eligible() {
+        if matches!(c.status, crate::component::InstallStatus::Unchanged)
+            && super::executable_mode_change(&c.component_type, &c.source_path, &c.dest_path)
+                .is_ok_and(|change| change.is_some())
+        {
+            c.status = crate::component::InstallStatus::Modified;
+            c.selected = components::default_selection_allowed(c, target_cli);
+        }
+        match super::source_fingerprint(&c.source_path) {
+            Ok(fingerprint) => c.source_fingerprint = Some(SourceFingerprint::Git(fingerprint)),
+            Err(error) => {
+                c.selected = false;
+                c.status = crate::component::InstallStatus::Blocked(format!("{error:#}"));
+            }
+        }
+    } else if source.kind == SourceKind::Local && c.is_install_eligible() {
+        c.source_fingerprint = super::source_fingerprint(&c.source_path)
+            .ok()
+            .map(SourceFingerprint::Local);
+    }
+}
+
+fn refresh_hook_inventory(components: &mut [Component], dest_dir: &Path) {
+    let mut hook_names: HashMap<_, Vec<_>> = HashMap::new();
+    for hook in components
+        .iter()
+        .filter(|component| component.hook_config.is_some())
+    {
+        hook_names
+            .entry(hook.dest_path.clone())
+            .or_default()
+            .push(hook.name.clone());
+    }
+    for hook in components
+        .iter_mut()
+        .filter(|component| component.hook_config.is_some())
+    {
+        hook.hook_inventory = hook_names.get(&hook.dest_path).cloned();
+        if let Some(config) = hook.hook_config.as_ref()
+            && !config.is_deprecated()
+            && hook.status == crate::component::InstallStatus::Unchanged
+            && super::installer::hook_receipt_is_outdated(
+                dest_dir,
+                &hook.name,
+                config,
+                hook.hook_inventory.as_deref(),
+            )
+            .unwrap_or(false)
+        {
+            hook.status = crate::component::InstallStatus::Modified;
+            hook.selected = true;
+        }
+    }
+}
+
 /// Scan MCP servers from all sources. Later sources override earlier ones.
 /// Read client registrations once, then reuse the result for each source.
 pub fn scan_all_mcp_sources(
     sources: &[ResolvedSource],
     target_cli: TargetCli,
     project: Option<&Path>,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<(Vec<McpServer>, Option<String>)> {
     let registrations = match target_cli {
         TargetCli::Claude => mcp::installed_claude_names(project),
@@ -199,9 +265,12 @@ pub fn scan_all_mcp_sources(
 
     let mut servers = merge_scanned(
         sources,
-        |source| mcp::scan_with_installed(&source.path, registrations.as_deref().ok()),
+        |source| mcp::scan_with_installed(&source.path, registrations.as_deref().ok(), locks),
         |s| s.def.name.clone(),
-        |s, label| s.source_name = label.to_string(),
+        |s, source| {
+            s.source_name.clone_from(&source.label);
+            s.source_root = (source.kind != SourceKind::Bundled).then(|| source.path.clone());
+        },
     )?;
 
     if let Ok(names) = registrations {
@@ -211,13 +280,19 @@ pub fn scan_all_mcp_sources(
 }
 
 /// Scan plugins from all sources. Later sources override earlier ones.
-pub fn scan_all_plugin_sources(sources: &[ResolvedSource]) -> Result<Vec<Plugin>> {
+pub fn scan_all_plugin_sources(
+    sources: &[ResolvedSource],
+    locks: &mut GitCacheReadLocks,
+) -> Result<Vec<Plugin>> {
     let installed = plugin::get_installed_plugins();
     let mut plugins = merge_scanned(
         sources,
-        |source| plugin::scan_plugins(&source.path, installed.as_ref()),
+        |source| plugin::scan_plugins(&source.path, installed.as_ref(), locks),
         |p| p.def.id(),
-        |p, label| p.source_name = label.to_string(),
+        |p, source| {
+            p.source_name.clone_from(&source.label);
+            p.source_root = (source.kind != SourceKind::Bundled).then(|| source.path.clone());
+        },
     )?;
     if let Some(names) = installed {
         retired::plugins(&mut plugins, &names, sources)?;
@@ -230,6 +305,111 @@ mod tests {
     use super::*;
     use crate::component::InstallStatus;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[cfg(unix)]
+    #[test]
+    fn inventory_does_not_read_unused_or_git_internal_directories() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let fixture = tempfile::tempdir()?;
+        let source = fixture.path().join("source");
+        let dest = fixture.path().join("dest");
+        std::fs::create_dir_all(source.join("agents"))?;
+        std::fs::write(source.join("agents/visible.md"), "visible")?;
+        for name in ["unused", ".git"] {
+            let path = source.join(name);
+            std::fs::create_dir(&path)?;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0))?;
+        }
+        let rows = scan_all_sources(
+            &[ResolvedSource::bundled(&source)],
+            &dest,
+            TargetCli::Claude,
+            &mut GitCacheReadLocks::new()?,
+        );
+        for name in ["unused", ".git"] {
+            std::fs::set_permissions(source.join(name), std::fs::Permissions::from_mode(0o755))?;
+        }
+        let rows = rows?;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].name, "visible.md");
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn git_mode_changes_preserve_target_config_selection_policy() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let fixture = tempfile::tempdir()?;
+        let source = fixture.path().join("source");
+        let dest = fixture.path().join("dest");
+        std::fs::create_dir_all(&source)?;
+        std::fs::create_dir_all(&dest)?;
+        for name in ["CLAUDE.md", "AGENTS.md"] {
+            for (root, mode) in [(&source, 0o755), (&dest, 0o644)] {
+                let path = root.join(name);
+                std::fs::write(&path, "same contents")?;
+                std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
+            }
+        }
+        for (target, name, selected) in [
+            (TargetCli::Claude, "CLAUDE.md", false),
+            (TargetCli::Codex, "AGENTS.md", true),
+        ] {
+            let mut git = ResolvedSource::bundled(&source);
+            git.kind = SourceKind::Git;
+            let rows = scan_all_sources(
+                &[git],
+                &dest,
+                target,
+                &mut GitCacheReadLocks::new().unwrap(),
+            )?;
+            let row = rows.iter().find(|row| row.name == name).unwrap();
+            assert_eq!(row.status, InstallStatus::Modified);
+            assert_eq!(row.selected, selected, "{name}");
+        }
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn git_inventory_compares_executable_bits_after_install_mode_rules() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let fixture = tempfile::tempdir()?;
+        let source = fixture.path().join("source");
+        let dest = fixture.path().join("dest");
+        for root in [&source, &dest] {
+            std::fs::create_dir_all(root.join("agents"))?;
+        }
+        for (name, source_mode, dest_mode) in
+            [("script.md", 0o755, 0o644), ("script.sh", 0o644, 0o755)]
+        {
+            for (root, mode) in [(&source, source_mode), (&dest, dest_mode)] {
+                let path = root.join("agents").join(name);
+                std::fs::write(&path, "same contents")?;
+                std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
+            }
+        }
+        let rows = scan_all_sources(
+            &[ResolvedSource {
+                label: "fixture".into(),
+                kind: SourceKind::Git,
+                path: source,
+                is_stale: false,
+                branch: None,
+                map_to: None,
+            }],
+            &dest,
+            TargetCli::Claude,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )?;
+        let changed = rows.iter().find(|item| item.name == "script.md").unwrap();
+        assert_eq!(changed.status, InstallStatus::Modified);
+        assert!(changed.selected);
+        let normalized = rows.iter().find(|item| item.name == "script.sh").unwrap();
+        assert_eq!(normalized.status, InstallStatus::Unchanged);
+        assert!(!normalized.selected);
+        Ok(())
+    }
 
     #[test]
     fn system_metadata_is_pruned_from_sources_and_external_components() -> Result<()> {
@@ -264,7 +444,12 @@ mod tests {
         flat.map_to = Some("skills".into());
         for source in [ResolvedSource::bundled(&source), flat] {
             for target in [TargetCli::Claude, TargetCli::Codex] {
-                let rows = scan_all_sources(std::slice::from_ref(&source), &dest, target)?;
+                let rows = scan_all_sources(
+                    std::slice::from_ref(&source),
+                    &dest,
+                    target,
+                    &mut GitCacheReadLocks::new().unwrap(),
+                )?;
                 let mut names: Vec<_> =
                     rows.iter().map(|row| row.name.replace('\\', "/")).collect();
                 names.sort();
@@ -306,7 +491,12 @@ mod tests {
             br#"{"model":"custom","env":{"USER_VAR":"preserve","MCP_TIMEOUT":5000}}"#,
         )?;
         let sources = [ResolvedSource::bundled(&source)];
-        let rows = scan_all_sources(&sources, &dest, TargetCli::Claude)?;
+        let rows = scan_all_sources(
+            &sources,
+            &dest,
+            TargetCli::Claude,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )?;
         assert_eq!(
             rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>(),
             [
@@ -329,7 +519,12 @@ mod tests {
             serde_json::json!({"model": "custom", "env": {"USER_VAR": "preserve", "MCP_TIMEOUT": 10000}})
         );
 
-        let rows = scan_all_sources(&sources, &dest, TargetCli::Claude)?;
+        let rows = scan_all_sources(
+            &sources,
+            &dest,
+            TargetCli::Claude,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )?;
         assert_eq!(rows[2].status, InstallStatus::Unchanged);
         assert!(rows[2].is_remove_eligible());
         crate::fs::installer::remove_component(&rows[2], &dest)?;
@@ -354,7 +549,12 @@ mod tests {
         )?;
         std::fs::write(&target, br#"{"env":{"MCP_TIMEOUT":10000}}"#)?;
         let sources = [ResolvedSource::bundled(&source)];
-        let rows = scan_all_sources(&sources, &dest, TargetCli::Claude)?;
+        let rows = scan_all_sources(
+            &sources,
+            &dest,
+            TargetCli::Claude,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )?;
         let timeout = &rows[0];
         assert_eq!(timeout.name, "settings.json/env.MCP_TIMEOUT");
         let edited = br#"{"env":{"MCP_TIMEOUT":8000,"USER_VAR":true}}"#;
@@ -412,7 +612,13 @@ mod tests {
         std::fs::write(dest.join("skills/my-tool/data.json"), "{}").unwrap();
 
         let sources = vec![ResolvedSource::bundled(&source)];
-        let components = scan_all_sources(&sources, &dest, TargetCli::Claude).unwrap();
+        let components = scan_all_sources(
+            &sources,
+            &dest,
+            TargetCli::Claude,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         // Index by (type, name) for assertion.
         let by_key = |t: ComponentType, n: &str| -> Option<&Component> {
@@ -477,7 +683,13 @@ mod tests {
         std::fs::write(dest.join("commands/hello.md"), "v1").unwrap();
 
         let sources = vec![ResolvedSource::bundled(&source)];
-        let components = scan_all_sources(&sources, &dest, TargetCli::Claude).unwrap();
+        let components = scan_all_sources(
+            &sources,
+            &dest,
+            TargetCli::Claude,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         let hellos: Vec<_> = components
             .iter()

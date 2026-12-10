@@ -435,7 +435,7 @@ esac
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
             image = self.capture(park_pointer=False)
-            center = image.crop((365, 88, 515, 210))
+            center = image.crop((365, 110, 515, 245))
             rows = [center.crop((0, y, center.width, y + 1)).getcolors(1)
                     for y in range(center.height)]
             # Both sides of the two-pixel focus ring contain a solid accent line.
@@ -445,7 +445,7 @@ esac
             for top in strokes:
                 for bottom in strokes:
                     if 28 <= bottom - top <= 42 and rows[top] == rows[bottom]:
-                        return 365 + center.width // 2, 88 + (top + bottom) // 2
+                        return 365 + center.width // 2, 110 + (top + bottom) // 2
             time.sleep(.1)
         self.screenshot("search-focus-failure")
         raise AssertionError("Search input did not show keyboard focus")
@@ -453,19 +453,22 @@ esac
     def expect_result_count(self, count, timeout=15):
         width = self.window.get_geometry().width
         expected = f"{count} result" if count == 1 else f"{count} results"
-        self.find(expected, (width - 145, 73, width - 8, 121), timeout)
+        self.find(expected, (width - 145, 95, width - 8, 160), timeout)
 
     def clear_search(self):
         self.key("Escape")
         self.expect_components()
         # Selection counts are scoped to the query until the field is cleared.
-        self.find("Search this category", (240, 95, 700, 210), timeout=15)
+        self.find("Search this category", (240, 137, 700, 265), timeout=15)
 
     def expect_components(self):
         self.find("Components", (15, 80, 230, 280), timeout=20)
 
+    def click_back(self):
+        self.click(36, 63)
+
     def back_to_components(self):
-        self.click_text("Back to components")
+        self.click_back()
         self.expect_components()
 
     def close_diff(self):
@@ -590,7 +593,7 @@ esac
         self.key("1")
         for _ in range(9): self.key("Down")
         self.key("2")
-        self.find("MCP", (235, 70, 550, 115))
+        self.find("MCP", (235, 90, 550, 160))
         self.search("MEMORY_FILE_PATH")
         self.expect_result_count(1)
         self.select_one_result("memory")
@@ -602,7 +605,7 @@ esac
         self.expect("3 selected")
         self.passed("03h-mcp-metadata-and-hidden-selection")
         self.key("1"); self.key("Down"); self.key("2")
-        self.find("Plugins", (235, 70, 550, 115))
+        self.find("Plugins", (235, 90, 550, 160))
         self.search("anthropics rust")
         self.expect_result_count(1)
         self.expect("rust-analyzer")
@@ -612,7 +615,7 @@ esac
         self.passed("03i-plugin-metadata-and-empty-inspector")
         self.clear_search()
         self.key("1"); self.key("Down"); self.key("2")
-        self.find("Agents", (235, 70, 550, 115), timeout=20)
+        self.find("Agents", (235, 90, 550, 160), timeout=20)
         height = self.window.get_geometry().height
         self.find(f"{selected} selected", (245, height - 126, 445, height - 64))
 
@@ -675,7 +678,7 @@ esac
         self.key("y")
 
     def back_to_home(self):
-        self.click_text("Switch CLI", (35, 80, 215, 205))
+        self.click_back()
         screen = self.expect_any(("Choose a workspace", "Leave this environment"), timeout=20)
         if screen == "Leave this environment":
             self.key("y")
@@ -843,7 +846,7 @@ esac
         for _ in range(8): self.key("Down")
         self.expect_scroll(before, "Help")
         self.passed("10-help-keyboard-scroll")
-        self.click_text("Back", (before.width // 2, 60, before.width, 125))
+        self.click_back()
         self.expect_components()
         self.resize(760, 560)
         self.expect("Install")
@@ -882,7 +885,7 @@ esac
         self.passed("15-empty-local-path")
         self.click_text("Cancel")
         self.expect("Bundled library")
-        self.click_text("Back")
+        self.click_back()
         self.expect("Choose a workspace")
         self.click_theme()
         self.expect_theme("dark")
@@ -950,7 +953,7 @@ esac
         self.expect_components()
         self.wheel(140, 420, -10)
         self.click_text("Config", (0, 150, 220, 665))
-        self.find("Config", (235, 70, 550, 115))
+        self.find("Config", (235, 90, 550, 160))
         self.search("MCP_TIMEOUT")
         self.expect_result_count(1)
         self.expect("0 selected")
@@ -960,10 +963,10 @@ esac
         self.expect("Compare configuration", timeout=20)
         # Read the two signed values as numbers, separately from the file paths above.
         for frame in self.observation_frames(8):
-            hunk = frame.crop((24, 233, 260, 280))
-            words = self.recognize([(hunk, 24, 233, "6")], frame.height, alphabet="+-0123456789")
+            hunk = frame.crop((24, 235, 260, 320))
+            words = self.recognize([(hunk, 24, 235, "6")], frame.height, alphabet="+-0123456789")
             values = [word["text"] for word in words]
-            if values == ["-5000", "+10000"]:
+            if ("-5000", "+10000") in zip(values, values[1:]):
                 break
         else:
             raise AssertionError(f"Expected -5000 and +10000 in the settings diff, recognized {values}")
@@ -997,7 +1000,7 @@ esac
         self.expect_components()
         self.wheel(140, 420, -10)
         self.click_text("Config", (0, 150, 220, 665))
-        self.find("Config", (235, 70, 550, 115))
+        self.find("Config", (235, 90, 550, 160))
         self.search("MCP_TIMEOUT")
         self.expect("blocked")
         self.select_one_result("env.MCP_TIMEOUT")
@@ -1080,7 +1083,7 @@ esac
             assert "sources: []" in config.read_text()
             assert marker.read_text() == "Shared cache fixture"
             self.passed("18-remove-source-with-busy-cache")
-            self.click_text("Back")
+            self.click_back()
             self.expect("Choose a workspace")
         self.close_window()
 

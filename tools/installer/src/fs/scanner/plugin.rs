@@ -1,3 +1,5 @@
+use crate::source::GitCacheReadLocks;
+
 use anyhow::Result;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -10,8 +12,10 @@ use crate::plugin::{Plugin, PluginDef, PluginStatus, parse_plugins_yaml};
 pub(super) fn scan_plugins(
     source_dir: &Path,
     installed: Option<&HashSet<String>>,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<Vec<Plugin>> {
     let catalog_path = source_dir.join("plugins/plugins.yaml");
+    locks.protect_path(&catalog_path)?;
     if !catalog_path.exists() {
         return Ok(Vec::new());
     }

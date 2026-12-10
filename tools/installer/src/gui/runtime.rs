@@ -26,7 +26,6 @@ pub struct Runtime {
     pub(super) channels: ProcessingChannels,
     pub(super) init_rx: Option<Receiver<Result<App>>>,
     pub(super) closing: bool,
-    pub(super) source_cancelling: bool,
     pub(super) appearance: super::preferences::Writer,
 }
 
@@ -62,7 +61,6 @@ impl Runtime {
             channels: ProcessingChannels::new(),
             init_rx: None,
             closing: false,
-            source_cancelling: false,
             appearance: Default::default(),
         }
     }
@@ -74,7 +72,7 @@ impl Runtime {
         let settings = crate::fs::installer::preferences::load();
         self.restore_preferences(settings.as_ref().ok());
         thread::spawn(move || {
-            let result = App::new(crate::source::Refresh::Cached).map(|mut app| {
+            let result = App::new().map(|mut app| {
                 if let Err(error) = settings {
                     super::preferences::report_load_error(&mut app, error);
                 }
@@ -104,7 +102,7 @@ impl Runtime {
             self.updater = Default::default();
         }
         self.poll_initialization();
-        let catalog_changed = self.source_updates.poll();
+        let catalog_changed = self.source_updates.checks.poll();
         if let Some(Err(error)) = self.appearance.tick() {
             self.error = Some(format!("Could not save display settings: {error:#}"));
         }
@@ -119,11 +117,7 @@ impl Runtime {
         }
         let result = match app.current_view {
             View::Loading => {
-                let scanning_scope = app.refreshing;
                 loading::tick_loading(app, &self.channels.refresh_rx);
-                if scanning_scope && app.current_view == View::List {
-                    app.refresh_pending_notice();
-                }
                 Ok(())
             }
             View::Preflighting => loading::tick_preflighting(app, &mut self.channels),
@@ -135,16 +129,14 @@ impl Runtime {
                 let manual_sync = app.source_sync_cancel_tx.is_some();
                 let previous_auto_update = app.source_auto_update;
                 app.tick();
-                if self.source_cancelling {
-                    self.source_cancelling = !poll_cancelled_sync(app);
-                } else {
-                    app.check_source_sync();
-                }
+                app.check_source_sync();
                 if app.current_view != View::SourceSyncing {
                     if manual_sync || previous_auto_update != app.source_auto_update {
                         self.source_updates.start(app);
                     } else {
-                        self.source_updates.refresh_git_sources(app);
+                        self.source_updates
+                            .checks
+                            .refresh_git_sources(app.source_auto_update, &app.source_entries);
                     }
                 }
                 Ok(())
@@ -197,27 +189,6 @@ impl Runtime {
                 self.init_rx = None;
             }
             Err(TryRecvError::Empty) => {}
-        }
-    }
-}
-
-fn poll_cancelled_sync(app: &mut App) -> bool {
-    match app.source_sync_rx.as_ref().map(Receiver::try_recv) {
-        Some(Err(TryRecvError::Empty)) => false,
-        result => {
-            if let Some(Ok(payload)) = result {
-                app.apply_source_settings(payload.settings);
-            }
-            app.source_sync_rx = None;
-            app.source_sync_cancel_tx = None;
-            app.source_sync_status = Some(crate::app::SyncStatus::Error("Cancelled".into()));
-            app.current_view = if std::mem::take(&mut app.sync_from_list) {
-                app.status_message = Some("Cancelled".into());
-                View::List
-            } else {
-                View::Sources
-            };
-            true
         }
     }
 }
@@ -544,6 +515,7 @@ mod source_sync_tests {
             resolved: vec![ResolvedSource::bundled(Path::new("/replacement-only"))],
             summaries: vec!["cancelled".into()],
             had_error: true,
+            needs_initial_sync: false,
             rescan: Some(RescanResult {
                 components: Vec::new(),
                 mcp_servers: Vec::new(),
@@ -590,50 +562,58 @@ mod source_sync_tests {
         assert!(app.source_entries.is_empty());
         assert_eq!(app.source_list_index, 0);
         assert!(!app.source_auto_update);
-        assert!(!state.source_updates.checking());
+        assert!(!state.source_updates.checks.checking());
     }
 
     #[test]
-    fn cancelled_sync_discards_payload_and_rescan_preserving_existing_inventory() {
+    fn cancelled_sync_applies_the_inventory_left_on_disk() {
         let mut state = runtime_with_inventory();
         let (tx, rx) = mpsc::channel();
-        state.app.as_mut().unwrap().source_sync_rx = Some(rx);
+        let (cancel_tx, _cancel_rx) = mpsc::channel();
+        let app = state.app.as_mut().unwrap();
+        app.source_sync_rx = Some(rx);
+        app.source_sync_cancel_tx = Some(cancel_tx);
         state.dispatch(Action::Cancel);
         tx.send(replacement_payload()).unwrap();
         state.tick();
-        assert_inventory_preserved(&state);
-        assert_eq!(state.app.as_ref().unwrap().current_view, View::Sources);
+        let app = state.app.as_ref().unwrap();
+        assert_eq!(app.sources[0].path, Path::new("/replacement-only"));
+        assert!(app.components.is_empty());
+        assert_eq!(app.current_view, View::Sources);
         assert!(matches!(state.app.as_ref().unwrap().source_sync_status,
             Some(crate::app::SyncStatus::Error(ref message)) if message == "Cancelled"));
-        assert!(!state.source_cancelling);
+        assert!(!state.app.as_ref().unwrap().source_cancelling);
         assert!(!state.busy());
     }
 
     #[test]
-    fn closing_after_cancel_waits_for_worker_completion_without_applying_its_result() {
+    fn closing_after_cancel_waits_for_worker_completion() {
         let mut state = runtime_with_inventory();
         let (tx, rx) = mpsc::channel();
-        state.app.as_mut().unwrap().source_sync_rx = Some(rx);
+        let (cancel_tx, _cancel_rx) = mpsc::channel();
+        let app = state.app.as_mut().unwrap();
+        app.source_sync_rx = Some(rx);
+        app.source_sync_cancel_tx = Some(cancel_tx);
         state.dispatch(Action::RequestClose);
         state.dispatch(Action::ConfirmClose);
         state.tick();
         assert!(!state.should_close);
-        assert!(state.source_cancelling);
+        assert!(state.app.as_ref().unwrap().source_cancelling);
         assert!(state.busy());
         assert_inventory_preserved(&state);
         tx.send(replacement_payload()).unwrap();
         state.tick();
         assert!(state.should_close);
-        assert!(!state.source_cancelling);
-        assert_inventory_preserved(&state);
+        assert!(!state.app.as_ref().unwrap().source_cancelling);
+        assert!(state.app.as_ref().unwrap().components.is_empty());
     }
 
     #[test]
     fn cancelled_sync_without_receiver_settles_defensively() {
         let mut state = runtime_with_inventory();
-        state.source_cancelling = true;
+        state.app.as_mut().unwrap().source_cancelling = true;
         state.tick();
-        assert!(!state.source_cancelling);
+        assert!(!state.app.as_ref().unwrap().source_cancelling);
         assert!(!state.busy());
         assert_eq!(state.app.as_ref().unwrap().current_view, View::Sources);
         assert_inventory_preserved(&state);
@@ -643,11 +623,14 @@ mod source_sync_tests {
     fn cancelled_sync_with_disconnected_worker_settles_without_replacing_inventory() {
         let mut state = runtime_with_inventory();
         let (tx, rx) = mpsc::channel();
-        state.app.as_mut().unwrap().source_sync_rx = Some(rx);
+        let (cancel_tx, _cancel_rx) = mpsc::channel();
+        let app = state.app.as_mut().unwrap();
+        app.source_sync_rx = Some(rx);
+        app.source_sync_cancel_tx = Some(cancel_tx);
         state.dispatch(Action::Cancel);
         drop(tx);
         state.tick();
-        assert!(!state.source_cancelling);
+        assert!(!state.app.as_ref().unwrap().source_cancelling);
         assert!(!state.busy());
         assert_eq!(state.app.as_ref().unwrap().current_view, View::Sources);
         assert_inventory_preserved(&state);

@@ -81,22 +81,15 @@ fn registration_key(cli: &str, project: Option<&str>, name: &str) -> String {
 
 impl App {
     pub(crate) fn content_summary(&mut self) -> Option<String> {
-        #[cfg(feature = "gui")]
-        {
-            self.active_file_updates = Some(Default::default());
-            self.workspace_update_notice = None;
-        }
+        self.active_file_updates = Some(Default::default());
+        self.workspace_update_notice = None;
         match self.content_notice() {
             Ok(notice) => notice,
             Err(error) => {
                 let warning = self.content_check_failed(error);
-                #[cfg(feature = "gui")]
-                if matches!(self.source_refresh, crate::source::Refresh::Cached) {
-                    self.active_file_updates = None;
-                    self.workspace_update_notice = Some(warning);
-                    return None;
-                }
-                Some(warning)
+                self.active_file_updates = None;
+                self.workspace_update_notice = Some(warning);
+                None
             }
         }
     }

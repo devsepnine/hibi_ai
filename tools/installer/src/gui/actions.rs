@@ -384,17 +384,7 @@ impl Runtime {
             View::Preflighting => {
                 loading::preflighting_key(app, KeyCode::Esc, &mut self.channels);
             }
-            View::SourceSyncing => {
-                if !self.source_cancelling {
-                    if let Some(tx) = &app.source_sync_cancel_tx {
-                        let _ = tx.send(());
-                    }
-                    self.source_cancelling = true;
-                    app.source_sync_status = Some(crate::app::SyncStatus::Error(
-                        "Cancelling; waiting for the source worker to stop...".into(),
-                    ));
-                }
-            }
+            View::SourceSyncing => app.request_source_sync_cancel(),
             View::Loading | View::Installing => {}
             _ => {
                 if let Err(error) = cli::dispatch_key(app, KeyCode::Esc, &self.channels.refresh_tx)

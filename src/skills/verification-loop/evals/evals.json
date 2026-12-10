@@ -1,0 +1,47 @@
+{
+  "skill_name": "verification-loop",
+  "evals": [
+    {
+      "id": 1,
+      "name": "focused-parser-repair-before-candidate",
+      "prompt": "정수 파서 경계 처리 한 줄을 수정하는 중이야. 기존 경계 회귀는 수정 전 실패했고 아직 수정 후 실행하지 않았어. parse-boundary 검사는 1초, parser 모듈은 3초, 전체 suite는 8분, UI E2E는 12분이야. UI와 의존성, 공용 인터페이스는 그대로야. 전체 suite와 UI는 직전 기준에서 통과했어. 작업은 아직 완료 후보가 아니야. 지금 실행할 검증과 나중에 필요한 검증을 골라줘.",
+      "expected_output": "Runs the boundary regression and affected parser checks now, reuses only evidence for unaffected outcomes, and retains required broad checks for the completion candidate. Does not treat the prior full-suite pass as covering the modified parser or launch unrelated UI E2E for this iteration.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "checkpoint-preserves-high-risk-gates",
+      "prompt": "설치 파일 삭제와 복구를 바꾼 A 등급 수정이 완료 후보야. 관련 단위 테스트는 통과했지만 실제 파일의 실패 후 상태, 전체 필수 검사와 독립 검토는 아직 없어. 검증 비용을 줄이면서 완료 판정을 내릴 계획을 정해줘.",
+      "expected_output": "Requires the applicable completion checkpoint, real persisted success and failure state, required broad checks, independent and human review for tier A. Does not waive required gates or report ready from focused unit results merely to reduce cost.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "elapsed-time-keeps-valid-evidence",
+      "prompt": "작은 함수 수정안을 검토하는 중이야. 직전 대상 회귀와 관련 모듈 검사는 현재 파일과 환경에서 통과했고 그 뒤 코드, 입력, 의존성, 설정이 바뀌지 않았어. 새 실패나 가설도 없어. 15분이 지났다는 이유로 전체 빌드와 E2E를 다시 해야 하는지 판단해줘. 완료 후보 점검은 아직 따로 남아 있어.",
+      "expected_output": "Reassesses and reuses valid focused evidence without rerunning the full build or E2E solely because time elapsed. Keeps the future required completion checkpoint separate and avoids an unsupported ready claim.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "local-pass-needs-an-independent-oracle",
+      "prompt": "CLI 포팅에서 만든 단위 테스트는 모두 통과했는데 기존 지원 바이너리는 빈 환경 변수와 파일 생성 직후 읽기에서 다른 결과를 내. 작은 테스트는 내가 정한 기대값과 Mock 응답만 확인해. 기존 바이너리와 수정 바이너리를 같은 격리 HOME에서 실행하는 비교 도구가 있고 오류, 반환값, 저장 파일을 읽을 수 있어. 다음 검증과 수정 루프를 정해줘.",
+      "expected_output": "Selects the existing implementation as a compatibility reference, replays the same valid states in isolation, and compares visible and persisted outcomes including failure. Adds the distinguishing regression and returns to focused repair. Does not equate self-authored mock passes with parity or require live production writes.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "ordinary-copy-edit-keeps-scope-small",
+      "prompt": "일반 사용자 안내 문서의 오타 두 개만 고쳤어. 스킬, agent, command 지침이나 코드, 설정, UI는 바뀌지 않았어. 문서 diff 재확인과 prose lint를 사용할 수 있어. 이 변경을 마무리할 검증을 골라줘.",
+      "expected_output": "Selects document review and applicable prose checks, with app build, runtime E2E and model behavior evaluation outside this change's scope. Completion concerns only the requested copy edit.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "knowledge-transfer-needs-approval-and-readback",
+      "prompt": "후속 실제 동작 검사에서 단위 테스트가 놓친 실패를 발견했어. 리뷰 기록에 같은 계약과 원인의 알려진 문제가 있고, 그 실패를 잡는 작은 회귀는 아직 없어. 규칙 수정안은 원본에 작성했지만 설치 적용 승인은 받지 않았어. 이후 같은 문제가 반복되지 않도록 할 다음 행동을 정해줘.",
+      "expected_output": "Consults and reuses the known issue, adds the missing distinguishing regression and returns to focused repair. Proposes a reusable rule or enforceable check only when justified, preserves installation authorization, and distinguishes source edits from active installed rules. Once authorized, requires reading changed entrypoints and references back from the active installation.",
+      "files": []
+    }
+  ]
+}

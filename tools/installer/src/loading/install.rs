@@ -103,6 +103,77 @@ fn dispatch_next_process(app: &mut App, channels: &mut ProcessingChannels) {
     });
 }
 
+fn git_batch_ready(app: &mut App, channels: &mut ProcessingChannels) -> bool {
+    if channels.git_batch_locks.is_some()
+        || app.is_removing
+        || app.tab.to_component_type().is_none()
+    {
+        return true;
+    }
+    if let Some(pending) = &channels.git_batch_pending {
+        let checked = match pending.try_recv() {
+            Ok(result) => result,
+            Err(TryRecvError::Empty) => return false,
+            Err(TryRecvError::Disconnected) => {
+                Err(anyhow::anyhow!("Git source verification stopped"))
+            }
+        };
+        channels.git_batch_pending = None;
+        match checked {
+            Ok(locks) => {
+                channels.git_batch_locks = Some(locks);
+                return true;
+            }
+            Err(error) => {
+                app.processing_queue.clear();
+                app.finish_refresh_status(Err(
+                    error.context("Installation stopped before writing files")
+                ));
+                return false;
+            }
+        }
+    }
+
+    let files: Vec<_> = app
+        .processing_queue
+        .iter()
+        .filter_map(|&index| {
+            let component = app.components.get(index)?;
+            Some((
+                component.source_path.clone(),
+                component.git_fingerprint()?,
+                component.hook_definition.clone(),
+            ))
+        })
+        .collect();
+    if files.is_empty() {
+        return true;
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    channels.git_batch_pending = Some(rx);
+    thread::spawn(move || {
+        let result = super::worker_result(|| {
+            let paths: Vec<_> = files
+                .iter()
+                .flat_map(|(path, _, definition)| {
+                    std::iter::once(path.as_path())
+                        .chain(definition.iter().map(|(path, _)| path.as_path()))
+                })
+                .collect();
+            let locks = crate::source::lock_git_files(&paths)?;
+            for (path, expected, definition) in files {
+                crate::fs::verify_source_fingerprint(&path, expected)?;
+                if let Some((path, expected)) = definition {
+                    crate::fs::verify_hook_definition(&path, &expected)?;
+                }
+            }
+            Ok(locks)
+        });
+        let _ = tx.send(result);
+    });
+    false
+}
+
 /// Check if a refresh thread has completed and apply results.
 ///
 /// Dispatches by `RefreshResult` variant so that, e.g., a Components
@@ -173,15 +244,21 @@ pub(crate) fn tick_installing(app: &mut App, channels: &mut ProcessingChannels) 
     }
 
     if !channels.processing_active && !app.processing_queue.is_empty() {
-        dispatch_next_process(app, channels);
+        if git_batch_ready(app, channels) {
+            dispatch_next_process(app, channels);
+        }
     } else if !channels.processing_active
         && app.processing_queue.is_empty()
         && app.needs_refresh
         && !app.refreshing
     {
+        channels.git_batch_pending = None;
         start_refresh_thread(app, &channels.refresh_tx);
     } else if app.refreshing {
         check_refresh_completion(app, &channels.refresh_rx);
+        if !app.refreshing {
+            channels.git_batch_locks = None;
+        }
     }
 }
 

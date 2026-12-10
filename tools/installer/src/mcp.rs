@@ -29,7 +29,7 @@ impl Default for McpScope {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum McpType {
     Command,
@@ -59,7 +59,7 @@ impl McpStatus {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct McpServerDef {
     pub name: String,
     pub description: String,
@@ -73,7 +73,7 @@ pub struct McpServerDef {
     pub setup: Option<McpSetup>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum McpSetup {
     Bearer {
@@ -181,6 +181,7 @@ pub struct McpServer {
     pub selected: bool,
     pub status: McpStatus,
     pub source_name: String,
+    pub(crate) source_root: Option<PathBuf>,
 }
 
 impl McpServer {
@@ -190,6 +191,7 @@ impl McpServer {
             selected: false,
             status,
             source_name: "bundled".to_string(),
+            source_root: None,
         }
     }
 

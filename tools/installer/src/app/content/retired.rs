@@ -1,3 +1,5 @@
+use crate::source::GitCacheReadLocks;
+
 use super::App;
 use crate::{
     component::InstallStatus,
@@ -59,7 +61,12 @@ impl App {
         if let Some(cli) = self.target_cli
             && base.commit != latest.commit
         {
-            for row in fs::scanner::scan_special(&self.source_dir, &self.dest_dir, cli)? {
+            for row in fs::scanner::scan_special(
+                &self.source_dir,
+                &self.dest_dir,
+                cli,
+                &mut GitCacheReadLocks::new()?,
+            )? {
                 if !row.dest_path.is_file() {
                     continue;
                 }

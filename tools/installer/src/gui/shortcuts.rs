@@ -113,7 +113,7 @@ pub(super) fn subscription(state: &Runtime) -> Subscription<Message> {
         iced::system::theme_changes().map(Message::SystemTheme),
     ]);
     if state.busy()
-        || state.source_updates.checking()
+        || state.source_updates.checks.checking()
         || matches!(state.updater, super::updates::State::Current(_))
     {
         Subscription::batch([

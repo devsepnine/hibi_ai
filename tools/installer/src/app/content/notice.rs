@@ -14,7 +14,6 @@ struct PendingChanges {
     updates: BTreeSet<String>,
 }
 
-#[cfg(feature = "gui")]
 impl PendingChanges {
     fn into_notice(mut self, active: &BTreeSet<String>) -> Option<String> {
         self.updates.extend(active.iter().cloned());
@@ -33,7 +32,7 @@ impl App {
         let receipts = receipts::read(&receipts::path(&self.dest_dir)?)?;
         let legacy = manifest::recorded_install(&self.dest_dir);
         let installed_groups = self.installed_groups();
-        let (mut updates, edits) = files::FileReview {
+        let (updates, edits) = files::FileReview {
             bundle: &self.source_dir,
             root: &root,
             base: &base,
@@ -53,21 +52,11 @@ impl App {
         let offered = catalog::pending(&latest).and_then(|offer| {
             self.workspace_changes(&base, &latest, &receipts, installed_groups, offer.as_ref())
         });
-        #[cfg(feature = "gui")]
-        let offered = if matches!(self.source_refresh, crate::source::Refresh::Cached) {
-            self.workspace_update_notice = match offered {
-                Ok(changes) => changes.into_notice(&updates),
-                Err(error) => Some(self.content_check_failed(error)),
-            };
-            self.active_file_updates = Some(std::mem::take(&mut updates));
-            Ok(PendingChanges::default())
-        } else {
-            offered
+        self.workspace_update_notice = match offered {
+            Ok(changes) => changes.into_notice(&updates),
+            Err(error) => Some(self.content_check_failed(error)),
         };
-        let offered = offered?;
-        parts.extend(offered.notes);
-        updates.extend(offered.updates);
-        add_updates(&mut parts, updates);
+        self.active_file_updates = Some(updates);
         if !edits.is_empty() {
             parts.push(format!(
                 "Review local edits: {}",
@@ -96,7 +85,6 @@ impl App {
             .collect()
     }
 
-    #[cfg(feature = "gui")]
     pub(crate) fn refresh_pending_notice(&mut self) {
         let Some(updates) = &self.active_file_updates else {
             // A repaired receipt can make the previously failed file review possible.
@@ -118,7 +106,6 @@ impl App {
             .unwrap_or_else(|error| Some(format!("Cannot check installed content: {error:#}")));
     }
 
-    #[cfg(feature = "gui")]
     fn current_offer_notice(&self, updates: &BTreeSet<String>) -> Result<Option<String>> {
         let Some((latest, _)) = self.official_catalog()? else {
             return Ok(None);
@@ -283,7 +270,7 @@ fn different(
     previous.is_some() && previous != latest.registrations.get(id)
 }
 
-#[cfg(all(test, feature = "gui"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -312,7 +299,6 @@ mod tests {
         app.source_dir = home.join("bundle");
         app.dest_dir = home.join(".claude");
         app.target_cli = Some(crate::target::TargetCli::Claude);
-        app.source_refresh = crate::source::Refresh::Cached;
         std::fs::create_dir(&app.source_dir)?;
         std::fs::write(
             app.source_dir.join(catalog::BASE),

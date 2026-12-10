@@ -1,3 +1,5 @@
+use crate::source::GitCacheReadLocks;
+
 use super::*;
 use crate::app::FocusArea;
 use crate::app::test_support::fresh_app;
@@ -603,8 +605,13 @@ mod status_filter {
             std::fs::write(app.dest_dir.join("skills/demo").join(name), content).unwrap();
         }
         let sources = [crate::source::ResolvedSource::bundled(&app.source_dir)];
-        let components =
-            crate::fs::scanner::scan_all_sources(&sources, &app.dest_dir, cli).unwrap();
+        let components = crate::fs::scanner::scan_all_sources(
+            &sources,
+            &app.dest_dir,
+            cli,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
         app.finish_loading(components, vec![], vec![], vec![]);
         app.clear_all_selections();
         (fixture, app)
@@ -655,7 +662,7 @@ mod status_filter {
                 press(&mut app, 'a');
                 let mut terminal =
                     ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 24)).unwrap();
-                terminal.draw(|f| crate::ui::draw(f, &app)).unwrap();
+                terminal.draw(|f| crate::ui::draw(f, &app, None)).unwrap();
                 let screen: String = terminal
                     .backend()
                     .buffer()

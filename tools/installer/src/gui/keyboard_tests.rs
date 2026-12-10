@@ -351,8 +351,8 @@ impl Desktop {
         self.event(event, mouse::Cursor::Unavailable)
     }
 
-    fn click_label(&mut self, label: &str) {
-        struct Label<'a>(&'a str, Option<Rectangle>);
+    fn label_bounds(&mut self, label: &str) -> Vec<Rectangle> {
+        struct Label<'a>(&'a str, Vec<Rectangle>);
         impl Operation<Message> for Label<'_> {
             fn traverse(&mut self, visit: &mut dyn FnMut(&mut dyn Operation<Message>)) {
                 visit(self);
@@ -360,13 +360,18 @@ impl Desktop {
 
             fn text(&mut self, _: Option<&iced::widget::Id>, bounds: Rectangle, value: &str) {
                 if value == self.0 {
-                    self.1 = Some(bounds);
+                    self.1.push(bounds);
                 }
             }
         }
-        let mut label = Label(label, None);
+        let mut label = Label(label, Vec::new());
         self.operate(&mut label);
-        let cursor = mouse::Cursor::Available(label.1.expect("visible label").center());
+        label.1
+    }
+
+    fn click_label(&mut self, label: &str) {
+        let bounds = self.label_bounds(label);
+        let cursor = mouse::Cursor::Available(bounds.last().expect("visible label").center());
         self.event(
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
             cursor,
@@ -406,6 +411,95 @@ impl Desktop {
             self.message(message);
         }
         status
+    }
+}
+
+#[test]
+fn update_details_offer_sync_after_a_failed_source_check() {
+    let mut desktop = Desktop::new();
+    desktop.state.language = super::Language::English;
+    let app = desktop.state.app.as_mut().unwrap();
+    app.current_view = View::CliSelection;
+    app.source_auto_update = true;
+    app.source_entries = vec![crate::source::SourceEntry::Git {
+        url: "http://example.invalid/library.git".into(),
+        branch: None,
+        root: None,
+        map_to: None,
+    }];
+    desktop.state.source_updates.start(app);
+    let checks = &mut desktop.state.source_updates.checks;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    while checks.checking() && std::time::Instant::now() < deadline {
+        checks.poll();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+
+    desktop.click_label("Could not check source updates");
+    assert!(desktop.state.source_updates.details_open);
+    assert!(!desktop.label_bounds("Sync all").is_empty());
+}
+
+#[test]
+fn source_screen_only_offers_cancel_while_a_sync_can_be_cancelled() {
+    let mut desktop = Desktop::new();
+    desktop.state.language = super::Language::English;
+    desktop.state.app.as_mut().unwrap().current_view = View::SourceSyncing;
+    assert!(desktop.label_bounds("Cancel").is_empty());
+
+    let (tx, rx) = std::sync::mpsc::channel();
+    desktop.state.app.as_mut().unwrap().source_sync_cancel_tx = Some(tx);
+    desktop.click_label("Cancel");
+    assert!(rx.try_recv().is_ok());
+    assert!(desktop.label_bounds("Cancel").is_empty());
+}
+
+#[test]
+fn back_sits_below_the_window_controls_and_keeps_each_destination() {
+    for size in [Size::new(1120.0, 780.0), Size::new(760.0, 560.0)] {
+        let mut expected_position = None;
+        for (view, complete, details, destination) in [
+            (View::Sources, false, false, View::CliSelection),
+            (View::List, false, false, View::ConfirmExit),
+            (View::Diff, false, false, View::List),
+            (View::Help, false, false, View::List),
+            (View::Installing, true, false, View::List),
+            (View::Sources, false, true, View::Sources),
+        ] {
+            let mut desktop = Desktop::new();
+            desktop.state.window_size = size;
+            desktop.state.language = super::Language::English;
+            desktop.state.source_updates.details_open = details;
+            let app = desktop.state.app.as_mut().unwrap();
+            app.current_view = view;
+            app.processing_complete = complete;
+            if view == View::List {
+                app.components[0].selected = true;
+            }
+            assert!(desktop.label_bounds("HIBI AI").is_empty(), "{view:?}");
+            assert!(desktop.label_bounds("Back").is_empty(), "{view:?}");
+            let bounds = desktop.label_bounds("←");
+            assert_eq!(bounds.len(), 1, "{view:?}");
+            let position = bounds[0].center();
+            assert!(
+                bounds[0].x < 75.0
+                    && bounds[0].y >= super::window_bar::HEIGHT
+                    && bounds[0].y <= super::window_bar::HEIGHT + 12.0,
+                "{position:?}"
+            );
+            assert_eq!(position, *expected_position.get_or_insert(position));
+            desktop.click_label("←");
+            assert_eq!(desktop.app().current_view, destination);
+            assert!(!desktop.state.source_updates.details_open);
+        }
+
+        let mut desktop = Desktop::new();
+        desktop.state.window_size = size;
+        desktop.state.language = super::Language::English;
+        for view in [View::CliSelection, View::Installing, View::SourceSyncing] {
+            desktop.state.app.as_mut().unwrap().current_view = view;
+            assert!(desktop.label_bounds("←").is_empty(), "{view:?}");
+        }
     }
 }
 
@@ -612,4 +706,93 @@ fn keyboard_can_open_filter_move_apply_and_dismiss_without_moving_between_panes(
     desktop.key(key::Named::Escape);
     assert!(desktop.state.filter_choice.is_none());
     assert_eq!(desktop.app().current_view, View::List);
+}
+
+#[cfg(unix)]
+mod tests {
+    use super::*;
+    use crate::gui::Language;
+
+    #[test]
+    fn gui_source_sync_notifies_when_git_has_no_cache_and_automatic_checks_are_off()
+    -> anyhow::Result<()> {
+        let Some(home) = isolated_source_sync_home()? else {
+            return Ok(());
+        };
+        let config = home.join(".hibi");
+        std::fs::create_dir(&config)?;
+        std::fs::write(
+            config.join("sources.yaml"),
+            "auto_update: false\nsources:\n  - type: git\n    url: https://example.invalid/library.git\n",
+        )?;
+        let mut desktop = Desktop::new();
+        desktop.state.language = Language::English;
+        let bundle = tempfile::tempdir()?;
+        let result = crate::source::resolve_cached_sources(bundle.path());
+        let app = desktop.state.app.as_mut().unwrap();
+        app.source_dir = bundle.path().to_owned();
+        app.current_view = View::CliSelection;
+        app.apply_source_settings(result.settings);
+        app.source_needs_initial_sync = result.needs_initial_sync;
+
+        desktop.click_label("Git sources need an initial sync");
+        assert!(desktop.state.source_updates.details_open);
+        assert!(
+            !desktop
+                .label_bounds("Git sources need an initial sync")
+                .is_empty()
+        );
+        desktop.click_label("Sync all");
+        assert_eq!(desktop.app().current_view, View::SourceSyncing);
+        assert!(!desktop.state.source_updates.details_open);
+        let receiver = desktop.app().source_sync_rx.as_ref().unwrap();
+        let payload = receiver.recv_timeout(std::time::Duration::from_secs(3))?;
+        assert!(payload.had_error);
+        assert!(payload.needs_initial_sync);
+        Ok(())
+    }
+
+    #[test]
+    fn gui_source_sync_works_from_workspace_without_official_catalog() -> anyhow::Result<()> {
+        let Some(home) = isolated_source_sync_home()? else {
+            return Ok(());
+        };
+        let bundle = home.join("bundle");
+        std::fs::create_dir_all(bundle.join("agents"))?;
+        std::fs::write(bundle.join("settings.json"), "{}")?;
+        for click in [false, true] {
+            let mut desktop = Desktop::new();
+            desktop.state.language = Language::English;
+            desktop.state.app.as_mut().unwrap().source_dir = bundle.clone();
+            if click {
+                desktop.click_label("Sync all");
+            } else {
+                desktop.message(Message::Action(Action::Key(KeyCode::Char('R'))));
+            }
+            assert_eq!(desktop.app().current_view, View::SourceSyncing);
+            let receiver = desktop.app().source_sync_rx.as_ref().unwrap();
+            let payload = receiver.recv_timeout(std::time::Duration::from_secs(3))?;
+            assert!(!payload.had_error);
+            assert_eq!(payload.resolved[0].path, bundle);
+        }
+        Ok(())
+    }
+
+    fn isolated_source_sync_home() -> anyhow::Result<Option<std::path::PathBuf>> {
+        const FIXTURE: &str = "HIBI_TEST_GUI_SOURCE_SYNC_HOME";
+        if let Some(path) = std::env::var_os(FIXTURE).map(std::path::PathBuf::from) {
+            assert_eq!(crate::paths::require_home_dir()?, path);
+            return Ok(Some(path));
+        }
+        let home = tempfile::tempdir()?;
+        let test = std::thread::current();
+        let status = std::process::Command::new(std::env::current_exe()?)
+            .args(["--exact", test.name().unwrap()])
+            .env("HOME", home.path())
+            .env("GIT_ALLOW_PROTOCOL", "")
+            .env(FIXTURE, home.path())
+            .status()?;
+        assert!(status.success());
+        Ok(None)
+    }
 }

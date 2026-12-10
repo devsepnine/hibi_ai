@@ -3,15 +3,16 @@ use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, Borders, List, ListItem, Paragraph},
+    widgets::{Block, Borders, List, ListItem, ListState, Paragraph},
 };
 
-use crate::app::{App, SyncStatus};
+use crate::app::{App, SyncStatus, View};
 use crate::source::SourceEntry;
 
 /// Render the full-screen Sources management view.
 pub fn render(f: &mut Frame, app: &App, area: Rect) {
-    // Dynamic footer height: base 3 + extra lines for sync status
+    const MAX_RESULT_ROWS: usize = 4;
+    const MIN_LIST_ROWS: u16 = 3;
     let status_lines = app
         .source_sync_status
         .as_ref()
@@ -19,7 +20,10 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
             SyncStatus::Success(msg) | SyncStatus::Error(msg) => msg.split("; ").count(),
         })
         .unwrap_or(0);
-    let footer_height = 3 + status_lines as u16;
+    let footer_height = (3
+        + status_lines.min(MAX_RESULT_ROWS) as u16
+        + u16::from(app.current_view == View::Sources && app.source_sync_status.is_some()))
+    .min(area.height.saturating_sub(MIN_LIST_ROWS));
 
     let chunks = Layout::default()
         .direction(Direction::Vertical)
@@ -111,25 +115,28 @@ fn render_list(f: &mut Frame, app: &App, area: Rect) {
             .border_style(Style::default().fg(app.theme.border())),
     );
 
-    f.render_widget(list, area);
+    let mut state = ListState::default().with_selected(Some(app.source_list_index));
+    f.render_stateful_widget(list, area, &mut state);
 }
 
 fn render_footer(f: &mut Frame, app: &App, area: Rect) {
-    let on_bundled = app.source_list_index == 0;
+    let help_line = if app.current_view == View::SourceSyncing {
+        if app.source_sync_cancel_tx.is_some() && !app.source_cancelling {
+            "[q] Cancel sync"
+        } else {
+            ""
+        }
+    } else if app.source_list_index == 0 {
+        "[a]Add  [f]Sync all  [Esc]Back"
+    } else {
+        "[a]Add  [e]Edit  [r]Remove  [f]Sync all  [Esc]Back"
+    };
 
-    let mut help_parts = vec!["[a]Add"];
-    if !on_bundled {
-        help_parts.push("[e]Edit  [r]Remove");
+    let help_style = Style::default().fg(app.theme.text_muted());
+    let mut lines = vec![Line::from(Span::styled(help_line, help_style))];
+    if app.current_view == View::Sources && app.source_sync_status.is_some() {
+        lines.push(Line::from(Span::styled("[i]Result details", help_style)));
     }
-    help_parts.push("[f]Sync");
-    help_parts.push("[Esc]Back");
-
-    let help_line = help_parts.join("  ");
-
-    let mut lines = vec![Line::from(Span::styled(
-        help_line,
-        Style::default().fg(app.theme.text_muted()),
-    ))];
 
     if let Some(status) = &app.source_sync_status {
         let (color, text) = match status {

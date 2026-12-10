@@ -339,7 +339,7 @@ fn help(lang: Language) -> Element<'static, Message> {
         contents = contents.push(section);
     }
     column![
-        row![text(lang.text("Keyboard shortcuts")).size(28), Space::new().width(Fill), neutral(lang.text("Back"), Action::Back)].spacing(12).align_y(iced::Center),
+        text(lang.text("Keyboard shortcuts")).size(28),
         text(lang.text("Click to focus a row. Use its checkbox to select it. Input fields support selection and paste; shortcuts pause while typing.")).size(14).style(styles::muted),
         container(scrollable(contents).id("help").height(Fill)).padding(24).style(styles::surface).height(Fill),
     ].spacing(18).height(Fill).into()

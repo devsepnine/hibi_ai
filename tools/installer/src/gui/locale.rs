@@ -125,7 +125,6 @@ catalog! {
     "Components" => "구성 요소", "コンポーネント";
     "Component" => "구성 요소", "コンポーネント";
     "Keyboard shortcuts" => "키보드 단축키", "キーボードショートカット";
-    "Switch CLI" => "CLI 전환", "CLI を切り替え";
     "Agents" => "에이전트", "エージェント";
     "Commands" => "명령", "コマンド";
     "Contexts" => "컨텍스트", "コンテキスト";
@@ -263,11 +262,13 @@ catalog! {
     "Add source" => "소스 추가", "ソースを追加";
     "Check content updates" => "콘텐츠 업데이트 확인", "コンテンツ更新を確認";
     "Source updates available" => "소스 업데이트 있음", "ソースの更新があります";
+    "Git sources need an initial sync" => "Git 소스 최초 동기화 필요", "Git ソースの初回同期が必要です";
     "Source update details" => "소스 업데이트 상세", "ソースの更新状況";
     "Git source" => "Git 소스", "Git ソース";
     "Could not check source updates" => "소스 업데이트 확인 실패", "ソースの更新を確認できませんでした";
     "Check content updates to load changes" => "콘텐츠 업데이트 확인을 눌러 변경분을 받으세요", "コンテンツ更新を確認して変更分を取得してください";
     "Content is up to date" => "콘텐츠가 최신 상태입니다", "コンテンツは最新です";
+    "Source changes are ready to review in the component list." => "구성 요소 목록에서 소스 변경 사항을 검토하세요.", "コンポーネント一覧でソースの変更を確認できます。";
     "Sync all" => "모두 동기화", "すべて同期";
     "Connected libraries" => "연결된 라이브러리", "接続済みライブラリ";
     "Edit source" => "소스 편집", "ソースを編集";
@@ -304,7 +305,6 @@ catalog! {
     "Keep folder structure" => "폴더 구조 유지", "フォルダー構成を保持";
     "No differences available." => "표시할 차이가 없습니다.", "表示できる差分はありません。";
     "Compare configuration" => "설정 비교", "設定を比較";
-    "Back to components" => "구성 요소로 돌아가기", "コンポーネント一覧に戻る";
     "Source content compared with the installed version." => "소스와 설치된 버전의 내용을 비교합니다.", "ソースの内容とインストール済みの内容を比較します。";
     "Checking requirements" => "요구 사항 확인 중", "要件を確認中";
     "Cancelling operation" => "작업 취소 중", "処理をキャンセル中";
@@ -326,6 +326,8 @@ catalog! {
     "Retry" => "다시 시도", "再試行";
     "Light theme" => "라이트 테마", "ライトテーマ";
     "Dark theme" => "다크 테마", "ダークテーマ";
+    "Reopen the workspace to refresh the component list." => "구성 요소 목록을 갱신하려면 작업 공간을 다시 여세요.", "コンポーネント一覧を更新するにはワークスペースを開き直してください。";
+    "Cancelled. Reopen the workspace to refresh the component list." => "취소했습니다. 구성 요소 목록을 갱신하려면 작업 공간을 다시 여세요.", "キャンセルしました。コンポーネント一覧を更新するにはワークスペースを開き直してください。";
     "Cancelled" => "취소됨", "キャンセルしました";
     "No items selected" => "선택한 항목이 없습니다", "項目が選択されていません";
     "No selected items can be installed in this view." => "현재 보이는 선택 항목 중 설치할 수 있는 항목이 없습니다.", "現在表示中の選択項目にインストールできる項目がありません。";

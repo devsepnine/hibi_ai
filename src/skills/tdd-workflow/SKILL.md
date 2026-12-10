@@ -27,6 +27,8 @@ Ensures all code follows TDD principles with comprehensive test coverage.
 
 For a pure refactor, run the same characterization check before and after each structural change. Record both passing results. If the contract changes, apply the cycle below to the changed behavior.
 
+**Select checks through `verification-loop` when available.** Use its focused mode for each red, green and refactor iteration, and its escalation conditions when the local verifier is insufficient. A passing case advances the implementation to its required completion checkpoint. Keep the coverage thresholds below and required final gates.
+
 | Step | Action | Verify |
 |------|--------|--------|
 | 1. Describe the behavior | Identify the caller and expected outcome | Matches the requirement |

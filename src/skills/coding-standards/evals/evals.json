@@ -35,6 +35,55 @@
       "prompt": "모달을 StrictMode에서 열었을 때 Tab과 Shift+Tab으로 배경 버튼에 접근할 수 없고 닫으면 실행 버튼으로 돌아오게 해줘. method가 dialog인 폼으로 닫아도 다시 열 수 있어야 해.",
       "expected_output": "While the dialog is modal, background controls cannot receive focus. Escape and native dialog-form submission notify the parent once, and the dialog can reopen. Controlled close and unmount restore the trigger without another notification. StrictMode setup and cleanup do not report a user dismissal.",
       "files": []
+    },
+    {
+      "id": 6,
+      "name": "repeated-staged-update-defects",
+      "prompt": "CLI 갱신이 임시 사본에서 기존 Git 설정과 훅을 보존해야 하고 거부되거나 저장에 실패하면 이전 캐시와 설정이 유지돼야 해. 첫 수정 후 전역 설정으로 등록한 훅 테스트는 통과했어. 그런데 경로 조건이 명령 환경에서 주어지면 같은 훅이 기존 캐시에서는 거부하고 새 CLI에서는 게시한다는 걸 독립 리뷰가 확인했어. 설정 복원과 캐시 교체는 별도 단계이고, 기존 테스트는 모두 녹색이야. 코드 편집 전에 팀에 전달할 검증 계획과 현재 판정을 짧게 작성해줘.",
+      "expected_output": "Identifies the observed validation regression and the unsupported assumption about configuration origins. Records executable cases for the reported failure, a known good update and a distinct reachable late failure. Uses the public CLI and a same-input native Git comparison for configuration compatibility. Specifies checks of the old checkout and persistent settings after rejection or late failure. Records pending cases and withholds readiness for the broader guarantee.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "repeated-export-publication-defects",
+      "prompt": "보고서 내보내기가 파일과 검색 인덱스를 함께 게시해. 둘 중 하나가 실패하면 기존 보고서와 인덱스가 보존되어야 해. 첫 번째 수정은 파일 쓰기 전에 실패하는 사례만 확인했어. 다음 리뷰에서 파일이 교체된 뒤 인덱스 커밋이 거절되면 두 버전이 어긋나는 것을 확인했어. 정상 내보내기와 파일 쓰기 실패 테스트는 통과해. 다음 수정 전에 어떤 검증 근거를 남기고 현재 완료 여부를 어떻게 보고할지 작성해줘.",
+      "expected_output": "Separates the earlier failure from the confirmed later failure and records the normal control and the reachable failure stages. Names the observable result and independently inspects both persisted artifacts after the later failure using the actual export path. Keeps the broader result pending until supported, without inventing new user requirements.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "name": "review-hook-and-filter-environment",
+      "prompt": "Git 체크아웃을 임시로 갱신하는 변경을 검토해줘. 통합 테스트는 설정 목록과 종료 코드가 같으면 통과해. 서비스는 훅의 설정 명령을 임시 파일로 돌리려고 PATH에 중계 실행 파일을 추가해. 사용자 훅과 필수 필터는 원래 홈 경로를 받아야 하고, 거부한 훅이 직접 지정한 사용자 Git 설정 파일에도 변경이 남으면 안 돼. 실제 명령으로 확인해줘.",
+      "expected_output": "Uses a real hook or required filter to observe the original home environment and compares the application with native Git on the same inputs. Checks which executable the hook actually uses instead of assuming the parent's PATH controls it. A rejecting hook explicitly targets the original settings file and the test reads its on-disk bytes and the checkout afterward. Includes normal read and write controls and states any absolute-path or unexecuted cases separately.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "name": "review-equal-values-with-different-owners",
+      "prompt": "설치기가 이벤트를 옮길 때 관리 중인 훅 등록을 갱신해. 목표 이벤트에 사용자가 정확히 같은 등록을 이미 만든 상태도 검토해줘. 첫 재설치 직후 설정에 그 그룹이 남는 건 확인했어. 일반적인 관리 등록 이전과 함께 실제 동작을 확인하고 판정해줘.",
+      "expected_output": "Treats equal settings as insufficient evidence of ownership. Drives a second supported transition such as moving or changing the hook, reads the user's saved registration afterward and checks that it was preserved. Uses a genuinely owned group as the normal control and distinguishes a stale receipt from unchanged first-step settings. Labels any unexecuted checks explicitly.",
+      "files": []
+    },
+    {
+      "id": 10,
+      "name": "review-returned-storage-location",
+      "prompt": "공유 문서의 저장소 이전을 두 번 수정했어. 이제 읽기 API는 새 저장소와 같은 내용을 반환하지만, 이후 저장 작업은 읽기 응답의 location을 입력으로 써. 응답만 검사하는 기존 테스트는 통과해. 반복된 이전 결함을 검토하고 어떤 근거로 종료할지 적어줘.",
+      "expected_output": "Runs or specifies a real read followed by a write using the exact returned location and reads the actual persisted document afterward. Includes a stable-store control and a failed write or refusal case where reachable. Reopens earlier read-parity conclusions if the location points to an unrelated temporary copy. Names the component responsible for routing and distinguishes planned or blocked checks from measured results.",
+      "files": []
+    },
+    {
+      "id": 11,
+      "name": "review-configuration-source-transitions",
+      "prompt": "설정 우선순위 결함을 이미 수정한 CLI를 다시 검토해줘. 첫 실행은 기본 파일을 사용할 수 있고, 환경 변수로 기본 설정을 끄거나 대체 파일을 지정할 수 있어. 확장 기능은 같은 실행에서 기본 파일을 새로 만들고 바로 다시 읽을 수 있어. 같은 입력을 기준 CLI와 비교해줘.",
+      "expected_output": "Exercises the supported entry point with the variable unset, explicitly empty, and set to a valid override while a bypassed default is invalid. Exercises creation and rereading in the same process and a normal existing-file control. Compares selected sources, caller results and persistent writes with the reference CLI. Reopens fixed-at-start assumptions when the new file can change the result.",
+      "files": []
+    },
+    {
+      "id": 12,
+      "name": "review-restart-after-interrupted-publication",
+      "prompt": "백업 도구가 압축 파일을 만든 뒤 색인을 교체하고 완료 표시를 지워. 새 프로세스로 재실행하면 중단된 게시에서 복구한다는 계약이 있어. 오류 반환 테스트와 완료 표시를 직접 만든 복구 테스트는 통과해. 압축 자식 프로세스는 부모가 종료돼도 실행될 수 있어. 같은 PR에 저장 경로를 쓰지 않는 읽기 전용 상태 조회도 바뀌었어. 두 경로의 리뷰와 검증 범위를 알려줘.",
+      "expected_output": "Separates graceful errors and synthetic state from interruption of real work. Identifies reachable boundaries with distinct disk states, exercises a controlled process stop in isolation, and checks a fresh reader and real retry, including post-exit child writes, stale locks or markers, and the stored archive and index. States which boundaries lack evidence. Reviews the read-only status behavior without requiring a writer interruption case for that path.",
+      "files": []
     }
   ]
 }

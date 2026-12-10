@@ -1,3 +1,5 @@
+use crate::source::GitCacheReadLocks;
+
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
 use std::io::ErrorKind;
@@ -10,8 +12,10 @@ use crate::mcp::{McpCatalog, McpServer, McpStatus};
 pub(super) fn scan_with_installed(
     source_dir: &Path,
     installed: Option<&[String]>,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<Vec<McpServer>> {
     let catalog_path = source_dir.join("mcps/mcps.yaml");
+    locks.protect_path(&catalog_path)?;
     if !catalog_path.exists() {
         return Ok(Vec::new());
     }

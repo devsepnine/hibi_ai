@@ -1,7 +1,7 @@
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
-    style::{Modifier, Style},
+    style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph},
 };
@@ -10,9 +10,16 @@ use super::layout;
 use crate::app::App;
 use crate::component::InstallStatus;
 
-pub(crate) fn render_source_error(f: &mut Frame, app: &App, message: &str, scroll: usize) -> usize {
+pub(crate) fn render_message(
+    f: &mut Frame,
+    app: &App,
+    title: &str,
+    message: &str,
+    scroll: usize,
+    color: Color,
+) -> usize {
     let dialog = layout::centered(f.area(), 78, 14);
-    let block = Block::bordered().title(" Source settings ");
+    let block = Block::bordered().title(title);
     let inner = block.inner(dialog);
     let lines: Vec<_> = message
         .lines()
@@ -25,11 +32,9 @@ pub(crate) fn render_source_error(f: &mut Frame, app: &App, message: &str, scrol
         " [Enter/Esc] Close "
     };
     f.render_widget(Clear, dialog);
-    let block = block.title_bottom(keys).style(
-        Style::default()
-            .fg(app.theme.error())
-            .bg(app.theme.bg_secondary()),
-    );
+    let block = block
+        .title_bottom(keys)
+        .style(Style::default().fg(color).bg(app.theme.bg_secondary()));
     let visible: Vec<_> = lines
         .into_iter()
         .skip(scroll.min(max_scroll))

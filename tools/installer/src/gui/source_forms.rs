@@ -86,7 +86,10 @@ pub(super) fn syncing(lang: Language, app: &App) -> Element<'_, Message> {
     if let Some(status) = &app.source_sync_status {
         content = content.push(status_text(lang, status));
     }
-    card(content.push(cancel(lang)))
+    if app.source_sync_cancel_tx.is_some() && !app.source_cancelling {
+        content = content.push(cancel(lang));
+    }
+    card(content)
 }
 
 pub(super) fn status_text(lang: Language, status: &SyncStatus) -> iced::widget::Text<'_> {

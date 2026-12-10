@@ -1,9 +1,11 @@
 //! Files an earlier install wrote that the source no longer ships.
 
+use anyhow::Result;
 use std::path::{Component as PathPart, Path, PathBuf};
 
 use crate::component::ComponentType;
 use crate::fs::manifest::{InstallRecord, content_hash};
+use crate::source::{GitCacheReadLocks, GitCacheWriteLocks};
 
 /// What the cleanup did: status lines for the user, and the recorded IDs it
 /// settled. The caller drops the settled IDs from the install record, so the
@@ -38,7 +40,8 @@ pub fn auto_cleanup_unshipped_files(
     source_dir: &Path,
     dest_dir: &Path,
     record: &InstallRecord,
-) -> UnshippedCleanup {
+    locks: &mut GitCacheReadLocks,
+) -> Result<UnshippedCleanup> {
     let mut cleanup = UnshippedCleanup::default();
     let (mut removed, mut edited, mut unverified, mut failed) = (0, 0, 0, 0);
 
@@ -46,9 +49,17 @@ pub fn auto_cleanup_unshipped_files(
         let Some((type_dir, relative)) = mirrored_path(id) else {
             continue;
         };
-        if !source_dir.join(&type_dir).is_dir() || source_dir.join(&relative).exists() {
+        let source_type = source_dir.join(&type_dir);
+        locks.protect_path(&source_type)?;
+        if !source_type.is_dir() {
             continue;
         }
+        let source_file = source_dir.join(&relative);
+        locks.protect_path(&source_file)?;
+        if source_file.exists() {
+            continue;
+        }
+        let _destination = GitCacheWriteLocks::new(&[&dest_dir.join(&type_dir)])?;
         let verdict = judge(
             &dest_dir.join(&type_dir),
             &dest_dir.join(&relative),
@@ -87,7 +98,7 @@ pub fn auto_cleanup_unshipped_files(
         .filter(|(count, _)| *count > 0)
         .map(|(_, line)| line)
         .collect();
-    cleanup
+    Ok(cleanup)
 }
 
 /// Split a recorded ID such as `skills/a\b.md` into its type directory and
@@ -223,7 +234,13 @@ mod tests {
             ("skills/kept\\resources\\old.sh", Some("old")),
         ]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup.report, vec!["1 file(s) no longer shipped"]);
         assert_eq!(cleanup.settled, vec!["skills/kept\\resources\\old.sh"]);
@@ -241,7 +258,13 @@ mod tests {
             ("skills/gone/references/a.md", Some("a")),
         ]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup.report, vec!["2 file(s) no longer shipped"]);
         assert!(!dest.join("skills/gone").exists());
@@ -255,7 +278,13 @@ mod tests {
         std::fs::create_dir_all(source.join("commands")).unwrap();
         let record = record(&[("commands/old.md", Some("as hibi wrote it"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             cleanup.report,
@@ -271,7 +300,13 @@ mod tests {
         put_text(&dest, "skills/kept/README.md", "x");
         let record = record(&[("skills/kept/README.md", None)]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             cleanup.report,
@@ -286,7 +321,13 @@ mod tests {
         let (source, dest) = (source(), unique_dir("users_own"));
         put_text(&dest, "skills/kept/mine.md", "x");
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record(&[]));
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record(&[]),
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup, UnshippedCleanup::default());
         assert!(dest.join("skills/kept/mine.md").exists());
@@ -298,7 +339,13 @@ mod tests {
         put_text(&dest, "skills/kept/SKILL.md", "x");
         let record = record(&[("skills/kept/SKILL.md", Some("x"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup, UnshippedCleanup::default());
         assert!(dest.join("skills/kept/SKILL.md").exists());
@@ -310,7 +357,13 @@ mod tests {
         put_text(&dest, "skills/kept/SKILL.md", "x");
         let record = record(&[("skills/kept/SKILL.md", Some("x"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup, UnshippedCleanup::default());
         assert!(dest.join("skills/kept/SKILL.md").exists());
@@ -329,7 +382,13 @@ mod tests {
             ("/skills/kept/abs.md", Some("x")),
         ]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup, UnshippedCleanup::default());
         assert!(dest.join("settings.json").exists());
@@ -347,7 +406,13 @@ mod tests {
         );
         let record = record(&[("skills/kept/resources/old.sh", Some("old"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(
             outside.join("old.sh").exists(),
@@ -366,7 +431,13 @@ mod tests {
         let _guard = make_undeletable(&dest.join("skills/gone/SKILL.md"));
         let record = record(&[("skills/gone/SKILL.md", Some("gone"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             cleanup.report,
@@ -388,7 +459,13 @@ mod tests {
         let _guard = make_unreadable(&dest.join("skills/gone"));
         let record = record(&[("skills/gone/references/a.md", Some("a"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             cleanup.report,
@@ -405,7 +482,13 @@ mod tests {
         let (source, dest) = (source(), unique_dir("already_gone"));
         let record = record(&[("skills/gone/SKILL.md", Some("gone"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(cleanup.report.is_empty());
         assert_eq!(cleanup.settled, vec!["skills/gone/SKILL.md"]);
@@ -417,7 +500,13 @@ mod tests {
         put_text(&dest, "skills/gone/SKILL.md/inside.md", "x");
         let record = record(&[("skills/gone/SKILL.md", Some("x"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             cleanup.report,
@@ -432,7 +521,13 @@ mod tests {
         put_text(&dest, "skills/gone", "x");
         let record = record(&[("skills/gone/SKILL.md", Some("x"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             cleanup.report,
@@ -447,7 +542,13 @@ mod tests {
         std::fs::create_dir_all(dest.join("skills/gone/references")).unwrap();
         let record = record(&[("skills/gone/references/a.md", Some("a"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(cleanup.report.is_empty());
         assert_eq!(cleanup.settled, vec!["skills/gone/references/a.md"]);
@@ -463,7 +564,13 @@ mod tests {
         put_text(&dest, "skills/gone/SKILL.md", "gone");
         let record = record(&[("skills//gone\\\\SKILL.md", Some("gone"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup.report, vec!["1 file(s) no longer shipped"]);
         assert!(!dest.join("skills/gone").exists());
@@ -475,7 +582,13 @@ mod tests {
         put_text(&dest, "skills/gone/SKILL.md", "a\r\nb\r\n");
         let record = record(&[("skills/gone/SKILL.md", Some("a\nb\n"))]);
 
-        let cleanup = auto_cleanup_unshipped_files(&source, &dest, &record);
+        let cleanup = auto_cleanup_unshipped_files(
+            &source,
+            &dest,
+            &record,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(cleanup.report, vec!["1 file(s) no longer shipped"]);
         assert!(!dest.join("skills/gone").exists());

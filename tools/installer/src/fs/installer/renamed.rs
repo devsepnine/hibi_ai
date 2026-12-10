@@ -1,5 +1,7 @@
 //! Old skill directories left behind when a bundled skill is renamed.
 
+use crate::source::{GitCacheReadLocks, GitCacheWriteLocks};
+use anyhow::Result;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -20,7 +22,8 @@ pub fn auto_cleanup_renamed_skills(
     source_dir: &Path,
     dest_dir: &Path,
     installed_ids: &[String],
-) -> Vec<String> {
+    locks: &mut GitCacheReadLocks,
+) -> Result<Vec<String>> {
     let recorded: HashSet<String> = installed_ids
         .iter()
         .map(|id| id.replace('\\', "/"))
@@ -29,9 +32,15 @@ pub fn auto_cleanup_renamed_skills(
 
     for (old, new) in RENAMED_SKILLS {
         let old_dir = dest_dir.join("skills").join(old);
-        if !is_real_dir(&old_dir) || !source_dir.join("skills").join(new).is_dir() {
+        if !is_real_dir(&old_dir) {
             continue;
         }
+        let successor = source_dir.join("skills").join(new);
+        locks.protect_path(&successor)?;
+        if !successor.is_dir() {
+            continue;
+        }
+        let _destination = GitCacheWriteLocks::new(&[&old_dir])?;
         let (files, links) = entries_under(&old_dir);
         let (mut removed, mut failed, mut kept) = (0, 0, links);
         for file in files {
@@ -60,7 +69,7 @@ pub fn auto_cleanup_renamed_skills(
             ));
         }
     }
-    report
+    Ok(report)
 }
 
 /// A directory that is not a symlink or junction, judged without following
@@ -134,7 +143,13 @@ mod tests {
             String::from("skills/iced_rs/references/locked.md"),
         ];
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &ids);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &ids,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             report,
@@ -155,7 +170,13 @@ mod tests {
             String::from("skills/iced_rs/references/widgets.md"),
         ];
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &ids);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &ids,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(report, vec![String::from("skills/iced_rs")]);
         assert!(!dest.join("skills/iced_rs").exists());
@@ -168,7 +189,13 @@ mod tests {
         put(&dest, "skills/ratatui_rs/notes/mine.md");
         let ids = vec![String::from("skills/ratatui_rs/SKILL.md")];
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &ids);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &ids,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(
             report,
@@ -185,7 +212,13 @@ mod tests {
         let (source, dest) = (source_with_new_names(), unique_dir("no_record"));
         put(&dest, "skills/iced_rs/SKILL.md");
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &[]);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &[],
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(report.is_empty());
         assert!(dest.join("skills/iced_rs/SKILL.md").exists());
@@ -196,7 +229,13 @@ mod tests {
         let (source, dest) = (source_with_new_names(), unique_dir("empty_dir"));
         std::fs::create_dir_all(dest.join("skills/iced_rs/references")).unwrap();
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &[]);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &[],
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(report.is_empty());
         assert!(dest.join("skills/iced_rs/references").is_dir());
@@ -208,7 +247,13 @@ mod tests {
         put(&dest, "skills/why/SKILL.md");
         let ids = vec![String::from("skills/why/SKILL.md")];
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &ids);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &ids,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(report.is_empty());
         assert!(dest.join("skills/why/SKILL.md").exists());
@@ -220,7 +265,13 @@ mod tests {
         put(&dest, "skills/iced_rs/SKILL.md");
         let ids = vec![String::from("skills/iced_rs/SKILL.md")];
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &ids);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &ids,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(report.is_empty());
         assert!(dest.join("skills/iced_rs/SKILL.md").exists());
@@ -244,7 +295,13 @@ mod tests {
             String::from("skills/iced_rs/references/widgets.md"),
         ];
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &ids);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &ids,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(
             outside.join("widgets.md").exists(),
@@ -274,7 +331,13 @@ mod tests {
         );
         let ids = vec![String::from("skills/iced_rs/SKILL.md")];
 
-        let report = auto_cleanup_renamed_skills(&source, &dest, &ids);
+        let report = auto_cleanup_renamed_skills(
+            &source,
+            &dest,
+            &ids,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
 
         assert!(report.is_empty());
         assert!(outside.join("SKILL.md").exists());

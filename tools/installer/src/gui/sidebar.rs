@@ -84,7 +84,7 @@ fn workspace(lang: Language, app: &App) -> Element<'_, Message> {
     } else {
         ">_"
     };
-    button(
+    container(
         row![
             container(text(mark).size(14))
                 .width(30)
@@ -92,21 +92,14 @@ fn workspace(lang: Language, app: &App) -> Element<'_, Message> {
                 .center_x(30)
                 .center_y(30)
                 .style(styles::badge),
-            column![
-                text(environment).size(14),
-                text(lang.text("Switch CLI")).size(10).style(styles::muted),
-            ]
-            .spacing(3)
-            .width(Fill),
-            text("›").size(18).style(styles::muted),
+            text(environment).size(14),
         ]
         .spacing(10)
         .align_y(iced::Center),
     )
     .padding(10)
     .width(Fill)
-    .style(styles::secondary)
-    .on_press(Message::Action(Action::Back))
+    .style(styles::surface)
     .into()
 }
 

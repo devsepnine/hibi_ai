@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::component::{Component, ComponentType, InstallStatus};
+use crate::source::GitCacheWriteLocks;
 
 /// Upstream this config is distributed from — the only place a user can send
 /// an improvement back to.
@@ -256,6 +257,7 @@ pub fn write(dest_dir: &Path, components: &[Component]) -> Result<()> {
 /// `write` with the destination path injected, so the file-writing path itself
 /// is testable without touching the real home directory.
 fn write_to(path: &Path, dest_dir: &Path, components: &[Component]) -> Result<()> {
+    let _cache = lock_manifest(path)?;
     let mut manifest = build(
         dest_dir,
         installed_component_ids(components),
@@ -275,6 +277,7 @@ pub fn forget(dest_dir: &Path, ids: &[String]) -> Result<()> {
 }
 
 fn forget_in(path: &Path, dest_dir: &Path, ids: &[String]) -> Result<()> {
+    let _cache = lock_manifest(path)?;
     let Some(mut manifest) = read_manifest(path) else {
         return Ok(());
     };
@@ -289,6 +292,13 @@ fn forget_in(path: &Path, dest_dir: &Path, ids: &[String]) -> Result<()> {
     }
     manifest.updated_at = format_utc(now_epoch_secs()?);
     publish(path, &manifest)
+}
+
+pub(crate) fn lock_manifest(path: &Path) -> Result<GitCacheWriteLocks> {
+    GitCacheWriteLocks::with_reads(
+        &[path],
+        &[path.parent().context("Missing manifest directory")?],
+    )
 }
 
 fn read_manifest(path: &Path) -> Option<InstallManifest> {
@@ -322,18 +332,12 @@ fn publish(path: &Path, manifest: &InstallManifest) -> Result<()> {
         .context("Manifest path has no parent directory")?;
     fs::create_dir_all(parent).with_context(|| format!("Failed to create {}", parent.display()))?;
 
-    let json = serde_json::to_string_pretty(manifest)?;
-    // Per-process temp name: two hibi instances installing at once would
-    // otherwise share one temp path, and the second rename would fail with
-    // NotFound after the first moved the file out from under it.
-    let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
-    fs::write(&tmp, &json).with_context(|| format!("Failed to write {}", tmp.display()))?;
-    if let Err(e) = fs::rename(&tmp, path) {
-        // Leave no stray temp file behind on a failed publish.
-        let _ = fs::remove_file(&tmp);
-        return Err(anyhow::Error::new(e).context(format!("Failed to replace {}", path.display())));
-    }
-
+    let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
+    serde_json::to_writer_pretty(temporary.as_file_mut(), manifest)?;
+    temporary.as_file().sync_all()?;
+    temporary
+        .persist(path)
+        .with_context(|| format!("Failed to replace {}", path.display()))?;
     Ok(())
 }
 
@@ -794,13 +798,27 @@ mod tests {
         assert_eq!(parsed.target, ".claude");
         assert_eq!(parsed.components, vec!["skills/qa-handoff".to_string()]);
         assert!(parsed.updated_at.ends_with('Z'));
-        assert!(
-            !path
-                .with_extension(format!("json.{}.tmp", std::process::id()))
-                .exists()
-        );
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
 
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn publication_does_not_follow_a_preexisting_temporary_link() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("install.json");
+        let other = directory.path().join("other-data");
+        fs::write(&other, "keep")?;
+        let temporary = path.with_extension(format!("json.{}.tmp", std::process::id()));
+        std::os::unix::fs::symlink(&other, &temporary)?;
+        write_to(&path, Path::new("/fixture/.claude"), &[])?;
+        assert_eq!(fs::read_to_string(&other)?, "keep");
+        assert!(!path.is_symlink());
+        assert!(temporary.is_symlink());
+        let manifest: InstallManifest = serde_json::from_slice(&fs::read(path)?)?;
+        assert_eq!(manifest.target, ".claude");
+        Ok(())
     }
 
     #[test]

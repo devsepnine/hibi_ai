@@ -73,7 +73,12 @@ impl FileReview<'_> {
             let (upstream_mode_changed, local_mode_changed) = (false, false);
             if upstream_mode_changed {
                 c.status = InstallStatus::Modified;
-                c.selected = true;
+                if !(c.selection_overridden
+                    || c.component_type == crate::component::ComponentType::ConfigFile
+                        && c.name == "CLAUDE.md")
+                {
+                    c.selected = true;
+                }
                 updates.insert(id.to_owned());
             }
             if local_mode_changed {
@@ -142,7 +147,9 @@ impl FileReview<'_> {
                 updates.insert(id.to_owned());
                 if c.hook_config.is_some() && c.status == InstallStatus::Unchanged {
                     c.status = InstallStatus::Modified;
-                    c.selected = c.is_install_eligible();
+                    if !c.selection_overridden {
+                        c.selected = c.is_install_eligible();
+                    }
                 }
             }
             if local != revision.local && (base_local.is_none() || local != base_local) {

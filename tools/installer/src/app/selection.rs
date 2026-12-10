@@ -95,7 +95,7 @@ impl App {
             self.toggle_folder_selection();
         } else if let Some(idx) = self.selected_component_index() {
             if let Some(c) = self.components.get_mut(idx) {
-                c.selected = !c.selected;
+                c.set_selection(!c.selected);
             }
         }
     }
@@ -121,7 +121,7 @@ impl App {
                 let new_state = !all_selected;
                 for &idx in &indices {
                     if let Some(c) = self.components.get_mut(idx) {
-                        c.selected = new_state;
+                        c.set_selection(new_state);
                     }
                 }
             }
@@ -160,12 +160,15 @@ impl App {
                 let component_type = self.tab.to_component_type();
                 for (index, component) in self.components.iter_mut().enumerate() {
                     if Some(&component.component_type) == component_type.as_ref() {
-                        component.selected = selected && shown.contains(&index);
+                        let visible = shown.contains(&index);
+                        if visible || component.selected {
+                            component.set_selection(selected && visible);
+                        }
                     }
                 }
             } else {
                 for index in shown {
-                    self.components[index].selected = selected;
+                    self.components[index].set_selection(selected);
                 }
             }
         }
@@ -191,7 +194,7 @@ impl App {
     /// side effect of the loader it happens to be followed by.
     pub fn clear_all_selections(&mut self) {
         for c in &mut self.components {
-            c.selected = false;
+            c.set_selection(false);
         }
         for m in &mut self.mcp_servers {
             m.selected = false;

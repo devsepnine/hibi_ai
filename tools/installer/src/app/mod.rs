@@ -75,7 +75,6 @@ pub struct App {
     pub sources: Vec<ResolvedSource>,
     pub dest_dir: PathBuf,
 
-    #[cfg(feature = "gui")]
     active_file_updates: Option<BTreeSet<String>>,
     pub(crate) workspace_update_notice: Option<String>,
     pub status_message: Option<String>,
@@ -94,7 +93,8 @@ pub struct App {
     pub needs_refresh: bool,          // True after processing, before refresh
     pub refreshing: bool,             // True while refresh thread is running
     pub processing_complete: bool,    // True when everything is done (including refresh)
-    pub cancelling: bool,             // True when cancel signal sent, waiting for process to stop
+    pub(crate) processing_refresh_failed: bool,
+    pub cancelling: bool, // True when cancel signal sent, waiting for process to stop
 
     // Env input state (for MCP servers requiring env vars)
     pub env_input_server_idx: Option<usize>, // Index of MCP server being configured
@@ -108,7 +108,6 @@ pub struct App {
     pub project_path_buffer: String, // Current project path input
 
     // Sources management state
-    source_refresh: crate::source::Refresh,
     pub source_entries: Vec<SourceEntry>, // Raw config entries (from YAML)
     pub source_auto_update: bool,         // auto_update flag
     pub source_list_index: usize,         // Cursor in sources list (0 = bundled)
@@ -116,6 +115,8 @@ pub struct App {
     pub source_input_buffer: String,      // Text input buffer (URL/path/branch)
     pub source_edit_index: Option<usize>, // Some(idx) when editing existing source
     pub(crate) sync_from_list: bool,
+    pub(crate) source_needs_initial_sync: bool,
+    pub(crate) source_cancelling: bool,
     pub source_sync_status: Option<SyncStatus>, // Typed status after sync
     pub source_sync_cancel_tx: Option<std::sync::mpsc::Sender<()>>,
     pub source_input_error: Option<String>, // Validation error for current input
@@ -130,20 +131,21 @@ struct InitData {
     sources: Vec<ResolvedSource>,
     init_warnings: Option<String>,
     source_entries: Vec<SourceEntry>,
+    source_needs_initial_sync: bool,
     source_auto_update: bool,
     dest_dir: PathBuf,
     default_project: String,
     visibility_path: PathBuf,
 }
 
-fn load_init_data(refresh: crate::source::Refresh) -> Result<InitData> {
+fn load_init_data() -> Result<InitData> {
     let source_dir = crate::source::find_source_dir()?;
 
     // One-time cleanup of the orphaned bundled-source cache (now package-embedded).
     // Don't fail init if cleanup errors — collect it as a warning instead.
     let mut warnings = collect_startup_warnings();
 
-    let resolve_result = crate::source::resolve_all_sources(&source_dir, refresh);
+    let resolve_result = crate::source::resolve_cached_sources(&source_dir);
     let sources = resolve_result.sources;
     warnings.extend(resolve_result.warnings);
     let init_warnings = if warnings.is_empty() {
@@ -161,6 +163,7 @@ fn load_init_data(refresh: crate::source::Refresh) -> Result<InitData> {
         sources,
         init_warnings,
         source_entries: resolve_result.settings.entries,
+        source_needs_initial_sync: resolve_result.needs_initial_sync,
         source_auto_update: resolve_result.settings.auto_update,
         dest_dir,
         default_project,
@@ -185,8 +188,8 @@ fn collect_startup_warnings() -> Vec<String> {
 }
 
 impl App {
-    pub(crate) fn new(refresh: crate::source::Refresh) -> Result<Self> {
-        let d = load_init_data(refresh)?;
+    pub(crate) fn new() -> Result<Self> {
+        let d = load_init_data()?;
         Ok(Self {
             target_cli: None,
             available_tabs: Vec::new(), // Will be set after CLI selection
@@ -219,7 +222,6 @@ impl App {
             source_dir: d.source_dir,
             sources: d.sources,
             dest_dir: d.dest_dir,
-            #[cfg(feature = "gui")]
             active_file_updates: Some(BTreeSet::new()),
             workspace_update_notice: None,
             status_message: d.init_warnings,
@@ -234,6 +236,7 @@ impl App {
             needs_refresh: false,
             refreshing: false,
             processing_complete: false,
+            processing_refresh_failed: false,
             cancelling: false,
             env_input_server_idx: None,
             env_input_vars: Vec::new(),
@@ -242,7 +245,6 @@ impl App {
             env_input_values: Vec::new(),
             mcp_env_values: HashMap::new(),
             project_path_buffer: d.default_project,
-            source_refresh: refresh,
             source_entries: d.source_entries,
             source_auto_update: d.source_auto_update,
             source_list_index: 0,
@@ -250,6 +252,8 @@ impl App {
             source_input_buffer: String::new(),
             source_edit_index: None,
             sync_from_list: false,
+            source_needs_initial_sync: d.source_needs_initial_sync,
+            source_cancelling: false,
             source_sync_status: None,
             source_sync_cancel_tx: None,
             source_input_error: None,

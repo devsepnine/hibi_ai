@@ -27,6 +27,8 @@ description: "Test-first development: success and failure cases, red/green/refac
 
 순수 리팩터링에서는 구조 변경 전후에 같은 특성 검사를 실행하고 두 통과 결과를 기록한다. 계약이 바뀌는 동작에는 아래 사이클을 적용한다.
 
+**`verification-loop`를 사용할 수 있으면 검사 선택에 적용한다.** red, green, refactor 반복에서는 focused 모드를 적용하고 로컬 검증이 부족하면 해당 승격 조건을 따른다. 사례가 통과하면 구현을 진행해 필요한 완료 checkpoint에 도달한다. 아래 커버리지 기준과 필수 최종 게이트는 유지한다.
+
 | Step | Action | Verify |
 |------|--------|--------|
 | 1. 동작 정의 | 호출자와 기대 결과를 식별한다 | 요구사항과 일치한다 |

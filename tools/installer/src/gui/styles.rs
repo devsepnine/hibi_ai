@@ -73,18 +73,6 @@ fn gold(theme: &Theme) -> Color {
     }
 }
 
-pub fn wordmark(theme: &Theme) -> container::Style {
-    let gold = gold(theme);
-    container::Style::default()
-        .color(iced::color!(0x28252b))
-        .background(
-            gradient::Linear::new(Degrees(105.0))
-                .add_stop(0.0, gold)
-                .add_stop(0.87, gold)
-                .add_stop(0.872, Color::TRANSPARENT),
-        )
-}
-
 pub fn install(theme: &Theme, status: button::Status) -> button::Style {
     if status == button::Status::Disabled {
         return secondary(theme, status);

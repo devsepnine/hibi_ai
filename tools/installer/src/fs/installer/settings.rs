@@ -4,7 +4,15 @@ use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
 use std::path::Path;
 
-use crate::component::HookConfig;
+use crate::source::{GitCacheReadLocks, GitCacheWriteLocks};
+
+mod hook_publication;
+mod hooks;
+
+pub(super) use hooks::register_hook_in_settings;
+pub(crate) use hooks::{
+    hook_receipt_is_outdated, hook_registration_matches, unregister_hook_from_settings,
+};
 
 /// Convert a Windows path to MSYS-style path for Git Bash compatibility.
 /// `C:\Users\...` -> `/c/Users/...`, handles any drive letter.
@@ -20,6 +28,8 @@ fn to_msys_path(path: &Path) -> String {
 }
 
 pub(super) fn read_settings_file(path: &Path) -> Result<Value> {
+    let mut locks = GitCacheReadLocks::new()?;
+    locks.protect_path(path)?;
     match fs::read_to_string(path) {
         Ok(content) => serde_json::from_str(&content)
             .with_context(|| format!("Invalid JSON in {}", path.display())),
@@ -36,41 +46,66 @@ pub(super) fn edit_settings_file(
     path: &Path,
     edit: impl FnOnce(&mut Value) -> Result<bool>,
 ) -> Result<()> {
-    let target = super::resolve_write_target(path)?;
+    with_locked_settings(path, |target, mut settings| {
+        if edit(&mut settings)? {
+            write_settings_file(target, &settings)?;
+        }
+        Ok(())
+    })
+}
+
+fn with_locked_settings(path: &Path, edit: impl FnOnce(&Path, Value) -> Result<()>) -> Result<()> {
+    let (target, lock_path) = settings_write_paths(path)?;
     let parent = target
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    let _cache = GitCacheWriteLocks::new(&[path, parent, &lock_path])?;
+    anyhow::ensure!(
+        super::resolve_write_target(path)? == target,
+        "Settings link changed while it was being locked: {}",
+        path.display()
+    );
     fs::create_dir_all(parent)?;
     let target = parent
         .canonicalize()?
         .join(target.file_name().context("Missing settings filename")?);
-    let mut lock_name = target
-        .file_name()
-        .context("Missing settings filename")?
-        .to_os_string();
-    lock_name.push(".hibi.lock");
     let lock = OpenOptions::new()
         .read(true)
         .write(true)
         .create(true)
         .truncate(false)
-        .open(target.with_file_name(lock_name))
+        .open(lock_path)
         .context("Cannot open settings lock")?;
     lock.lock().context("Cannot lock settings")?;
-    let mut settings = read_settings_file(&target)?;
+    let settings = read_settings_file(&target)?;
     anyhow::ensure!(
         settings.is_object(),
         "Expected an object in {}",
         path.display()
     );
-    if edit(&mut settings)? {
-        write_settings_file(&target, &settings)?;
-    }
-    Ok(())
+    edit(&target, settings)
+}
+
+fn settings_write_paths(path: &Path) -> Result<(std::path::PathBuf, std::path::PathBuf)> {
+    let target = super::resolve_write_target(path)?;
+    let mut name = target
+        .file_name()
+        .context("Missing settings filename")?
+        .to_os_string();
+    name.push(".hibi.lock");
+    let lock = target.with_file_name(name);
+    Ok((target, lock))
 }
 
 fn write_settings_file(path: &Path, settings: &Value) -> Result<()> {
+    stage_settings_file(path, settings)?
+        .persist(path)
+        .with_context(|| format!("Cannot replace {}", path.display()))?;
+    Ok(())
+}
+
+fn stage_settings_file(path: &Path, settings: &Value) -> Result<tempfile::NamedTempFile> {
     let existing =
         match fs::metadata(path) {
             Ok(metadata) => {
@@ -105,10 +140,7 @@ fn write_settings_file(path: &Path, settings: &Value) -> Result<()> {
             .with_context(|| format!("Cannot preserve access ACL for {}", path.display()))?;
     }
     staged.as_file().sync_all()?;
-    staged
-        .persist(path)
-        .with_context(|| format!("Cannot replace {}", path.display()))?;
-    Ok(())
+    Ok(staged)
 }
 
 #[cfg(target_os = "linux")]
@@ -248,95 +280,88 @@ fn remove_setting_if(
     })
 }
 
-/// Check if a hook with the given command path already exists in the event array.
-fn hook_exists_in_array(arr: &[Value], hook_command: &str) -> bool {
-    arr.iter().any(|item| {
-        item.get("hooks")
-            .and_then(|h| h.as_array())
-            .map(|hooks_arr| {
-                hooks_arr.iter().any(|hook| {
-                    hook.get("command")
-                        .and_then(|c| c.as_str())
-                        .map(|cmd| cmd == hook_command)
-                        .unwrap_or(false)
-                })
-            })
-            .unwrap_or(false)
-    })
-}
-
-/// Build a hook entry JSON value from HookConfig.
-fn build_hook_entry(config: &HookConfig, hook_command: &str) -> Value {
-    let mut hook_entry = serde_json::json!({
-        "type": config.hook_type,
-        "command": hook_command
-    });
-    if let Some(timeout) = config.timeout {
-        hook_entry["timeout"] = serde_json::json!(timeout);
-    }
-    serde_json::json!({
-        "hooks": [hook_entry]
-    })
-}
-
-pub(super) fn register_hook_in_settings(dest_dir: &Path, config: &HookConfig) -> Result<()> {
-    let command = config.hook_command_path(dest_dir);
-    edit_settings(dest_dir, |settings| {
-        let fields = settings
+fn edit_hook_records(
+    dest_dir: &Path,
+    command: &str,
+    edit: impl FnOnce(&mut Value, &mut serde_json::Map<String, Value>) -> Result<bool>,
+) -> Result<()> {
+    let _cache = lock_hook_records(dest_dir, command)?;
+    let path = hook_receipt_path(dest_dir, command);
+    with_locked_settings(&dest_dir.join("settings.json"), |target, mut settings| {
+        hook_publication::recover_all(
+            path.parent()
+                .context("Missing hook registration directory")?,
+            &settings,
+        )?;
+        let original = read_settings_file(&path)?;
+        let mut receipts = original.clone();
+        let records = receipts
             .as_object_mut()
-            .context("Expected a settings object")?;
-        let hooks = fields
-            .entry("hooks")
-            .or_insert_with(|| serde_json::json!({}))
-            .as_object_mut()
-            .context("Expected a hooks object")?;
-        let commands = hooks
-            .entry(&config.event)
-            .or_insert_with(|| serde_json::json!([]))
-            .as_array_mut()
-            .context("Expected a hook event array")?;
-        if hook_exists_in_array(commands, &command) {
-            return Ok(false);
+            .context("Expected a hook registration record")?;
+        let before = settings.get("hooks").cloned();
+        let changed = edit(&mut settings, records)?;
+        if receipts == original {
+            if changed {
+                write_settings_file(target, &settings)?;
+            }
+            return Ok(());
         }
-        commands.push(build_hook_entry(config, &command));
-        Ok(true)
+        let updated = changed.then_some(&settings);
+        hook_publication::Publication::new(original, receipts, before.as_ref(), updated)
+            .publish(&path, target, updated)
     })
 }
 
-pub(crate) fn unregister_hook_from_settings(dest_dir: &Path, config: &HookConfig) -> Result<()> {
-    if !dest_dir.join("settings.json").try_exists()? {
-        return Ok(());
-    }
-    let command = config.hook_command_path(dest_dir);
-    edit_settings(dest_dir, |settings| {
-        let fields = settings
-            .as_object_mut()
-            .context("Expected a settings object")?;
-        let Some(hooks) = fields.get_mut("hooks").and_then(Value::as_object_mut) else {
-            return Ok(false);
-        };
-        let Some(event_hooks) = hooks.get_mut(&config.event).and_then(Value::as_array_mut) else {
-            return Ok(false);
-        };
-        let mut changed = false;
-        event_hooks.retain_mut(|group| {
-            let Some(commands) = group.get_mut("hooks").and_then(Value::as_array_mut) else {
-                return true;
-            };
-            let before = commands.len();
-            commands.retain(|hook| hook["type"] != config.hook_type || hook["command"] != command);
-            let removed = before != commands.len();
-            changed |= removed;
-            !removed || !commands.is_empty()
-        });
-        if changed && event_hooks.is_empty() {
-            hooks.remove(&config.event);
-            if hooks.is_empty() {
-                fields.remove("hooks");
+pub(super) fn lock_hook_records(dest_dir: &Path, command: &str) -> Result<GitCacheWriteLocks> {
+    let receipt = hook_receipt_path(dest_dir, command);
+    let directory = receipt
+        .parent()
+        .context("Missing hook registration directory")?;
+    let settings = dest_dir.join("settings.json");
+    let (target, lock_path) = settings_write_paths(&settings)?;
+    let outputs = [
+        &settings,
+        target.parent().context("Missing settings directory")?,
+        &lock_path,
+        directory,
+    ];
+    let _base = GitCacheWriteLocks::new(&outputs)?;
+    anyhow::ensure!(
+        super::resolve_write_target(&settings)? == target,
+        "Settings link changed while it was being locked: {}",
+        settings.display()
+    );
+    let mut inputs = vec![receipt.clone(), hook_publication::pending(&receipt)];
+    match fs::read_dir(directory) {
+        Ok(entries) => {
+            for entry in entries {
+                let path = entry?.path();
+                if path
+                    .extension()
+                    .is_some_and(|extension| extension == "pending")
+                {
+                    inputs.push(path.with_extension("json"));
+                    inputs.push(path);
+                }
             }
         }
-        Ok(changed)
-    })
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error).context("Cannot read the hook registration directory"),
+    }
+    GitCacheWriteLocks::with_reads(
+        &inputs.iter().map(|path| path.as_path()).collect::<Vec<_>>(),
+        &outputs,
+    )
+}
+
+fn hook_receipt_path(dest_dir: &Path, command: &str) -> std::path::PathBuf {
+    dest_dir
+        .join("hooks")
+        .join(".hibi-registrations")
+        .join(format!(
+            "{}.json",
+            crate::fs::manifest::content_hash(command.as_bytes())
+        ))
 }
 
 pub(super) fn register_output_style_in_settings(dest_dir: &Path, style_name: &str) -> Result<()> {

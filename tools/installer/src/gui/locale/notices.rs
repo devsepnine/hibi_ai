@@ -20,6 +20,8 @@ impl Language {
                 "New in catalog: ",
                 "Check content updates to load changes",
                 "Source configuration saved. Choose Sync all to download Git sources.",
+                "Reopen the workspace to refresh the component list.",
+                "Source changes are ready to review in the component list.",
             ]
             .iter()
             .any(|prefix| message.contains(prefix))

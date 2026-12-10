@@ -88,11 +88,6 @@ fn source_list(lang: Language, app: &App) -> Element<'_, Message> {
                 .on_press_maybe(can_edit.then(|| key('r')))
                 .style(styles::danger)
                 .padding([9, 14]),
-            Space::new().width(Fill),
-            button(lang.text("Back"))
-                .on_press(Message::Action(Action::Back))
-                .style(styles::secondary)
-                .padding([9, 14]),
         ]
         .spacing(8)
         .align_y(iced::Center),

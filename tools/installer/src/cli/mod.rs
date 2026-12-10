@@ -8,6 +8,7 @@ use crate::app::{self, App};
 use crate::fs;
 use crate::loading::{self, RefreshResult};
 use crate::source;
+pub(crate) use crate::source::{git::forward_staged_git, updates::SourceUpdateChecks};
 
 /// Read a single key press, filtering out release events.
 ///
@@ -71,6 +72,10 @@ pub(crate) fn dispatch_key(
     code: KeyCode,
     refresh_tx: &std::sync::mpsc::Sender<Result<RefreshResult>>,
 ) -> Result<()> {
+    if code == KeyCode::Char('R') && app.can_sync_sources() {
+        app.source_start_sync();
+        return Ok(());
+    }
     match app.current_view {
         app::View::CliSelection => handle_cli_selection(app, code, refresh_tx),
         app::View::EnvInput => handle_env_input(app, code),
@@ -93,25 +98,7 @@ pub(crate) fn dispatch_key(
         }
         app::View::Diff => handle_diff_input(app, code),
         app::View::Filters(choice) => {
-            use app::FilterChoice;
-            match code {
-                KeyCode::Esc | KeyCode::Char('q' | 'f') => app.current_view = app::View::List,
-                KeyCode::Up | KeyCode::BackTab | KeyCode::Char('k') => {
-                    app.current_view = app::View::Filters(choice.step(-1))
-                }
-                KeyCode::Down | KeyCode::Tab | KeyCode::Char('j') => {
-                    app.current_view = app::View::Filters(choice.step(1))
-                }
-                KeyCode::Enter | KeyCode::Char(' ') => match choice {
-                    FilterChoice::Status(filter) => app.set_component_filter(
-                        filter,
-                        filter == app::ComponentFilter::Default
-                            || !app.component_filter.contains(filter),
-                    ),
-                    FilterChoice::Visibility(mode) => app.set_hidden_visibility(mode),
-                },
-                _ => {}
-            }
+            handle_filter_input(app, code, choice);
             Ok(())
         }
         app::View::Help => handle_help_input(app, code),
@@ -147,25 +134,34 @@ pub(crate) fn dispatch_key(
     }
 }
 
+fn handle_filter_input(app: &mut App, code: KeyCode, choice: app::FilterChoice) {
+    use app::FilterChoice;
+    match code {
+        KeyCode::Esc | KeyCode::Char('q' | 'f') => app.current_view = app::View::List,
+        KeyCode::Up | KeyCode::BackTab | KeyCode::Char('k') => {
+            app.current_view = app::View::Filters(choice.step(-1))
+        }
+        KeyCode::Down | KeyCode::Tab | KeyCode::Char('j') => {
+            app.current_view = app::View::Filters(choice.step(1))
+        }
+        KeyCode::Enter | KeyCode::Char(' ') => match choice {
+            FilterChoice::Status(filter) => app.set_component_filter(
+                filter,
+                filter == app::ComponentFilter::Default || !app.component_filter.contains(filter),
+            ),
+            FilterChoice::Visibility(mode) => app.set_hidden_visibility(mode),
+        },
+        _ => {}
+    }
+}
+
 /// Handle the SourceSyncing view with non-blocking poll.
 pub(crate) fn handle_source_syncing(app: &mut App) -> Result<()> {
-    use crossterm::event::poll;
-    if poll(Duration::from_millis(100))? {
-        if let Some(code) = read_key_press()? {
-            if code == KeyCode::Char('q') {
-                if let Some(tx) = app.source_sync_cancel_tx.take() {
-                    let _ = tx.send(());
-                }
-                app.source_sync_rx = None;
-                app.source_sync_status = Some(app::SyncStatus::Error("Cancelled".to_string()));
-                app.current_view = if std::mem::take(&mut app.sync_from_list) {
-                    app.status_message = Some("Cancelled".into());
-                    app::View::List
-                } else {
-                    app::View::Sources
-                };
-            }
-        }
+    if event::poll(Duration::from_millis(100))?
+        && read_key_press()? == Some(KeyCode::Char('q'))
+        && app.source_sync_cancel_tx.is_some()
+    {
+        app.request_source_sync_cancel();
     }
     app.tick();
     app.check_source_sync();
@@ -175,10 +171,6 @@ pub(crate) fn handle_source_syncing(app: &mut App) -> Result<()> {
 fn handle_list_input(app: &mut App, key: KeyCode) -> Result<()> {
     // Global keys (always active regardless of which pane has focus).
     match key {
-        KeyCode::Char('R') if app.source_dir.join(crate::source::catalog::BASE).is_file() => {
-            app.source_start_sync();
-            return Ok(());
-        }
         KeyCode::Char('q') => {
             app.should_quit = true;
             return Ok(());

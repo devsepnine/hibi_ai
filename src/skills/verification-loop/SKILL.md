@@ -35,6 +35,27 @@ Select commands from the project's documentation, manifest, and CI, then use the
 
 **Reuse applicable verification results.** Before running a check, identify the outcome it must prove and look for existing evidence. Count one run toward each requirement it directly verifies. Reuse a result when its artifact, exercised path and test environment still apply to the change. Rerun affected checks when changes to code, dependencies, configuration or test setup invalidate the evidence, or when a fresh run is required. Cite the original run when reporting reused results.
 
+## Select the verification loop
+
+This skill owns check selection and escalation. Use `tdd-workflow` to design cases, `coding-standards` to review the requested comparison, and `skill-improvement` to carry verified lessons forward.
+
+**Choose a mode before running checks.** Name the outcome to prove, what changed since the last evidence, and the smallest reliable check. Use existing task or review notes to record selected checks, reused evidence and its validity, and the next escalation condition. Preserve checks explicitly required by the user or repository.
+
+| Mode | When | Execution |
+|------|------|-----------|
+| `focused` | Reproducing a failure, testing a hypothesis, or checking an incremental edit | Run the smallest real reproduction and affected tests. A parser replay or isolated filesystem check may be the cheapest reliable verifier. Reuse evidence for unaffected outcomes. |
+| `checkpoint` | The requested change is ready for completion or a required review gate | Run the applicable phases below at the required risk tier. Cover the final artifact, failure behavior and independent review required for the task. |
+
+**Escalate on changed evidence.** A new shared contract, persistence or concurrency boundary, a contradicted assumption, or a local check that cannot distinguish correct from incorrect behavior calls for the relevant integration or real artifact check. Select the phases needed to resolve that uncertainty, then return to focused repair if it fails. Run the completion checkpoint once the candidate is stable. Risk tiers set the required depth; apply that depth at the relevant gate rather than treating every hypothesis as a new full run.
+
+**Keep review scope and execution scope separate.** Preserve the full requested comparison and revisit affected consumers on each review pass. Choose commands by the outcomes the edit can invalidate. A local change can require a focused rerun while the rest of the full review retains valid evidence. A changed shared assumption reopens every conclusion that relied on it.
+
+**Choose an independent reference.** When compatibility or parity is required, compare the same valid inputs with the supported existing implementation, a recorded real case, or another authoritative contract. Check final output and persisted effects, including after failure. Use isolated replay or authorized shadowing where appropriate, with duplicate external effects controlled. A local pass supplies evidence for that case; the checkpoint establishes the broader result.
+
+**Return failures to the inner loop.** Group repeated failures by the violated contract and cause using existing review notes. Reuse a known issue when it explains the new observation. Keep a minimal regression for each independently breakable guarantee, then use `skill-improvement` for reusable rules or enforceable checks and their approved installation.
+
+Focused success is progress toward the authorized task. Continue to its required checkpoint before claiming completion; a request limited to a focused check retains that limited scope. Apply the readiness rules above to the actual requested scope.
+
 ## Verification Phases
 
 ### Phase 1: Build
@@ -105,6 +126,7 @@ Report the results for the requested scope. If a required check yields no result
 VERIFICATION REPORT
 ==================
 
+Mode:      [focused/checkpoint]
 Build:     [PASS/FAIL/INCONCLUSIVE/N/A]
 Types:     [PASS/FAIL/INCONCLUSIVE/N/A] (X errors)
 Lint:      [PASS/FAIL/INCONCLUSIVE/N/A] (X warnings)
@@ -126,16 +148,7 @@ Label every claim in the report and the completion message as **measured**, mean
 
 ## Continuous Mode
 
-For long sessions, run verification every 15 minutes or after major changes:
-
-```markdown
-Set a mental checkpoint:
-- After completing each function
-- After finishing a component
-- Before moving to next task
-
-Run: /verify
-```
+**Reassess evidence during long work.** After a meaningful edit, a new failure, or a periodic progress check, review what changed and select `focused` checks or a required `checkpoint`. Elapsed time alone does not invalidate a result. Reuse current evidence when code, inputs and environment remain applicable. The mode names describe check scope, not additional slash commands.
 
 ## Integration with Hooks
 

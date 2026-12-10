@@ -224,6 +224,8 @@ Name tests after the behavior they demonstrate. Use `tdd-workflow` for tests and
 
 Derive the expected outcome from the request and the caller’s contract before reading the test assertions. Check whether the selected paths and assertions cover that outcome. Follow [Reviewer Actions](references/review-checklist.md#reviewer-actions) to set the scope and report the result.
 
+When another consequential defect is confirmed at the same behavior boundary after a repair, follow **Widen the review when defects recur** in Reviewer Actions before the next repair or completion report. Use the shared review record across review sessions.
+
 Report a local run with its observed result. To say a check runs automatically for this change, verify that the trigger applies and its command selects the check. To report that it passed in CI, confirm the check ran and passed for the revision under review.
 
 Before reporting completion, reread the diff as a reviewer and apply [Failure paths in self-review and PR review](references/review-checklist.md#failure-paths-in-self-review-and-pr-review). For each changed behavior, challenge the assumptions that make it succeed and trace a reachable failure through the caller, state changes, error handling, and cleanup. Explain when no failure scenario applies. A green success test or coverage percentage does not establish failure behavior.

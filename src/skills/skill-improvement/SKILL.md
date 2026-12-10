@@ -31,3 +31,5 @@ Honor the scope the user specified. Use the available skill authoring guidance f
 For a hibi-ai skill, use `~/.hibi/install.json` when available to confirm the skill's source and install target. If no matching hibi-ai source checkout is available and the user approved an edit without specifying a scope, update only the installed skill used by the current agent and verify the change there. The local edit can proceed without a clone.
 
 After verifying the installed change, report where you applied it. If it would also help other hibi-ai users, ask whether to open a PR to the source repository. Follow the `pull-request` skill after the user requests the PR.
+
+**Verify the knowledge handoff.** For an approved rule, preserve its triggering condition, reason and regression or check in the existing task record. When installing is authorized, read back the changed entrypoint and referenced files from the active installation and compare them with the tested source. Report source-only edits separately from an installed update. In a later related task, consult this record before proposing another rule for the same cause.

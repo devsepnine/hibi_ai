@@ -15,28 +15,43 @@ pub(crate) fn start_loading_thread(app: &App, refresh_tx: &Sender<Result<Refresh
     let tx_clone = refresh_tx.clone();
     let source_dir = app.source_dir.clone();
     let sources = app.sources.clone();
+    let settings = crate::source::SourceSettings {
+        entries: app.source_entries.clone(),
+        auto_update: app.source_auto_update,
+    };
     let dest_dir = app.dest_dir.clone();
     let target_cli = app.target_cli.unwrap_or(TargetCli::Claude);
     let project = app.local_mcp_project().map(std::path::PathBuf::from);
 
     thread::spawn(move || {
         let result = super::worker_result(|| {
+            let mut resolved = crate::source::resolve_cached_inventory(&source_dir, &settings);
+            let mut guard = crate::source::lock_git_inventory(&resolved.sources)?;
+            resolved.carry_stale_status(&sources);
             let mut cleaned = Vec::new();
             // Catalog removals stay visible for explicit review. Scanning a
             // stale embedded source must never delete a newer installed file.
+            guard.protect_path(&source_dir.join(crate::source::catalog::BASE))?;
             if !source_dir.join(crate::source::catalog::BASE).is_file() {
+                let _manifest = fs::manifest::lock_manifest(&fs::manifest::manifest_path()?)?;
                 let record = fs::manifest::recorded_install(&dest_dir);
                 cleaned.extend(fs::installer::auto_cleanup_deprecated_hooks(
                     &source_dir,
                     &dest_dir,
-                ));
+                    &mut guard,
+                )?);
                 cleaned.extend(fs::installer::auto_cleanup_renamed_skills(
                     &source_dir,
                     &dest_dir,
                     &record.ids,
-                ));
-                let unshipped =
-                    fs::installer::auto_cleanup_unshipped_files(&source_dir, &dest_dir, &record);
+                    &mut guard,
+                )?);
+                let unshipped = fs::installer::auto_cleanup_unshipped_files(
+                    &source_dir,
+                    &dest_dir,
+                    &record,
+                    &mut guard,
+                )?;
                 cleaned.extend(unshipped.report);
                 if !unshipped.settled.is_empty() {
                     // A failure here only means the same IDs are judged again on the
@@ -44,13 +59,19 @@ pub(crate) fn start_loading_thread(app: &App, refresh_tx: &Sender<Result<Refresh
                     let _ = fs::manifest::forget(&dest_dir, &unshipped.settled);
                 }
             }
-            let components = fs::scanner::scan_all_sources(&sources, &dest_dir, target_cli);
-            let mcp_result =
-                fs::scanner::scan_all_mcp_sources(&sources, target_cli, project.as_deref());
-            let plugins = fs::scanner::scan_all_plugin_sources(&sources);
+            let components =
+                fs::scanner::scan_all_sources(&resolved.sources, &dest_dir, target_cli, &mut guard);
+            let mcp_result = fs::scanner::scan_all_mcp_sources(
+                &resolved.sources,
+                target_cli,
+                project.as_deref(),
+                &mut guard,
+            );
+            let plugins = fs::scanner::scan_all_plugin_sources(&resolved.sources, &mut guard);
 
             match (components, mcp_result, plugins) {
                 (Ok(c), Ok((m, mcp_warning)), Ok(p)) => Ok(RefreshResult::InitialLoad {
+                    resolved,
                     components: c,
                     mcp_servers: m,
                     mcp_warning,
@@ -86,14 +107,20 @@ pub(crate) fn tick_loading(app: &mut App, refresh_rx: &Receiver<Result<RefreshRe
 
     match refresh_rx.try_recv() {
         Ok(Ok(RefreshResult::InitialLoad {
+            resolved,
             components,
             mcp_servers,
             mcp_warning,
             plugins,
             cleaned_items,
         })) => {
+            app.sources = resolved.sources;
+            app.source_needs_initial_sync = resolved.needs_initial_sync;
             app.finish_loading(components, mcp_servers, plugins, cleaned_items);
-            if let Some(warning) = mcp_warning {
+            let mut warnings = resolved.warnings;
+            warnings.extend(mcp_warning);
+            if !warnings.is_empty() {
+                let warning = warnings.join("; ");
                 app.status_message = Some(match app.status_message.take() {
                     Some(message) => format!("{message}; {warning}"),
                     None => warning,
@@ -114,6 +141,7 @@ pub(crate) fn tick_loading(app: &mut App, refresh_rx: &Receiver<Result<RefreshRe
             if let Some(warning) = warning {
                 app.status_message = Some(warning);
             }
+            app.refresh_pending_notice();
         }
         Ok(Ok(_unexpected)) => {
             app.status_message = Some("Unexpected refresh payload during load".to_string());
@@ -121,7 +149,7 @@ pub(crate) fn tick_loading(app: &mut App, refresh_rx: &Receiver<Result<RefreshRe
             app.current_view = View::CliSelection;
         }
         Ok(Err(e)) => {
-            app.status_message = Some(format!("Error loading: {}", e));
+            app.status_message = Some(format!("Error loading: {e:#}"));
             app.refreshing = false;
             app.current_view = View::CliSelection;
         }

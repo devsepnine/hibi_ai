@@ -114,7 +114,7 @@ impl App {
                 .map(|(index, _)| index)
                 .collect();
             for index in hidden_selected {
-                self.components[index].selected = false;
+                self.components[index].set_selection(false);
             }
         }
         self.rebuild_tree_views();
@@ -214,7 +214,7 @@ impl App {
             return;
         }
         for index in indices {
-            self.components[index].selected = false;
+            self.components[index].set_selection(false);
         }
         self.rebuild_tree_views();
         self.status_message = Some(format!(

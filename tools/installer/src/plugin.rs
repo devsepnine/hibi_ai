@@ -15,7 +15,7 @@ impl PluginStatus {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PluginDef {
     pub name: String,
     pub marketplace: String, // marketplace name (e.g., "claude-plugins-official")
@@ -35,6 +35,7 @@ pub struct Plugin {
     pub selected: bool,
     pub status: PluginStatus,
     pub source_name: String,
+    pub(crate) source_root: Option<std::path::PathBuf>,
 }
 
 impl Plugin {
@@ -44,6 +45,7 @@ impl Plugin {
             selected: false,
             status,
             source_name: "bundled".to_string(),
+            source_root: None,
         }
     }
 

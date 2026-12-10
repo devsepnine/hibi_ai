@@ -186,10 +186,26 @@ impl App {
     /// mark the refresh complete. Used when the just-finished install /
     /// remove targeted filesystem-backed components — MCP and plugin
     /// data are untouched, so we skip both.
-    pub fn apply_components_refresh(&mut self, components: Vec<Component>) {
+    pub fn apply_components_refresh(&mut self, mut components: Vec<Component>) {
+        let excluded: std::collections::HashSet<_> = self
+            .components
+            .iter()
+            .filter(|item| item.selection_overridden && !item.selected)
+            .map(|item| (item.selection_key(), item.name.as_str()))
+            .collect();
+        for item in &mut components {
+            if excluded.contains(&(item.selection_key(), item.name.as_str())) {
+                item.set_selection(false);
+            }
+        }
         self.components = components;
         self.refresh_settings_defaults();
         self.content_summary();
+        for item in &mut self.components {
+            if item.selection_overridden {
+                item.selected = false;
+            }
+        }
         self.rebuild_tree_views();
         self.reset_visible_list_cursors();
         self.finish_refresh_status(Ok(()));
@@ -213,6 +229,7 @@ impl App {
     /// Include the refresh outcome in the final error count.
     pub(crate) fn finish_refresh_status(&mut self, result: Result<()>) {
         let failed = result.is_err();
+        self.processing_refresh_failed = failed;
         self.processing_log.push(match result {
             Ok(()) => "[OK] Status refresh complete!".into(),
             Err(error) => format!("[ERROR] {error:#}"),
@@ -272,7 +289,12 @@ impl App {
 
     pub fn close_processing(&mut self) {
         self.clear_env_inputs();
-        self.current_view = View::List;
+        let refresh_failed = std::mem::take(&mut self.processing_refresh_failed);
+        self.current_view = if refresh_failed {
+            View::Sources
+        } else {
+            View::List
+        };
         self.processing_queue.clear();
         self.processing_progress = None;
         self.processing_total = None;
@@ -281,7 +303,11 @@ impl App {
         self.needs_refresh = false;
         self.refreshing = false;
         self.processing_complete = false;
-        if let Some(notice) = self.content_summary() {
+        if refresh_failed {
+            self.source_sync_status = Some(super::SyncStatus::Error(
+                "Reopen the workspace to refresh the component list.".into(),
+            ));
+        } else if let Some(notice) = self.content_summary() {
             self.status_message = Some(notice);
         }
     }
@@ -295,6 +321,73 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn closing_processing_keeps_a_mode_update_unchecked() -> Result<()> {
+        use crate::source::{ResolvedSource, catalog};
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+        use std::path::{Path, PathBuf};
+
+        const HOME_FIXTURE: &str = "HIBI_MODE_OPT_OUT_HOME";
+        let Some(home) = std::env::var_os(HOME_FIXTURE).map(PathBuf::from) else {
+            let fixture = tempfile::tempdir()?;
+            let test = std::thread::current();
+            let status = std::process::Command::new(std::env::current_exe()?)
+                .args(["--exact", test.name().unwrap()])
+                .env("HOME", fixture.path())
+                .env(HOME_FIXTURE, fixture.path())
+                .status()?;
+            assert!(status.success());
+            return Ok(());
+        };
+        let mut app = super::super::test_support::fresh_app();
+        app.source_dir = home.join("bundle");
+        app.dest_dir = home.join(".claude");
+        app.target_cli = Some(crate::target::TargetCli::Claude);
+        let active = home.join("active/content");
+        let key = "agents/sample.md";
+        let digest = crate::fs::manifest::content_hash(b"same content");
+        let catalog = |root: &Path, mode, generation| -> Result<()> {
+            fs::create_dir_all(root)?;
+            fs::write(
+                root.join(catalog::BASE),
+                serde_json::to_vec(&serde_json::json!({
+                    "schema": 1, "generation": generation, "commit": "fixture", "minimum_installer": "2.5.0",
+                    "content_sha256": "", "registrations": {},
+                    "items": {key: {"archive_sha256": "", "sha256": digest, "targets": ["claude"],
+                                    "files": {key: {"sha256": digest, "mode": mode}}}}
+                }))?,
+            )?;
+            Ok(())
+        };
+        catalog(&app.source_dir, 0o644, 1)?;
+        catalog(active.parent().unwrap(), 0o755, 2)?;
+        for root in [&app.source_dir, &active, &app.dest_dir] {
+            let file = root.join(key);
+            fs::create_dir_all(file.parent().unwrap())?;
+            fs::write(&file, b"same content")?;
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o644))?;
+        }
+        app.sources = vec![ResolvedSource::bundled(&active)];
+        let item = Component::new(
+            crate::component::ComponentType::Agents,
+            "sample.md".into(),
+            active.join(key),
+            app.dest_dir.join(key),
+            crate::component::InstallStatus::Unchanged,
+        );
+        app.finish_loading(vec![item.clone()], vec![], vec![], vec![]);
+        assert!(app.components[0].selected);
+        app.components[0].set_selection(false);
+        app.apply_components_refresh(vec![item]);
+        assert!(!app.components[0].selected);
+        app.close_processing();
+        assert_eq!(app.current_view, View::List);
+        assert!(!app.components[0].selected);
+        Ok(())
+    }
 
     #[test]
     fn component_refresh_reloads_default_labels_from_settings() -> Result<()> {

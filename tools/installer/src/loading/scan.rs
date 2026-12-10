@@ -15,6 +15,7 @@ pub(crate) enum RefreshResult {
     /// every tab has something to render, and reports any deprecated
     /// hooks that were silently cleaned up during the load.
     InitialLoad {
+        resolved: crate::source::ResolveResult,
         components: Vec<component::Component>,
         mcp_servers: Vec<mcp::McpServer>,
         mcp_warning: Option<String>,
@@ -72,27 +73,34 @@ pub(crate) fn start_refresh_thread(app: &mut App, refresh_tx: &Sender<Result<Ref
     let scope = RefreshScope::for_tab(app.tab);
 
     thread::spawn(move || {
-        let result = super::worker_result(|| match scope {
-            RefreshScope::Components => {
-                fs::scanner::scan_all_sources(&sources, &dest_dir, target_cli).map(|components| {
-                    // Record provenance here rather than in the consumer: the
-                    // consumer runs on the TUI tick, and a home directory can
-                    // be network-mounted or virus-scanned, which would stall
-                    // the very loop this thread exists to keep free.
-                    let manifest_warning =
-                        manifest_warning_from(fs::manifest::write(&dest_dir, &components));
-                    RefreshResult::Components {
-                        components,
-                        manifest_warning,
-                    }
-                })
-            }
-            RefreshScope::Mcp => {
-                fs::scanner::scan_all_mcp_sources(&sources, target_cli, project.as_deref())
-                    .map(|(servers, warning)| RefreshResult::Mcp(servers, warning))
-            }
-            RefreshScope::Plugins => {
-                fs::scanner::scan_all_plugin_sources(&sources).map(RefreshResult::Plugins)
+        let result = super::worker_result(|| {
+            let mut guard = crate::source::lock_git_inventory(&sources)?;
+            match scope {
+                RefreshScope::Components => {
+                    fs::scanner::scan_all_sources(&sources, &dest_dir, target_cli, &mut guard).map(
+                        |components| {
+                            // Record provenance here rather than in the consumer: the
+                            // consumer runs on the TUI tick, and a home directory can
+                            // be network-mounted or virus-scanned, which would stall
+                            // the very loop this thread exists to keep free.
+                            let manifest_warning =
+                                manifest_warning_from(fs::manifest::write(&dest_dir, &components));
+                            RefreshResult::Components {
+                                components,
+                                manifest_warning,
+                            }
+                        },
+                    )
+                }
+                RefreshScope::Mcp => fs::scanner::scan_all_mcp_sources(
+                    &sources,
+                    target_cli,
+                    project.as_deref(),
+                    &mut guard,
+                )
+                .map(|(servers, warning)| RefreshResult::Mcp(servers, warning)),
+                RefreshScope::Plugins => fs::scanner::scan_all_plugin_sources(&sources, &mut guard)
+                    .map(RefreshResult::Plugins),
             }
         });
         let _ = tx_clone.send(result);

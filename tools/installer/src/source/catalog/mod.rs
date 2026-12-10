@@ -80,7 +80,10 @@ impl Signed {
 }
 
 pub(crate) fn read(base: &Path) -> Result<Catalog> {
-    Ok(serde_json::from_slice(&fs::read(base.join(BASE))?)?)
+    let path = base.join(BASE);
+    let mut locks = super::GitCacheReadLocks::new()?;
+    locks.protect_path(&path)?;
+    Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 
 pub(crate) fn active_catalog(bundled: &Path, root: &Path) -> Result<Catalog> {
@@ -91,12 +94,11 @@ pub(crate) fn active_catalog(bundled: &Path, root: &Path) -> Result<Catalog> {
     })
 }
 
-#[cfg(feature = "gui")]
 pub(crate) fn check_available(bundled: &Path, warnings: &mut Vec<String>) -> Result<bool> {
     if !bundled.join(BASE).try_exists()? {
         return Ok(false);
     }
-    let root = resolve(bundled, true, false, warnings)?;
+    let root = resolve(bundled, true, false, None, warnings)?;
     Ok(pending(&active_catalog(bundled, &root)?)?.is_some())
 }
 
@@ -251,13 +253,14 @@ pub(super) fn resolve(
     bundled: &Path,
     online: bool,
     activate: bool,
+    cancel: Option<&super::SyncCancellation<'_>>,
     warnings: &mut Vec<String>,
 ) -> Result<PathBuf> {
     if !bundled.join(BASE).try_exists()? {
         return Ok(bundled.to_owned());
     }
     let cache = crate::paths::require_home_dir()?.join(".hibi/cache/official-content");
-    resolve_at(bundled, &cache, online, activate, warnings)
+    resolve_at(bundled, &cache, online, activate, cancel, warnings)
 }
 
 fn resolve_at(
@@ -265,12 +268,13 @@ fn resolve_at(
     cache: &Path,
     online: bool,
     activate: bool,
+    cancel: Option<&super::SyncCancellation<'_>>,
     warnings: &mut Vec<String>,
 ) -> Result<PathBuf> {
     let baseline = read(bundled)?;
     // Readers follow the atomically published index to a verified snapshot.
     // Only publishers need to serialize their generation checks and writes.
-    let _publisher = if online {
+    let publisher = if online {
         fs::create_dir_all(cache)?;
         let lock = fs::File::options()
             .read(true)
@@ -278,8 +282,7 @@ fn resolve_at(
             .create(true)
             .truncate(false)
             .open(cache.join("sync.lock"))?;
-        lock.lock()?;
-        Some(lock)
+        super::lock_source_file(lock, cancel)?
     } else {
         None
     };
@@ -292,7 +295,7 @@ fn resolve_at(
             None
         }
     };
-    if online {
+    if publisher.is_some() && !cancel.is_some_and(|signal| signal.requested()) {
         let update = || {
             let client = Client::builder()
                 .https_only(true)

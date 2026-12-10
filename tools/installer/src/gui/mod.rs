@@ -28,7 +28,7 @@ mod visibility_tests;
 mod window_bar;
 
 use crossterm::event::KeyCode;
-use iced::widget::{button, column, container, row, scrollable, svg, text, tooltip};
+use iced::widget::{Space, button, column, container, row, scrollable, svg, text, tooltip};
 use iced::{Element, Fill, Task, Theme};
 
 use crate::app::{App, View};
@@ -109,6 +109,9 @@ fn update(state: &mut Runtime, message: Message) -> Task<Message> {
     } else if state.source_updates.details_open && !state.close_requested {
         match message {
             Message::Action(Action::Key(key)) => return state.source_updates.key(key),
+            Message::Action(Action::Command(KeyCode::Char('R'))) => {
+                state.source_updates.details_open = false;
+            }
             Message::SearchEscape => return state.source_updates.key(KeyCode::Esc),
             _ => {}
         }
@@ -161,6 +164,10 @@ fn update(state: &mut Runtime, message: Message) -> Task<Message> {
         }
         Message::SearchSubmitted | Message::SearchEscape => {}
     }
+    finish_workspace_update(state, scroll)
+}
+
+fn finish_workspace_update(state: &mut Runtime, scroll: Option<KeyCode>) -> Task<Message> {
     if state.should_close {
         return iced::exit();
     }
@@ -202,18 +209,26 @@ fn theme(state: &Runtime) -> Theme {
 }
 
 fn view(state: &Runtime) -> Element<'_, Message> {
+    const FOOTER_HEIGHT: f32 = 52.0;
     let lang = state.language;
     let compact = state.window_size.height < 680.0;
     let padding = if compact { 14.0 } else { 20.0 };
-    let spacing = if compact { 10 } else { 16 };
-    let mut page = column![].spacing(spacing).padding([0, padding as u16]);
+    let spacing = if compact { 10.0 } else { 16.0 };
+    let back = back_button(state);
+    let top_gap = if back.is_some() {
+        4.0
+    } else {
+        spacing + FOOTER_HEIGHT - window_bar::HEIGHT
+    };
+    let mut page = column![back].spacing(spacing).padding([0, padding as u16]);
     if state.updater.modal() {
         page = page.push(updates::dialog(state));
     } else if state.close_requested {
         page = page.push(dialogs::close(lang, state.busy()));
-    } else if state.source_updates.details_open {
-        let auto_update = state.app.as_ref().is_some_and(|app| app.source_auto_update);
-        page = page.push(state.source_updates.details(lang, auto_update));
+    } else if state.source_updates.details_open
+        && let Some(app) = &state.app
+    {
+        page = page.push(state.source_updates.details(lang, app));
     } else if let Some(app) = &state.app {
         page = page.push(content(
             lang,
@@ -271,7 +286,8 @@ fn view(state: &Runtime) -> Element<'_, Message> {
         && !state.closing
         && !state.updater.modal()
         && !state.removal_pending()
-        && let Some(indicator) = state.source_updates.indicator(lang)
+        && let Some(app) = &state.app
+        && let Some(indicator) = state.source_updates.indicator(lang, app)
     {
         footer = footer.push(indicator);
     }
@@ -290,8 +306,14 @@ fn view(state: &Runtime) -> Element<'_, Message> {
     let footer = container(footer.push(version))
         .padding([0, padding as u16])
         .align_right(Fill)
-        .center_y(window_bar::HEIGHT);
-    let page = column![window_bar::view(state), page.height(Fill), footer].spacing(spacing);
+        .center_y(FOOTER_HEIGHT);
+    let page = column![
+        window_bar::view(state),
+        Space::new().height(top_gap),
+        page.height(Fill),
+        Space::new().height(spacing),
+        footer,
+    ];
     #[cfg(not(target_os = "macos"))]
     let page = window_bar::resizable(page.height(Fill).into());
     // Include the background in damage tracking when presentation buffers are reused.
@@ -304,6 +326,38 @@ fn view(state: &Runtime) -> Element<'_, Message> {
     )
     .text_color(|theme| theme.palette().text)
     .into()
+}
+
+fn back_button(state: &Runtime) -> Option<Element<'_, Message>> {
+    let message = back_message(state)?;
+    Some(
+        tooltip(
+            button(text("←").size(15))
+                .padding([7, 10])
+                .style(styles::secondary)
+                .on_press(message),
+            text(state.language.text("Back")).size(12),
+            tooltip::Position::Bottom,
+        )
+        .gap(6)
+        .style(styles::popup)
+        .into(),
+    )
+}
+
+fn back_message(state: &Runtime) -> Option<Message> {
+    if state.close_requested || state.closing || state.updater.modal() {
+        return None;
+    }
+    if state.source_updates.details_open {
+        return Some(Message::SourceUpdateDetails(false));
+    }
+    let app = state.app.as_ref()?;
+    match app.current_view {
+        View::List | View::Sources | View::Diff | View::Help => Some(Message::Action(Action::Back)),
+        View::Installing if app.processing_complete => Some(Message::Action(Action::Back)),
+        _ => None,
+    }
 }
 
 fn theme_button(state: &Runtime) -> Element<'static, Message> {

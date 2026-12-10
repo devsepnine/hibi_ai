@@ -92,7 +92,9 @@ fn focus_folder(app: &mut App, name: &str) {
 fn screen_at_width(app: &App, width: u16) -> String {
     let mut terminal =
         ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 24)).unwrap();
-    terminal.draw(|frame| crate::ui::draw(frame, app)).unwrap();
+    terminal
+        .draw(|frame| crate::ui::draw(frame, app, None))
+        .unwrap();
     terminal
         .backend()
         .buffer()

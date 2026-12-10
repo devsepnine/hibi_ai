@@ -73,6 +73,7 @@ pub(super) fn servers(
                 status: McpStatus::Installed,
                 selected: false,
                 source_name: RETIRED.into(),
+                source_root: None,
             });
         }
     }
@@ -108,6 +109,7 @@ pub(super) fn plugins(
                 status: PluginStatus::Installed,
                 selected: false,
                 source_name: RETIRED.into(),
+                source_root: None,
             });
         }
     }

@@ -15,6 +15,31 @@ use anyhow::Result;
 use command_group::{CommandGroup, GroupChild};
 use wait_timeout::ChildExt;
 
+pub(crate) fn forward_command(command: &mut Command) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        Err(command.exec())
+    }
+    #[cfg(windows)]
+    {
+        let status = command.status()?;
+        std::process::exit(status.code().unwrap_or(1));
+    }
+}
+
+pub(crate) fn forward_command_output(
+    command: &mut Command,
+    rewrite_stdout: impl FnOnce(Vec<u8>) -> Vec<u8>,
+) -> std::io::Result<()> {
+    use std::io::Write;
+
+    let output = command.stdin(Stdio::inherit()).output()?;
+    std::io::stdout().write_all(&rewrite_stdout(output.stdout))?;
+    std::io::stderr().write_all(&output.stderr)?;
+    std::process::exit(output.status.code().unwrap_or(1));
+}
+
 // Read both pipes while the CLI runs. A large MCP inventory can fill one before it exits.
 fn drain(mut pipe: impl Read + Send + 'static) -> Receiver<std::io::Result<Vec<u8>>> {
     let (tx, rx) = mpsc::channel();
@@ -253,3 +278,5 @@ mod tests {
         assert_eq!(err.to_string(), "mapped: entity not found");
     }
 }
+#[cfg(test)]
+pub(crate) mod test_support;

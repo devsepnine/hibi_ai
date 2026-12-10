@@ -129,12 +129,49 @@ impl App {
 
         if let Some(idx) = self.selected_component_index() {
             if let Some(c) = self.components.get(idx) {
+                let _guard = if let Some(expected) = c.git_fingerprint() {
+                    let verified = (|| -> Result<_> {
+                        let paths: Vec<_> = std::iter::once(c.source_path.as_path())
+                            .chain(c.hook_definition.iter().map(|(path, _)| path.as_path()))
+                            .collect();
+                        let guard = crate::source::lock_git_files(&paths)?;
+                        fs::verify_source_fingerprint(&c.source_path, expected)?;
+                        if let Some((path, expected)) = &c.hook_definition {
+                            fs::verify_hook_definition(path, expected)?;
+                        }
+                        Ok(guard)
+                    })();
+                    match verified {
+                        Ok(guard) => Some(guard),
+                        Err(error) => {
+                            self.status_message =
+                                Some(format!("Cannot show Git preview: {error:#}"));
+                            return Ok(());
+                        }
+                    }
+                } else {
+                    None
+                };
                 let diff = if let Some(reason) = c.status.blocking_reason() {
                     reason.to_owned()
                 } else if let Some(setting) = &c.setting_entry {
                     fs::installer::preview_setting(c, setting)
                 } else {
-                    fs::diff::compare_files(&c.source_path, &c.dest_path)?
+                    let mut description = fs::diff::compare_files(&c.source_path, &c.dest_path)?;
+                    if c.git_fingerprint().is_some()
+                        && c.dest_path.is_file()
+                        && let Some((before, after)) = fs::executable_mode_change(
+                            &c.component_type,
+                            &c.source_path,
+                            &c.dest_path,
+                        )?
+                    {
+                        description = format!(
+                            "Executable permission bits: {before:03o} → {after:03o}\n\n{}",
+                            description.replacen(" (identical) ===", " (content unchanged) ===", 1)
+                        );
+                    }
+                    description
                 };
                 self.diff_content = Some(diff);
                 self.diff_scroll = 0;

@@ -210,14 +210,19 @@ pub fn render_map_to_select(f: &mut Frame, app: &App, area: Rect) {
 
 /// Render a syncing spinner overlay.
 pub fn render_syncing(f: &mut Frame, app: &App, area: Rect) {
-    let dialog = centered_rect(35, 5, area);
+    let dialog = centered_rect(50, 5, area);
     f.render_widget(Clear, dialog);
 
+    let message = if app.source_cancelling {
+        "Cancelling source sync..."
+    } else {
+        "Syncing sources..."
+    };
     let spinner = super::get_spinner(app.animation_frame);
     let text = vec![
         Line::from(""),
         Line::from(Span::styled(
-            format!("  {}  Syncing sources...", spinner),
+            format!("  {spinner}  {message}"),
             Style::default().fg(app.theme.accent_secondary()),
         )),
     ];

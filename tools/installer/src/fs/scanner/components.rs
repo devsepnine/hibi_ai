@@ -1,3 +1,5 @@
+use crate::source::GitCacheReadLocks;
+
 use anyhow::Result;
 use std::path::Path;
 
@@ -12,6 +14,7 @@ pub(super) fn scan_flat(
     dest_dir: &Path,
     component_type: ComponentType,
     target_cli: TargetCli,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<Vec<Component>> {
     let mut components = Vec::new();
     scan_directory(
@@ -20,6 +23,7 @@ pub(super) fn scan_flat(
         component_type,
         target_cli,
         &mut components,
+        locks,
     )?;
     Ok(components)
 }
@@ -29,6 +33,7 @@ pub(super) fn scan_components(
     source_dir: &Path,
     dest_dir: &Path,
     target_cli: TargetCli,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<Vec<Component>> {
     let mut components = Vec::new();
 
@@ -40,9 +45,10 @@ pub(super) fn scan_components(
             kind.clone(),
             target_cli,
             &mut components,
+            locks,
         )?;
     }
-    components.extend(scan_special(source_dir, dest_dir, target_cli)?);
+    components.extend(scan_special(source_dir, dest_dir, target_cli, locks)?);
     Ok(components)
 }
 
@@ -50,13 +56,14 @@ pub(crate) fn scan_special(
     source_dir: &Path,
     dest_dir: &Path,
     target: TargetCli,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<Vec<Component>> {
     let mut rows = Vec::new();
     if target == TargetCli::Claude {
-        scan_statusline(source_dir, dest_dir, &mut rows)?;
-        scan_hooks(source_dir, dest_dir, &mut rows)?;
+        scan_statusline(source_dir, dest_dir, &mut rows, locks)?;
+        scan_hooks(source_dir, dest_dir, &mut rows, locks)?;
     }
-    add_config_files(source_dir, dest_dir, target, &mut rows)?;
+    add_config_files(source_dir, dest_dir, target, &mut rows, locks)?;
     Ok(rows)
 }
 
@@ -66,20 +73,19 @@ fn scan_directory(
     component_type: ComponentType,
     target_cli: TargetCli,
     components: &mut Vec<Component>,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<()> {
+    locks.protect_path(source_dir)?;
     if !source_dir.exists() {
         return Ok(());
     }
 
     for entry in super::component_entries(source_dir, &component_type, target_cli) {
         let path = entry.path();
-        if !path.is_file() {
+        if super::is_korean_mirror(&path) || !path.is_file() {
             continue;
         }
-
-        if super::is_korean_mirror(&path) {
-            continue;
-        }
+        locks.protect_path(path)?;
 
         let relative = path.strip_prefix(source_dir)?;
 
@@ -93,7 +99,7 @@ fn scan_directory(
 
         let dest_path = dest_dir.join(relative);
         let name = relative.to_string_lossy().to_string();
-        let status = determine_status(path, &dest_path)?;
+        let status = determine_status(path, &dest_path, locks)?;
 
         components.push(Component::new(
             component_type.clone(),
@@ -111,8 +117,10 @@ fn scan_statusline(
     source_dir: &Path,
     dest_dir: &Path,
     components: &mut Vec<Component>,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<()> {
     let statusline_dir = source_dir.join("statusline");
+    locks.protect_path(&statusline_dir)?;
     if !statusline_dir.exists() {
         return Ok(());
     }
@@ -120,12 +128,13 @@ fn scan_statusline(
     let binary_name = statusline_binary_name();
 
     let binary_path = statusline_dir.join(binary_name);
+    locks.protect_path(&binary_path)?;
     if !binary_path.exists() {
         return Ok(());
     }
 
     let dest_path = dest_dir.join("statusline").join(binary_name);
-    let status = determine_status(&binary_path, &dest_path)?;
+    let status = determine_status(&binary_path, &dest_path, locks)?;
 
     components.push(Component::new(
         ComponentType::Statusline,
@@ -138,8 +147,14 @@ fn scan_statusline(
     Ok(())
 }
 
-fn scan_hooks(source_dir: &Path, dest_dir: &Path, components: &mut Vec<Component>) -> Result<()> {
+fn scan_hooks(
+    source_dir: &Path,
+    dest_dir: &Path,
+    components: &mut Vec<Component>,
+    locks: &mut GitCacheReadLocks,
+) -> Result<()> {
     let hooks_dir = source_dir.join("hooks");
+    locks.protect_path(&hooks_dir)?;
     if !hooks_dir.exists() {
         return Ok(());
     }
@@ -148,11 +163,13 @@ fn scan_hooks(source_dir: &Path, dest_dir: &Path, components: &mut Vec<Component
         let entry = entry?;
         let path = entry.path();
 
-        if !path.is_dir() || crate::fs::is_system_entry(&entry.file_name(), true) {
+        if crate::fs::is_system_entry(&entry.file_name(), true) || !path.is_dir() {
             continue;
         }
+        locks.protect_path(&path)?;
 
         let hook_yaml = path.join("hook.yaml");
+        locks.protect_path(&hook_yaml)?;
         if !hook_yaml.exists() {
             continue;
         }
@@ -165,7 +182,14 @@ fn scan_hooks(source_dir: &Path, dest_dir: &Path, components: &mut Vec<Component
             .and_then(|n| n.to_str())
             .unwrap_or("unknown");
 
-        scan_hook_entry(hook_name, &path, dest_dir, config, components)?;
+        let first = components.len();
+        scan_hook_entry(hook_name, &path, dest_dir, config, components, locks)?;
+        for component in &mut components[first..] {
+            component.hook_definition = Some((
+                hook_yaml.clone(),
+                crate::fs::manifest::content_hash(config_content.as_bytes()),
+            ));
+        }
     }
 
     Ok(())
@@ -178,6 +202,7 @@ fn scan_hook_entry(
     dest_dir: &Path,
     config: HookConfig,
     components: &mut Vec<Component>,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<()> {
     let binary_name = config.binary_name();
 
@@ -197,12 +222,19 @@ fn scan_hook_entry(
         components.push(component);
     } else {
         let binary_path = hook_dir.join(&binary_name);
+        locks.protect_path(&binary_path)?;
         if !binary_path.exists() {
             return Ok(());
         }
 
         let dest_path = dest_dir.join("hooks").join(&binary_name);
-        let status = determine_status(&binary_path, &dest_path)?;
+        let mut status = determine_status(&binary_path, &dest_path, locks)?;
+        if status == InstallStatus::Unchanged
+            && super::super::installer::hook_registration_matches(dest_dir, &config)
+                .is_ok_and(|matches| !matches)
+        {
+            status = InstallStatus::Modified;
+        }
 
         let component = Component::new(
             ComponentType::Hooks,
@@ -223,6 +255,7 @@ fn add_config_files(
     dest_dir: &Path,
     target_cli: TargetCli,
     components: &mut Vec<Component>,
+    locks: &mut GitCacheReadLocks,
 ) -> Result<()> {
     let config_files = match target_cli {
         TargetCli::Claude => vec!["settings.json", "CLAUDE.md"],
@@ -231,12 +264,13 @@ fn add_config_files(
 
     for file in config_files {
         let source_path = source_dir.join(file);
+        locks.protect_path(&source_path)?;
         if source_path.exists() {
             let dest_path = dest_dir.join(file);
             let status = if file == "settings.json" && dest_path.exists() {
                 InstallStatus::Managed
             } else {
-                determine_status(&source_path, &dest_path)?
+                determine_status(&source_path, &dest_path, locks)?
             };
 
             let mut component = Component::new(
@@ -246,9 +280,7 @@ fn add_config_files(
                 dest_path,
                 status,
             );
-            if target_cli == TargetCli::Claude {
-                component.selected = false;
-            }
+            component.selected &= default_selection_allowed(&component, target_cli);
             components.push(component);
         }
     }
@@ -256,7 +288,17 @@ fn add_config_files(
     Ok(())
 }
 
-fn determine_status(source: &Path, dest: &Path) -> Result<InstallStatus> {
+pub(super) fn default_selection_allowed(component: &Component, target: TargetCli) -> bool {
+    component.component_type != ComponentType::ConfigFile || target != TargetCli::Claude
+}
+
+fn determine_status(
+    source: &Path,
+    dest: &Path,
+    locks: &mut GitCacheReadLocks,
+) -> Result<InstallStatus> {
+    locks.protect_path(source)?;
+    locks.protect_path(dest)?;
     if !dest.exists() {
         return Ok(InstallStatus::New);
     }
@@ -305,7 +347,13 @@ mod tests {
             "statusline_linux"
         };
         let mut components = Vec::new();
-        scan_statusline(&source, &dest, &mut components).unwrap();
+        scan_statusline(
+            &source,
+            &dest,
+            &mut components,
+            &mut GitCacheReadLocks::new().unwrap(),
+        )
+        .unwrap();
         assert_eq!(components.len(), 1);
         assert_eq!(components[0].name, expected);
         assert_eq!(components[0].status, InstallStatus::New);
@@ -346,6 +394,7 @@ mod tests {
             ComponentType::Skills,
             TargetCli::Claude,
             &mut out,
+            &mut GitCacheReadLocks::new().unwrap(),
         )
         .unwrap();
 
@@ -378,6 +427,7 @@ mod tests {
             ComponentType::Skills,
             TargetCli::Claude,
             &mut out,
+            &mut GitCacheReadLocks::new().unwrap(),
         )
         .unwrap();
 

@@ -7,7 +7,7 @@ use iced::{Element, Event, Fill, Length, Rectangle, Renderer, Size, Task, Theme,
 
 use super::{Message, runtime::Runtime, theme_button};
 
-pub(super) const HEIGHT: f32 = 52.0;
+pub(super) const HEIGHT: f32 = 44.0;
 
 pub(super) fn settings() -> window::Settings {
     window::Settings {
@@ -117,18 +117,6 @@ pub(super) fn view(state: &Runtime) -> Element<'_, Message> {
     };
     row![
         controls,
-        iced::widget::container(
-            iced::widget::text("HIBI AI")
-                .font(super::fonts::BOLD)
-                .size(16)
-        )
-        .padding(iced::Padding {
-            top: 3.0,
-            right: 24.0,
-            bottom: 3.0,
-            left: 12.0
-        })
-        .style(super::styles::wordmark),
         grip(Fill, Fill, Command::Drag),
         super::appearance::accents(state),
         Space::new().width(10),
@@ -337,7 +325,7 @@ mod tests {
             }
             messages
         };
-        assert!(click(734.0, 7.0).is_empty());
+        assert!(click(734.0, 2.0).is_empty());
         #[cfg(not(target_os = "macos"))]
         {
             assert!(matches!(

@@ -15,7 +15,14 @@ fn cache_only_resolution_returns_while_a_publisher_holds_the_lock() -> Result<()
     let (path, warnings) = std::thread::scope(|scope| {
         scope.spawn(|| {
             let mut warnings = Vec::new();
-            let path = resolve_at(bundled.path(), cache.path(), false, false, &mut warnings);
+            let path = resolve_at(
+                bundled.path(),
+                cache.path(),
+                false,
+                false,
+                None,
+                &mut warnings,
+            );
             let _ = send.send((path, warnings));
         });
         let result = receive.recv_timeout(Duration::from_secs(3));
@@ -25,6 +32,47 @@ fn cache_only_resolution_returns_while_a_publisher_holds_the_lock() -> Result<()
     assert_eq!(path?, bundled.path());
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].contains("cached snapshot is unavailable"));
+    Ok(())
+}
+
+#[test]
+fn cancelled_sync_uses_cached_content_while_the_publisher_lock_is_held() -> Result<()> {
+    let bundled = tempfile::tempdir()?;
+    fs::write(
+        bundled.path().join(BASE),
+        r#"{"schema":1,"generation":1,"commit":"base","minimum_installer":"1.0.0","content_sha256":"","registrations":{},"items":{}}"#,
+    )?;
+    let cache = tempfile::tempdir()?;
+    let publisher = fs::File::create(cache.path().join("sync.lock"))?;
+    publisher.lock()?;
+
+    let (cancel_tx, cancel_rx) = std::sync::mpsc::channel();
+    let (started_tx, started_rx) = std::sync::mpsc::channel();
+    let (result_tx, result_rx) = std::sync::mpsc::channel();
+    let result = std::thread::scope(|scope| {
+        let bundled = bundled.path();
+        let cache = cache.path();
+        scope.spawn(move || {
+            let cancel = super::super::SyncCancellation {
+                receiver: &cancel_rx,
+                requested: std::cell::Cell::new(false),
+            };
+            let _ = started_tx.send(());
+            let mut warnings = Vec::new();
+            let result = resolve_at(bundled, cache, true, true, Some(&cancel), &mut warnings);
+            let _ = result_tx.send((result, warnings));
+        });
+        let result = (|| -> Result<_> {
+            started_rx.recv_timeout(Duration::from_secs(3))?;
+            cancel_tx.send(())?;
+            Ok(result_rx.recv_timeout(Duration::from_secs(3))?)
+        })();
+        drop(publisher);
+        result
+    })?;
+    assert_eq!(result.0?, bundled.path());
+    assert!(result.1.is_empty());
+    assert!(!cache.path().join("active.json").exists());
     Ok(())
 }
 

@@ -79,6 +79,29 @@ fn title_row(app: &App, render: PaneRenderer) -> String {
 fn no_setup(_: &mut App) {}
 
 #[test]
+fn long_sync_results_leave_the_selected_source_visible() {
+    let mut app = fresh_app();
+    app.current_view = View::Sources;
+    app.source_entries = (1..=17)
+        .map(|index| crate::source::SourceEntry::Local {
+            path: format!("/missing/source-{index}").into(),
+            root: None,
+            map_to: None,
+        })
+        .collect();
+    app.source_list_index = 17;
+    app.source_sync_status = Some(crate::app::SyncStatus::Error(
+        (1..=17)
+            .map(|index| format!("Cannot read source {index}"))
+            .collect::<Vec<_>>()
+            .join("; "),
+    ));
+    let frame = paint_at(&app, super::sources::render, 120, 24);
+    assert!((1..24).any(|y| row(&frame, y).contains("/missing/source-17")));
+    assert!((1..24).any(|y| row(&frame, y).contains("[i]Result details")));
+}
+
+#[test]
 fn source_error_scroll_reaches_the_cause_and_clamps_after_resize() {
     let app = fresh_app();
     let message = format!(
@@ -88,7 +111,16 @@ fn source_error_scroll_reaches_the_cause_and_clamps_after_resize() {
     let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(32, 8)).unwrap();
     let mut max_scroll = 0;
     terminal
-        .draw(|f| max_scroll = confirm::render_source_error(f, &app, &message, 0))
+        .draw(|f| {
+            max_scroll = confirm::render_message(
+                f,
+                &app,
+                " Source settings ",
+                &message,
+                0,
+                app.theme.error(),
+            )
+        })
         .unwrap();
     let first = terminal.backend().buffer();
     assert!(row(first, 1).contains("Cannot save source settings"));
@@ -96,7 +128,14 @@ fn source_error_scroll_reaches_the_cause_and_clamps_after_resize() {
     assert!(max_scroll > 0);
     terminal
         .draw(|f| {
-            confirm::render_source_error(f, &app, &message, usize::MAX);
+            confirm::render_message(
+                f,
+                &app,
+                " Source settings ",
+                &message,
+                usize::MAX,
+                app.theme.error(),
+            );
         })
         .unwrap();
     assert!(row(terminal.backend().buffer(), 6).contains("Invalid YAML"));
@@ -104,7 +143,14 @@ fn source_error_scroll_reaches_the_cause_and_clamps_after_resize() {
     let mut wide = ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 20)).unwrap();
     wide.draw(|f| {
         assert_eq!(
-            confirm::render_source_error(f, &app, &message, max_scroll),
+            confirm::render_message(
+                f,
+                &app,
+                " Source settings ",
+                &message,
+                max_scroll,
+                app.theme.error()
+            ),
             0
         );
     })
@@ -225,7 +271,7 @@ fn filter_modal_shows_the_checked_statuses_and_scrolls_to_the_cursor_after_resiz
     app.set_component_filter(ComponentFilter::Installed, true);
     let cursor = FilterChoice::Visibility(HiddenVisibility::Only);
     app.current_view = View::Filters(cursor);
-    let draw: PaneRenderer = |f, app, _| super::draw(f, app);
+    let draw: PaneRenderer = |f, app, _| super::draw(f, app, None);
     let buf = paint_at(&app, draw, 80, 24);
     let lines: String = (0..24).map(|y| row(&buf, y)).collect();
     for label in [

@@ -6,237 +6,198 @@ Example: python tools/installer/tests/cli_smoke.py --binary tools/installer/targ
 """
 
 import argparse
-import errno
-import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
-import pty
-import select
 import shutil
-import signal
-import struct
-import sys
 import subprocess
 import tempfile
-import termios
-import time
+
+from smoke_support import cli, isolated_environment, terminal
+from git_sync_smoke import git_source_sync
+from git_checkout_smoke import git_checkout_configuration
+from git_scopes_smoke import git_split_scopes_and_first_failure
+from git_policy_smoke import git_first_checkout_config_policy
+from git_rescan_smoke import failed_source_rescan
+from git_regressions import (cached_source_allows_an_unrelated_first_check,
+                             config_mode_requires_selection, first_check_allows_workspace,
+                             pager_config_writes)
+from git_inventory_smoke import linked_inventory_never_reads_unpublished_targets
+from git_cleanup_smoke import cleanup_preserves_files_from_unpublished_sources
+from git_ignored_smoke import ignored_links_allow_workspace_during_checkout
+from git_destination_smoke import cleanup_locks_destinations_and_metadata
 
 
-def isolated_environment(home):
-    env = os.environ.copy()
-    for name in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XAUTHORITY", "XDG_RUNTIME_DIR"):
-        env.pop(name, None)
-    env.update(
-        HOME=str(home),
-        USERPROFILE=str(home),
-        XDG_CONFIG_HOME=str(home / ".config"),
-        XDG_CACHE_HOME=str(home / ".cache"),
-        XDG_DATA_HOME=str(home / ".local/share"),
-        TERM="xterm-256color",
-        NO_COLOR="1",
-    )
-    return env
+def mcp_scope_notice(binary, root):
+    home = root / "scope-home"
+    config = home / ".hibi"
+    config.mkdir(parents=True)
+    (config / "sources.yaml").write_text("auto_update: false\nsources: []\n")
+    bundle = root / "scope-bundle"
+    (bundle / "agents").mkdir(parents=True)
+    (bundle / "mcps").mkdir()
+    (bundle / "settings.json").write_text("{}")
+    (bundle / "mcps/mcps.yaml").write_text(
+        "servers:\n  - name: review-demo\n    description: Scope fixture\n"
+        "    command: echo probe\n    category: test\n")
+    registration = "mcps/review-demo"
+    (bundle / "catalog-base.json").write_text(json.dumps({
+        "schema": 1, "generation": 2, "commit": "current", "minimum_installer": "2.5.0",
+        "content_sha256": "", "items": {}, "registrations": {registration: "new"},
+    }))
+    (config / "content.claude.json").write_text(json.dumps({
+        f"{registration}/user": {"generation": 1, "commit": "old", "digest": "old", "local": None},
+    }))
+    (home / ".claude.json").write_text(json.dumps({
+        "mcpServers": {"review-demo": {"type": "stdio", "command": "echo"}},
+    }))
+    env = isolated_environment(home)
+    env.pop("CLAUDE_CONFIG_DIR", None)
+    offer = b"Content updates (1): mcps/review-demo"
+    project_form = b"Local Scope - Project Path"
+    output = terminal(binary, bundle, env, quit_at_picker=True, steps=(
+        (b"Select target", b"\r"),
+        (offer, b"1" + b"l" * 9 + b"2o"),
+        (project_form, b"\r"),
+        (b"MCP scope: local", b"q"),
+    ))
+    assert offer not in output.split(project_form, 1)[1], "Project scope showed the user MCP update"
 
 
-def cli(binary, arguments, cwd, env):
-    result = subprocess.run(
-        [str(binary), *arguments], cwd=cwd, env=env,
-        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        timeout=15, check=False,
-    )
-    assert result.returncode == 0, result.stdout.decode(errors="replace")
-    assert b"\x1b[?1049h" not in result.stdout, "Headless command entered alternate screen"
-    assert b"GUI startup failed" not in result.stdout, result.stdout.decode(errors="replace")
-    return result.stdout
+def tui_sync_result_details(binary, root):
+    home = root / "result-home"
+    config = home / ".hibi"
+    config.mkdir(parents=True)
+    bundle = root / "result-bundle"
+    (bundle / "agents").mkdir(parents=True)
+    (bundle / "settings.json").write_text("{}")
+    missing = root.joinpath(*(["missing" * 18] * 8), "END_OF_SOURCE_PATH")
+    (config / "sources.yaml").write_text(
+        f'auto_update: false\nsources:\n  - type: local\n    path: "{missing}"\n')
+    output = terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, steps=(
+        (b"Select target", b"R"),
+        (b"Local source directory does not exist", b"i"),
+        (b"Source sync result", b"j" * 20),
+        (b"END_OF_SOURCE_PATH", b"\rqq"),
+    ))
+    footer = output.split(b"Source sync result", 1)[0]
+    assert b"[i]Result details" in footer and b"END_OF_SOURCE_PATH" not in footer
+
+    (config / "sources.yaml").write_text("auto_update: false\nsources: []\n")
+    output = terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, steps=(
+        (b"Select target", b"R"),
+        (b"[i]Result details", b"i"),
+        (b"Source sync result", b"\rqq"),
+    ))
+    assert b"bundled: local" in output.split(b"Source sync result", 1)[1]
+
+    paths = [root / f"missing-source-{index}" for index in range(16)]
+    paths.append(root / "VISIBLELASTROW")
+    (config / "sources.yaml").write_text("auto_update: false\nsources:\n" + "".join(
+        f'  - type: local\n    path: "{path}"\n' for path in paths))
+    terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, size=(24, 120), steps=(
+        (b"Select target", b"R"),
+        (b"[i]Result details", b"j" * 17),
+        (b"VISIBLELASTROW", b"qq"),
+    ))
+    paths = [*paths[:5], Path("/dev/null/ZZZZZZZZZZZZ")]
+    (config / "sources.yaml").write_text("auto_update: false\nsources:\n" + "".join(
+        f'  - type: local\n    path: "{path}"\n' for path in paths))
+    terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, size=(24, 120), steps=(
+        (b"Select target", b"\r"),
+        (b"Selected Claude Code", b"R"),
+        (b"Source sync errors", b"U"),
+        (b"Source update details", b"j" * 40),
+        (b"ZZZZZZZZZZZZ", b"\rqq"),
+    ))
 
 
-def git_source_sync(binary, root):
-    home = root / "git-home"
-    sources = home / ".hibi/sources.yaml"
-    sources.parent.mkdir(parents=True)
-    remote = root / "git-remote"
-    remote.mkdir()
-    config = home / "gitconfig"
-    clean = {k: v for k, v in isolated_environment(home).items() if not k.startswith("GIT_")}
-    env = dict(clean, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=str(config),
-               GIT_ALLOW_PROTOCOL="file", GIT_AUTHOR_NAME="Hibi test", GIT_AUTHOR_EMAIL="test@example.invalid",
+def git_mode_only_update(binary, root):
+    home = root / "mode-home"
+    config = home / ".hibi"
+    config.mkdir(parents=True)
+    bundle = root / "mode-bundle"
+    remote = root / "mode-remote"
+    for path in (bundle, remote):
+        (path / "agents").mkdir(parents=True)
+    (bundle / "settings.json").write_text("{}")
+    path = remote / "agents" / "mode-probe.md"
+    path.write_text("---\nname: mode-probe\ndescription: Executable mode fixture\n---\n")
+    path.chmod(0o644)
+    url = "https://example.invalid/mode.git"
+    (config / "sources.yaml").write_text(f"auto_update: false\nsources:\n  - type: git\n    url: {url}\n")
+    env = isolated_environment(home)
+    env.pop("CLAUDE_CONFIG_DIR", None)
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=str(home / "gitconfig"),
+               GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_COUNT="1",
+               GIT_CONFIG_KEY_0=f"url.{remote.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0=url,
+               GIT_AUTHOR_NAME="Hibi test", GIT_AUTHOR_EMAIL="test@example.invalid",
                GIT_COMMITTER_NAME="Hibi test", GIT_COMMITTER_EMAIL="test@example.invalid")
 
-    def git(*arguments, data=None):
-        return subprocess.check_output(["git", *arguments], cwd=remote, env=env, input=data, timeout=15).strip()
+    def git(*args):
+        subprocess.run(["git", *args], cwd=remote, env=env, check=True, capture_output=True, timeout=15)
 
-    git("init", "-q", "-b", "first")
-    for branch in ("first", "second"):
-        blob = git("hash-object", "-w", "--stdin", data=f"{branch}\n".encode())
-        tree = git("mktree", data=b"100644 blob " + blob + b"\tAGENTS.md\n")
-        revision = git("commit-tree", os.fsdecode(tree), "-m", branch)
-        git("update-ref", f"refs/heads/{branch}", os.fsdecode(revision))
-    url = "https://example.invalid/hibi-fixture.git"
-    git("config", "--file", str(config), "clone.defaultRemoteName", "upstream")
-    launcher = root / "launcher"
-    git("init", "-q", "-b", "main", launcher)
-    (launcher / "agents").mkdir()
-    (launcher / "settings.json").write_text("{}")
-    marker = launcher / "AGENTS.md"
-    marker.write_text("committed")
-    git("-C", launcher, "add", marker)
-    git("-C", launcher, "commit", "-qm", "launcher")
-    marker.write_text("staged")
-    git("-C", launcher, "add", marker)
-    marker.write_text("unstaged")
-    git("-C", launcher, "remote", "add", "origin", url)
-    git_dir = launcher / ".git"
-    sync_env = dict(env, GIT_DIR=str(git_dir), GIT_COMMON_DIR=str(git_dir), GIT_WORK_TREE=str(launcher),
-                    GIT_INDEX_FILE=str(git_dir / "index"), GIT_OBJECT_DIRECTORY=str(git_dir / "objects"),
-                    GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{remote.as_uri()}.insteadOf",
-                    GIT_CONFIG_VALUE_0=url)
-
-    def launcher_files():
-        return {p.relative_to(launcher): p.read_bytes() for p in launcher.rglob("*") if p.is_file()}
-
-    original = launcher_files()
-    git("tag", "first", "refs/heads/second")
-    git("tag", "lightweight", "refs/heads/first")
-    git("tag", "-a", "annotated", "-m", "fixture", "refs/heads/second")
-    sources.write_text(f"auto_update: false\nsources:\n  - type: git\n    url: {url}\n"
-                       + "".join(f"  - type: git\n    url: {url}\n    branch: {ref}\n"
-                                 for ref in ("first", "lightweight", "annotated")))
-    cli(binary, ["--sync"], launcher, sync_env)
-    assert launcher_files() == original, "Cloning changed the launching repository"
-    cache = home / ".hibi/cache/git"
-
-    def checkout(ref):
-        key = hashlib.sha256(json.dumps([url, ref], separators=(",", ":")).encode()).hexdigest()
-        return cache / key
-
-    def cached(ref):
-        return (checkout(ref) / "AGENTS.md").read_text().strip()
-
-    assert [cached(ref) for ref in (None, "first", "lightweight", "annotated")] == [
-        "first", "first", "first", "second"]
-    default = checkout(None)
-    timestamp = default / ".hibi_last_fetch"
-    assert timestamp.read_text().isdigit()
-    timestamp.unlink()
-    timestamp.symlink_to("AGENTS.md")
-    include = default / ".git" / "remote.inc"
-    for field in ("url", "fetch"):
-        key = f"remote.upstream.{field}"
-        value = os.fsdecode(git("-C", default, "config", "--get", key))
-        git("config", "--file", include, key, value)
-    git("-C", default, "config", "--remove-section", "remote.upstream")
-    git("-C", default, "config", "include.path", include.name)
-    git("-C", default, "remote", "add", "origin", (root / "unrelated-remote").as_uri())
-    git("-C", default, "remote", "set-url", "--add", "origin", url)
-    git("symbolic-ref", "HEAD", "refs/heads/second")
-    git("tag", "-f", "lightweight", "refs/heads/second")
-    git("tag", "-fa", "annotated", "-m", "updated", "refs/heads/first")
-    cli(binary, ["--sync"], launcher, sync_env)
-    assert launcher_files() == original, "Refreshing a cache changed the launching repository"
-    assert [cached(ref) for ref in (None, "first", "lightweight", "annotated")] == [
-        "second", "first", "second", "first"]
-    assert not timestamp.is_symlink() and timestamp.read_text().isdigit()
-
-    legacy = cache.parent / "example.invalid_hibi-fixture"
-    checkout("first").rename(legacy)
-    remote.rename(root / "unavailable")
-    sources.write_text(f"sources:\n  - type: git\n    url: {url}\n    branch: first\n")
-    offline = subprocess.run([binary, "--sync"], cwd=launcher, env=sync_env, capture_output=True, timeout=15)
-    assert offline.returncode != 0 and b"stale" in offline.stdout, offline.stdout + offline.stderr
-    assert (legacy / "AGENTS.md").read_text().strip() == "first"
-    assert launcher_files() == original, "Falling back to a legacy cache changed the launching repository"
+    git("init", "-qb", "main")
+    git("add", ".")
+    git("commit", "-qm", "regular file")
+    cli(binary, ["--sync"], bundle, env)
+    terminal(binary, bundle, env, quit_at_picker=True, steps=(
+        (b"Select target", b"\r"),
+        (b"mode-probe.md", b"i"),
+        (b"Status refresh complete!", b"qq"),
+    ))
+    installed = home / ".claude" / "agents" / path.name
+    assert installed.stat().st_mode & 0o111 == 0
+    path.chmod(0o755)
+    git("add", ".")
+    git("commit", "-qm", "change only the executable bit")
+    output = terminal(binary, bundle, env, quit_at_picker=True, steps=(
+        (b"Select target", b"\r"),
+        (b"mode-probe.md", b"R"),
+        (b"Source changes are ready to review", b"d"),
+        (b"Executable permission bits", b"qqq"),
+    ))
+    assert b"(identical)" not in output.split(b"Executable permission bits", 1)[1]
+    assert installed.stat().st_mode & 0o111 == 0
+    terminal(binary, bundle, env, quit_at_picker=True, steps=(
+        (b"Select target", b"\r"),
+        (b"mode-probe.md", b"i"),
+        (b"Status refresh complete!", b"qq"),
+    ))
+    assert installed.stat().st_mode & 0o111 == 0o111
 
 
-def terminal(binary, cwd, env, quit_at_picker=False):
-    master, slave = pty.openpty()
-    before = termios.tcgetattr(slave)
-    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
-    process = None
-    output = bytearray()
-    sent_quit = False
-
-    def establish_terminal():
-        os.setsid()
-        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
-
-    try:
-        command = [str(binary), "--tui"]
-        if os.uname().sysname == "Darwin":
-            # Darwin revokes the slave PTY when its session leader exits.
-            # Keep the session alive until the child's terminal flags are checked.
-            command = [sys.executable, "-c", """
-import subprocess, sys, termios
-before = termios.tcgetattr(0)
-result = subprocess.run(sys.argv[1:]).returncode
-after = termios.tcgetattr(0)
-# PENDIN is the Darwin kernel's pending input state after cooked mode resumes.
-before[3] &= ~termios.PENDIN
-after[3] &= ~termios.PENDIN
-sys.exit(result if before == after else 90)
-""", *command]
-        process = subprocess.Popen(
-            command, cwd=cwd, env=env,
-            stdin=slave, stdout=slave, stderr=slave,
-            close_fds=True, preexec_fn=establish_terminal,
+def check_headless_commands(copied, isolated, env, repository, results):
+    gui_enabled = False
+    for name, arguments, expected in (
+        ("help_without_display", ["--help"], b"Usage: hibi"),
+        ("version_without_display", ["--version"], b"hibi "),
+        ("help_precedes_sync_and_terminal", ["--sync", "--tui", "--help"], b"Usage: hibi"),
+        ("version_precedes_sync", ["--sync", "--version"], b"hibi "),
+    ):
+        output = cli(copied, arguments, isolated, env)
+        assert expected in output, output.decode(errors="replace")
+        if arguments == ["--help"]:
+            gui_enabled = b"launch the desktop installer" in output
+        if "precedes" in name:
+            assert b"Syncing sources" not in output
+        results.append({"test": name, "status": "passed"})
+    if gui_enabled:
+        licenses = cli(copied, ["--font-licenses"], isolated, env)
+        expected = repository / "tools/installer/assets/fonts/FONT-LICENSES.txt"
+        assert licenses.splitlines() == expected.read_bytes().splitlines()
+        results.append({"test": "bundled_font_notices_without_display", "status": "passed"})
+    if gui_enabled and os.uname().sysname == "Linux":
+        result = subprocess.run(
+            [str(copied)], cwd=isolated, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15, check=False,
         )
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline:
-            readable, _, _ = select.select([master], [], [], .1)
-            if readable:
-                try:
-                    chunk = os.read(master, 65536)
-                except OSError as error:
-                    if error.errno != errno.EIO:
-                        raise
-                    chunk = b""
-                output.extend(chunk)
-                if b"\x1b]11;?" in chunk:
-                    os.write(master, b"\x1b]11;rgb:1e1e/1e1e/2e2e\x1b\\")
-                if quit_at_picker and not sent_quit and b"Select target" in output:
-                    os.write(master, b"q")
-                    sent_quit = True
-            if process.poll() is not None:
-                # Read all final escape sequences written immediately before exit.
-                while select.select([master], [], [], 0)[0]:
-                    try:
-                        chunk = os.read(master, 65536)
-                    except OSError as error:
-                        if error.errno != errno.EIO:
-                            raise
-                        break
-                    if not chunk:
-                        break
-                    output.extend(chunk)
-                break
-        else:
-            raise AssertionError("Terminal command did not exit within 15 seconds: "
-                                 + output.decode(errors="replace")[-1200:])
-
-        result = bytes(output)
-        if os.uname().sysname == "Darwin":
-            assert process.returncode != 90, result.decode(errors="replace")[-1800:]
-        else:
-            assert termios.tcgetattr(slave) == before, "Terminal input flags were not restored"
-        assert b"\x1b[?1049h" in result, "Terminal never entered alternate screen"
-        assert b"\x1b[?1049l" in result, "Terminal never left alternate screen"
-        assert b"\x1b[?25h" in result, "Cursor visibility was not restored"
-        if quit_at_picker:
-            assert sent_quit, "CLI picker was never rendered"
-            assert process.returncode == 0, result.decode(errors="replace")[-1200:]
-        else:
-            assert process.returncode != 0, "Initialization failure returned exit status zero"
-            assert b"Cannot find source directory" in result, result.decode(errors="replace")[-1200:]
-        return result
-    finally:
-        if process is not None and process.poll() is None:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.wait(timeout=5)
-        if os.uname().sysname != "Darwin":
-            termios.tcsetattr(slave, termios.TCSANOW, before)
-        os.close(master)
-        os.close(slave)
+        assert result.returncode != 0, "Headless GUI startup unexpectedly succeeded"
+        assert b"--tui" in result.stdout, result.stdout.decode(errors="replace")
+        assert b"panicked" not in result.stdout.lower(), result.stdout.decode(errors="replace")
+        results.append({"test": "headless_gui_reports_terminal_guidance_without_panic", "status": "passed"})
+    else:
+        results.append({"test": "headless_gui_reports_terminal_guidance_without_panic", "status": "skipped"})
 
 
 def main():
@@ -256,36 +217,7 @@ def main():
         copied = isolated / "hibi"
         shutil.copy2(binary, copied)
         env = isolated_environment(home)
-        gui_enabled = False
-        for name, arguments, expected in (
-            ("help_without_display", ["--help"], b"Usage: hibi"),
-            ("version_without_display", ["--version"], b"hibi "),
-            ("help_precedes_sync_and_terminal", ["--sync", "--tui", "--help"], b"Usage: hibi"),
-            ("version_precedes_sync", ["--sync", "--version"], b"hibi "),
-        ):
-            output = cli(copied, arguments, isolated, env)
-            assert expected in output, output.decode(errors="replace")
-            if arguments == ["--help"]:
-                gui_enabled = b"launch the desktop installer" in output
-            if "precedes" in name:
-                assert b"Syncing sources" not in output
-            results.append({"test": name, "status": "passed"})
-        if gui_enabled:
-            licenses = cli(copied, ["--font-licenses"], isolated, env)
-            expected = repository / "tools/installer/assets/fonts/FONT-LICENSES.txt"
-            assert licenses.splitlines() == expected.read_bytes().splitlines()
-            results.append({"test": "bundled_font_notices_without_display", "status": "passed"})
-        if gui_enabled and os.uname().sysname == "Linux":
-            result = subprocess.run(
-                [str(copied)], cwd=isolated, env=env, stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15, check=False,
-            )
-            assert result.returncode != 0, "Headless GUI startup unexpectedly succeeded"
-            assert b"--tui" in result.stdout, result.stdout.decode(errors="replace")
-            assert b"panicked" not in result.stdout.lower(), result.stdout.decode(errors="replace")
-            results.append({"test": "headless_gui_reports_terminal_guidance_without_panic", "status": "passed"})
-        else:
-            results.append({"test": "headless_gui_reports_terminal_guidance_without_panic", "status": "skipped"})
+        check_headless_commands(copied, isolated, env, repository, results)
         output = cli(copied, ["--sync"], repository, env)
         assert b"bundled: local" in output, output.decode(errors="replace")
         results.append({"test": "sync_with_isolated_home", "status": "passed"})
@@ -301,7 +233,37 @@ def main():
         sources.unlink()
         results.append({"test": "sync_reports_a_failed_source", "status": "passed"})
         git_source_sync(copied, root)
-        results.append({"test": "manual_sync_refreshes_distinct_git_refs_in_isolated_checkouts", "status": "passed"})
+        git_checkout_configuration(copied, root)
+        git_split_scopes_and_first_failure(copied, root)
+        git_first_checkout_config_policy(copied, root)
+        failed_source_rescan(copied, root)
+        mcp_scope_notice(copied, root)
+        tui_sync_result_details(copied, root)
+        git_mode_only_update(copied, root)
+        first_check_allows_workspace(copied, root)
+        cached_source_allows_an_unrelated_first_check(copied, root)
+        pager_config_writes(copied, root)
+        config_mode_requires_selection(copied, root)
+        linked_inventory_never_reads_unpublished_targets(copied, root)
+        cleanup_preserves_files_from_unpublished_sources(copied, root)
+        ignored_links_allow_workspace_during_checkout(copied, root)
+        cleanup_locks_destinations_and_metadata(copied, root)
+        results.append({"test": "git_sync_and_tui_update_notice_lifecycle", "status": "passed"})
+        results.append({"test": "git_checkout_retains_filters_hooks_and_template_links", "status": "passed"})
+        results.append({"test": "git_sync_preserves_config_scopes_and_failed_first_checkout", "status": "passed"})
+        results.append({"test": "git_first_checkout_honors_config_scope_and_relative_hooks", "status": "passed"})
+        results.append({"test": "tui_sync_update_and_concurrent_cancel_recovery", "status": "passed"})
+        results.append({"test": "tui_mcp_scope_refreshes_update_notice", "status": "passed"})
+        results.append({"test": "tui_sync_result_shows_the_entire_error", "status": "passed"})
+        results.append({"test": "git_sync_reviews_and_installs_executable_mode_changes", "status": "passed"})
+        results.append({"test": "first_git_check_allows_workspace", "status": "passed"})
+        results.append({"test": "cached_source_allows_unrelated_first_check", "status": "passed"})
+        results.append({"test": "pager_config_writes_commit_and_rollback", "status": "passed"})
+        results.append({"test": "claude_config_mode_requires_selection", "status": "passed"})
+        results.append({"test": "linked_inventory_never_reads_unpublished_targets", "status": "passed"})
+        results.append({"test": "cleanup_preserves_files_from_unpublished_sources", "status": "passed"})
+        results.append({"test": "ignored_links_allow_workspace_during_checkout", "status": "passed"})
+        results.append({"test": "cleanup_locks_destinations_and_metadata", "status": "passed"})
         failure = terminal(copied, isolated, env)
         results.append({"test": "tui_initialization_failure_restores_terminal", "status": "passed"})
         success = terminal(copied, repository, env, quit_at_picker=True)

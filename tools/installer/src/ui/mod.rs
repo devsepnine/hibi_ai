@@ -1,6 +1,6 @@
 mod cli_selection;
 mod confirm;
-pub(crate) use confirm::{removal_scroll_limit, render_source_error};
+pub(crate) use confirm::{removal_scroll_limit, render_message};
 pub(crate) mod confirm_hide;
 mod diff;
 mod env_input;
@@ -25,7 +25,7 @@ use ratatui::{
 };
 
 use ratatui::style::Style;
-use ratatui::text::Span;
+use ratatui::text::{Line, Span};
 
 use crate::app::{App, FocusArea, Tab, View};
 use crate::theme::Theme;
@@ -75,7 +75,7 @@ pub fn get_spinner(frame: usize) -> &'static str {
     SPINNER_FRAMES[frame % SPINNER_FRAMES.len()]
 }
 
-pub fn draw(f: &mut Frame, app: &App) {
+pub fn draw(f: &mut Frame, app: &App, source_notice: Option<&str>) {
     use ratatui::style::Style;
 
     // Clear entire background with theme color
@@ -89,11 +89,22 @@ pub fn draw(f: &mut Frame, app: &App) {
         f.area(),
     );
 
-    if render_full_screen(f, app) {
+    let mut area = f.area();
+    if let Some(notice) = source_notice {
+        let [content, footer] =
+            Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(area);
+        let notice = Line::styled(
+            format!("[U] Details  [R] Sync  {notice}"),
+            Style::default().fg(app.theme.warning()),
+        );
+        f.render_widget(notice, footer);
+        area = content;
+    }
+    if render_full_screen(f, app, area) {
         return;
     }
 
-    let status_rows = status_message_rows(app, f.area());
+    let status_rows = status_message_rows(app, area);
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -101,7 +112,7 @@ pub fn draw(f: &mut Frame, app: &App) {
             Constraint::Min(0),                  // Content
             Constraint::Length(3 + status_rows), // Status bar
         ])
-        .split(f.area());
+        .split(area);
 
     tabs::render(f, app, chunks[0]);
     render_content_pane(f, app, chunks[1]);
@@ -129,8 +140,7 @@ pub fn draw(f: &mut Frame, app: &App) {
 ///
 /// Every Sources arm repaints the list beneath its wizard step, because the step
 /// is an overlay on that list rather than a screen of its own.
-fn render_full_screen(f: &mut Frame, app: &App) -> bool {
-    let area = f.area();
+fn render_full_screen(f: &mut Frame, app: &App, area: Rect) -> bool {
     match app.current_view {
         View::CliSelection => cli_selection::render(f, app, area),
         View::Loading => render_loading_screen(f, app),
@@ -315,9 +325,13 @@ fn render_status_bar(f: &mut Frame, app: &App, area: Rect) {
     } else {
         status_help(app)
     };
-    let status = app.status_message.as_deref().unwrap_or("");
+    let status = status_text(app);
     let status_rows = area.height.saturating_sub(3);
-    let inline_status = if status_rows == 0 { status } else { "" };
+    let inline_status = if status_rows == 0 {
+        status.as_str()
+    } else {
+        ""
+    };
     let version = crate::fs::VERSION;
 
     let spans = vec![
@@ -360,13 +374,26 @@ fn render_status_bar(f: &mut Frame, app: &App, area: Rect) {
         ));
     }
     let lines = std::iter::once(Line::from(all_spans)).chain(
-        status_lines(status, area.width)
+        status_lines(&status, area.width)
             .take(usize::from(status_rows))
             .map(|line| Line::styled(line, Style::default().fg(app.theme.warning()))),
     );
     let paragraph = Paragraph::new(lines.collect::<Vec<_>>()).block(block);
 
     f.render_widget(paragraph, area);
+}
+
+fn status_text(app: &App) -> String {
+    let workspace = app
+        .workspace_update_notice
+        .as_deref()
+        .filter(|_| app.current_view == View::List);
+    app.status_message
+        .as_deref()
+        .into_iter()
+        .chain(workspace)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn status_lines(status: &str, width: u16) -> impl Iterator<Item = String> + '_ {
@@ -381,8 +408,8 @@ fn status_message_rows(app: &App, area: Rect) -> u16 {
     if area.height < 12 {
         return 0;
     }
-    let status = app.status_message.as_deref().unwrap_or("");
-    status_lines(status, area.width)
+    let status = status_text(app);
+    status_lines(&status, area.width)
         .take(MAX_STATUS_ROWS)
         .count() as u16
 }

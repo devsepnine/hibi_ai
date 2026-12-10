@@ -9,6 +9,87 @@ use crate::target::TargetCli;
 use anyhow::Result;
 use std::process::{Command, Stdio};
 
+pub(crate) fn source_fingerprint(path: &std::path::Path) -> Result<[u8; 32]> {
+    use anyhow::Context;
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    anyhow::ensure!(
+        path.is_file(),
+        "Git source is no longer a regular file: {}",
+        path.display()
+    );
+    let mut file = std::fs::File::open(path)
+        .with_context(|| format!("Cannot read source file {}", path.display()))?;
+    let mut hash = Sha256::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        hash.update((file.metadata()?.permissions().mode() & 0o111).to_le_bytes());
+    }
+    let mut buffer = [0u8; 8192];
+    loop {
+        let len = file.read(&mut buffer)?;
+        if len == 0 {
+            break;
+        }
+        hash.update(&buffer[..len]);
+    }
+    Ok(hash.finalize().into())
+}
+
+pub(crate) fn verify_source_fingerprint(path: &std::path::Path, expected: [u8; 32]) -> Result<()> {
+    anyhow::ensure!(
+        source_fingerprint(path)? == expected,
+        "Git source changed since it was listed: {}",
+        path.display()
+    );
+    Ok(())
+}
+
+pub(crate) fn verify_hook_definition(path: &std::path::Path, expected: &str) -> Result<()> {
+    use anyhow::Context;
+    let content = std::fs::read(path)
+        .with_context(|| format!("Cannot read listed Git hook definition: {}", path.display()))?;
+    anyhow::ensure!(
+        manifest::content_hash(&content) == expected,
+        "Git hook definition changed since it was listed: {}",
+        path.display()
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+pub(crate) fn forces_executable_mode(
+    kind: &crate::component::ComponentType,
+    source: &std::path::Path,
+) -> bool {
+    *kind == crate::component::ComponentType::Statusline
+        || source
+            .extension()
+            .is_some_and(|extension| extension == "sh")
+}
+
+pub(crate) fn executable_mode_change(
+    _kind: &crate::component::ComponentType,
+    _source: &std::path::Path,
+    _dest: &std::path::Path,
+) -> Result<Option<(u32, u32)>> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let before = std::fs::metadata(_dest)?.permissions().mode() & 0o111;
+        let after = if forces_executable_mode(_kind, _source) {
+            0o111
+        } else {
+            std::fs::metadata(_source)?.permissions().mode() & 0o111
+        };
+        return Ok((before != after).then_some((before, after)));
+    }
+    #[cfg(not(unix))]
+    Ok(None)
+}
+
 fn is_system_entry(name: &std::ffi::OsStr, is_dir: bool) -> bool {
     let name = name.as_encoded_bytes();
     let metadata: &[&[u8]] = if is_dir {

@@ -1,3 +1,5 @@
+use crate::source::GitCacheReadLocks;
+
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use anyhow::Result;
@@ -12,6 +14,8 @@ pub(crate) struct ProcessingChannels {
     cancel_rx: Receiver<()>,
     pub(super) current_cancel_tx: Sender<()>,
     pub(super) processing_active: bool,
+    pub(super) git_batch_pending: Option<Receiver<Result<GitCacheReadLocks>>>,
+    pub(super) git_batch_locks: Option<GitCacheReadLocks>,
     pub(crate) refresh_tx: Sender<Result<RefreshResult>>,
     pub(crate) refresh_rx: Receiver<Result<RefreshResult>>,
     pub(super) preflight_tx: Sender<Result<()>>,
@@ -34,6 +38,8 @@ impl ProcessingChannels {
             cancel_rx,
             current_cancel_tx,
             processing_active: false,
+            git_batch_pending: None,
+            git_batch_locks: None,
             refresh_tx,
             refresh_rx,
             preflight_tx,

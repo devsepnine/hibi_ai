@@ -16,7 +16,9 @@ use std::path::{Path, PathBuf};
 
 use crate::component::{Component, ComponentType};
 use crate::fs::{create_cli_command, run_with_timeout};
+use crate::source::{GitCacheReadLocks, GitCacheWriteLocks};
 use crate::target::TargetCli;
+pub(crate) use settings::{hook_receipt_is_outdated, hook_registration_matches};
 use settings::{
     register_hook_in_settings, register_output_style_in_settings, register_statusline_in_settings,
     unregister_hook_from_settings, unregister_output_style_if_matches,
@@ -77,26 +79,33 @@ pub(crate) fn preflight_cli_available(target_cli: TargetCli) -> Result<()> {
 
 /// Automatically clean up deprecated hooks that are already installed.
 /// Returns a list of hook names that were cleaned up.
-pub fn auto_cleanup_deprecated_hooks(source_dir: &Path, dest_dir: &Path) -> Vec<String> {
+pub fn auto_cleanup_deprecated_hooks(
+    source_dir: &Path,
+    dest_dir: &Path,
+    locks: &mut GitCacheReadLocks,
+) -> Result<Vec<String>> {
     let hooks_dir = source_dir.join("hooks");
+    locks.protect_path(&hooks_dir)?;
     if !hooks_dir.exists() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
 
     let mut cleaned = Vec::new();
 
     let entries = match std::fs::read_dir(&hooks_dir) {
         Ok(e) => e,
-        Err(_) => return Vec::new(),
+        Err(_) => return Ok(Vec::new()),
     };
 
     for entry in entries.filter_map(|e| e.ok()) {
         let path = entry.path();
-        if !path.is_dir() || super::is_system_entry(&entry.file_name(), true) {
+        if super::is_system_entry(&entry.file_name(), true) || !path.is_dir() {
             continue;
         }
+        locks.protect_path(&path)?;
 
         let hook_yaml = path.join("hook.yaml");
+        locks.protect_path(&hook_yaml)?;
         if !hook_yaml.exists() {
             continue;
         }
@@ -116,10 +125,18 @@ pub fn auto_cleanup_deprecated_hooks(source_dir: &Path, dest_dir: &Path) -> Vec<
 
         let binary_name = config.binary_name();
         let dest_path = dest_dir.join("hooks").join(&binary_name);
-
+        let _destination = registered_removal_locks(&dest_path)?;
         if !dest_path.exists() {
             continue;
         }
+        let settings_path = dest_dir.join("settings.json");
+        let mut settings_reads = GitCacheReadLocks::new()?;
+        settings_reads.protect_path(&settings_path)?;
+        let settings_exists = settings_path.try_exists()?;
+        drop(settings_reads);
+        let _records = settings_exists
+            .then(|| settings::lock_hook_records(dest_dir, &config.hook_command_path(dest_dir)))
+            .transpose()?;
 
         if remove_registered_file(&dest_path, || {
             unregister_hook_from_settings(dest_dir, &config)
@@ -130,13 +147,19 @@ pub fn auto_cleanup_deprecated_hooks(source_dir: &Path, dest_dir: &Path) -> Vec<
         }
     }
 
-    cleaned
+    Ok(cleaned)
 }
 
 pub fn install_component(component: &Component, _source_dir: &Path, dest_dir: &Path) -> Result<()> {
     if let Some(reason) = component.status.blocking_reason() {
         anyhow::bail!("{reason}");
     }
+    let mut source_reads = GitCacheReadLocks::new()?;
+    source_reads.protect_path(&component.source_path)?;
+    if let Some((definition, _)) = &component.hook_definition {
+        source_reads.protect_path(definition)?;
+    }
+    let _destination = component_write_locks(component)?;
     if let Some(expected) = &component.listed_file {
         use crate::component::ListedFile;
         let matches = match (expected, std::fs::read(&component.dest_path)) {
@@ -160,6 +183,11 @@ pub fn install_component(component: &Component, _source_dir: &Path, dest_dir: &P
     }
     match &component.component_type {
         ComponentType::Hooks => {
+            if component.git_fingerprint().is_some()
+                && let Some((path, expected)) = &component.hook_definition
+            {
+                super::verify_hook_definition(path, expected)?;
+            }
             if let Some(config) = &component.hook_config {
                 if config.is_deprecated() {
                     anyhow::bail!(
@@ -167,7 +195,14 @@ pub fn install_component(component: &Component, _source_dir: &Path, dest_dir: &P
                         component.name
                     );
                 }
-                install_registered_file(component, || register_hook_in_settings(dest_dir, config))?;
+                install_registered_file(component, || {
+                    register_hook_in_settings(
+                        dest_dir,
+                        &component.name,
+                        config,
+                        component.hook_inventory.as_deref(),
+                    )
+                })?;
             } else {
                 copy_file(component)?;
             }
@@ -196,6 +231,17 @@ pub fn remove_component(component: &Component, dest_dir: &Path) -> Result<()> {
         component.is_remove_eligible(),
         "Select settings to remove individually"
     );
+    let _destination = if matches!(
+        component.component_type,
+        ComponentType::Hooks | ComponentType::OutputStyles | ComponentType::Statusline
+    ) {
+        registered_removal_locks(&component.dest_path)?
+    } else {
+        GitCacheWriteLocks::with_reads(
+            &[&component.dest_path],
+            &[component_parent(&component.dest_path)?],
+        )?
+    };
     match &component.component_type {
         ComponentType::Hooks => remove_registered_file(&component.dest_path, || {
             if let Some(config) = &component.hook_config {
@@ -219,7 +265,30 @@ pub fn remove_component(component: &Component, dest_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn lock_registered_files(path: &Path) -> Result<std::fs::File> {
+fn component_write_locks(component: &Component) -> Result<GitCacheWriteLocks> {
+    let registered = match component.component_type {
+        ComponentType::Hooks => component.hook_config.is_some(),
+        ComponentType::OutputStyles | ComponentType::Statusline => true,
+        _ => false,
+    };
+    if !registered {
+        return GitCacheWriteLocks::new(&[&component.dest_path]);
+    }
+    let parent = component_parent(&component.dest_path)?;
+    GitCacheWriteLocks::new(&[
+        &component.dest_path,
+        parent,
+        &parent.join(".hibi-component.lock"),
+    ])
+}
+
+fn registered_removal_locks(path: &Path) -> Result<GitCacheWriteLocks> {
+    let parent = component_parent(path)?;
+    GitCacheWriteLocks::with_reads(&[path], &[parent, &parent.join(".hibi-component.lock")])
+}
+
+fn lock_registered_files(path: &Path) -> Result<(std::fs::File, GitCacheWriteLocks)> {
+    let cache = registered_removal_locks(path)?;
     let parent = component_parent(path)?;
     std::fs::create_dir_all(parent)?;
     // Install and removal need to serialize the file change together with registration.
@@ -231,7 +300,7 @@ fn lock_registered_files(path: &Path) -> Result<std::fs::File> {
         .open(parent.join(".hibi-component.lock"))
         .with_context(|| format!("Cannot open component lock in {}", parent.display()))?;
     lock.lock().context("Cannot lock registered components")?;
-    Ok(lock)
+    Ok((lock, cache))
 }
 
 fn resolve_write_target(path: &Path) -> Result<PathBuf> {
@@ -260,6 +329,7 @@ fn install_registered_file(
     component: &Component,
     register: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
+    let _cache = component_write_locks(component)?;
     let _lock = lock_registered_files(&component.dest_path)?;
     let target = resolve_write_target(&component.dest_path)?;
     let parent = target
@@ -321,6 +391,7 @@ fn install_registered_file(
 }
 
 fn remove_registered_file(path: &Path, unregister: impl FnOnce() -> Result<()>) -> Result<()> {
+    let _cache = registered_removal_locks(path)?;
     let _lock = lock_registered_files(path)?;
     let metadata = match std::fs::symlink_metadata(path) {
         Ok(metadata) => metadata,
@@ -386,16 +457,18 @@ fn copy_file(component: &Component) -> Result<()> {
 fn copy_component_to(component: &Component, destination: &Path) -> Result<()> {
     // Copy file
     std::fs::copy(&component.source_path, destination)?;
+    if let Some(expected) = component.git_fingerprint() {
+        anyhow::ensure!(
+            super::source_fingerprint(destination)? == expected,
+            "Git source changed during installation: {}",
+            component.source_path.display()
+        );
+    }
 
     // Set executable permission for shell scripts (Unix only).
     // On Windows, .sh scripts are executed via Git Bash; .exe hooks are already executable.
     #[cfg(unix)]
-    if component.component_type == ComponentType::Statusline
-        || component
-            .source_path
-            .extension()
-            .map_or(false, |e| e == "sh")
-    {
+    if super::forces_executable_mode(&component.component_type, &component.source_path) {
         use std::os::unix::fs::PermissionsExt;
         let mut perms = std::fs::metadata(destination)?.permissions();
         perms.set_mode(0o755);
@@ -410,6 +483,36 @@ mod tests {
     use super::*;
     use crate::component::{HookConfig, InstallStatus};
     use serde_json::{Value, json};
+
+    #[test]
+    fn changed_git_bytes_cannot_replace_the_installed_file() -> Result<()> {
+        let home = tempfile::tempdir()?;
+        let root = home.path();
+        let source = root.join("source");
+        let target = root.join("target");
+        std::fs::write(&source, "reviewed")?;
+        std::fs::write(&target, "installed")?;
+        let mut row = Component::new(
+            ComponentType::Agents,
+            "demo".into(),
+            source.clone(),
+            target.clone(),
+            InstallStatus::Modified,
+        );
+        row.source_fingerprint = Some(crate::component::SourceFingerprint::Git(
+            crate::fs::source_fingerprint(&source)?,
+        ));
+
+        std::fs::write(&source, "new revision")?;
+        let error = install_component(&row, root, root).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Git source changed during installation")
+        );
+        assert_eq!(std::fs::read_to_string(target)?, "installed");
+        Ok(())
+    }
 
     #[test]
     fn official_update_preserves_edits_made_after_selection() -> Result<()> {

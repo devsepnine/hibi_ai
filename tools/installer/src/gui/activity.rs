@@ -55,13 +55,7 @@ pub(super) fn diff(lang: Language, app: &App) -> Element<'_, Message> {
             lines.push(text(line).font(fonts::REGULAR).size(13).style(style))
         });
     column![
-        row![
-            text(lang.text("Compare configuration")).size(24),
-            Space::new().width(Fill),
-            neutral(lang.text("Back to components"), Action::Back)
-        ]
-        .spacing(12)
-        .align_y(iced::Center),
+        text(lang.text("Compare configuration")).size(24),
         text(lang.text("Source content compared with the installed version."))
             .size(14)
             .style(styles::muted),
@@ -142,18 +136,26 @@ pub(super) fn progress(lang: Language, app: &App, follow_log: bool) -> Element<'
     if app.current_view != View::Preflighting {
         body = body.push(progress_bar(0.0..=total.max(1) as f32, attempted as f32).girth(5));
     }
-    let footer = if app.processing_complete {
-        Some((
-            "Review the log before leaving this screen.",
-            "Back to components",
-            Action::Back,
-        ))
+    let footer: Option<Element<'_, Message>> = if app.processing_complete {
+        Some(
+            text(lang.text("Review the log before leaving this screen."))
+                .size(12)
+                .style(styles::muted)
+                .into(),
+        )
     } else if app.can_cancel_processing() {
-        Some((
-            "Cancelling waits for the current operation to stop safely.",
-            "Cancel operation",
-            Action::Cancel,
-        ))
+        Some(
+            row![
+                text(lang.text("Cancelling waits for the current operation to stop safely."))
+                    .size(12)
+                    .style(styles::muted)
+                    .width(Fill),
+                neutral(lang.text("Cancel operation"), Action::Cancel),
+            ]
+            .spacing(14)
+            .align_y(iced::Center)
+            .into(),
+        )
     } else {
         None
     };
@@ -194,17 +196,7 @@ pub(super) fn progress(lang: Language, app: &App, follow_log: bool) -> Element<'
         .width(Fill)
         .height(Fill),
     )
-    .push(footer.map(|(hint, label, action)| {
-        row![
-            text(lang.text(hint))
-                .size(12)
-                .style(styles::muted)
-                .width(Fill),
-            neutral(lang.text(label), action),
-        ]
-        .spacing(14)
-        .align_y(iced::Center)
-    }))
+    .push(footer)
     .width(Fill)
     .height(Fill)
     .into()
