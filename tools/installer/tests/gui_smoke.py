@@ -230,13 +230,26 @@ esac
     def text(self, image=None):
         return " ".join(word["text"] for word in self.words(image))
 
-    def sidebar_text(self):
-        frame = self.capture()
+    def sidebar_text(self, frame=None):
+        if frame is None:
+            frame = self.capture()
         crop = frame.crop((70, 235, 175, 635))
         dark = sum(frame.getpixel((0, 0))) < 300
         words = self.recognize(
             [(layer, 70, 235, "6") for layer in (crop, text_layer(crop, dark))], frame.height)
         return " ".join(word["text"] for word in words)
+
+    def expect_sidebar_categories(self):
+        categories = ["Agents", "Commands", "Contexts", "Rules", "Skills", "Hooks", "Styles",
+                      "Statusline", "Config", "MCP", "Plugins"]
+        before = self.sidebar_text()
+        self.wheel(140, 420, 6)
+        for frame in self.observation_frames(8):
+            visible = before + " " + self.sidebar_text(frame)
+            missing = [name for name in categories if normalized(name) not in normalized(visible)]
+            if not missing:
+                return
+        raise AssertionError((missing, visible))
 
     def expect(self, label, timeout=8):
         return self.expect_any((label,), timeout)
@@ -446,10 +459,10 @@ esac
             center = image.crop((365, 110, 515, 245))
             rows = [center.crop((0, y, center.width, y + 1)).getcolors(1)
                     for y in range(center.height)]
-            # Both sides of the two-pixel focus ring contain a solid accent line.
-            # Skip flat fills and one-pixel controls with antialiased outlines.
-            strokes = [y for y in range(1, len(rows) - 1)
-                       if rows[y] and rows[y] != rows[y-1] and rows[y] != rows[y+1]]
+            # Rasterization can put the focus outline on one or two solid pixel rows.
+            strokes = [y for y in range(1, len(rows) - 2)
+                       if rows[y] and rows[y] != rows[y-1]
+                       and (rows[y] != rows[y+1] or rows[y] != rows[y+2])]
             for top in strokes:
                 for bottom in strokes:
                     if 28 <= bottom - top <= 42 and rows[top] == rows[bottom]:
@@ -765,11 +778,7 @@ esac
         self.check_sidebar_repaint()
         self.click_theme()
         self.expect_theme("light")
-        sidebar_text = self.sidebar_text()
-        self.wheel(140, 420, 6)
-        sidebar_text += " " + self.sidebar_text()
-        for category in ["Agents", "Commands", "Contexts", "Rules", "Skills", "Hooks", "Styles", "Statusline", "Config", "MCP", "Plugins"]:
-            assert normalized(category) in normalized(sidebar_text), (category, sidebar_text)
+        self.expect_sidebar_categories()
         self.passed("03b-all-eleven-categories-reachable")
         self.wheel(140, 420, -10)
         self.text_selection_checks()
