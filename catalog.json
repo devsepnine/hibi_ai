@@ -1,7 +1,7 @@
 {
- "commit": "88f69eac24b20ecce6304fd21f51c793f5421723",
- "content_sha256": "c11fa3631d5ab42492275e71fe1bbf12fd5f8f94f59939ad0310dba911bc7db1",
- "generation": 262,
+ "commit": "936719fdab595e3580dbdad9f66c4d2fee569d3c",
+ "content_sha256": "a6d2ea3b4cafa656b6eee3bd81e1d40a4eebdc79a13993e0846d3e6ffd18574a",
+ "generation": 263,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -1850,15 +1850,15 @@
    ]
   },
   "skills/coding-standards": {
-   "archive_sha256": "c6a05b6633e0c2b3a2f30456db158c2a0fc93720667726b0073d24880614f06b",
+   "archive_sha256": "e9a99ba7b785404ecfaabf4b6c05d29bbcefce472736f7f07161e08eef576825",
    "files": {
     "skills/coding-standards/SKILL.md": {
      "mode": 420,
-     "sha256": "5a2efde5ebcb6e1a12c15b4eea709b5a991e71d4e85df9e56b58614579de12f4"
+     "sha256": "2e3e03533c6edfe23167d66e00d5cd7eb9d91b6f4626ba928b3e229587df20a0"
     },
     "skills/coding-standards/evals/evals.json": {
      "mode": 420,
-     "sha256": "0480e1fba031efa27e391e02b0658b80d53571bb007d164b1f229a86710e5f84"
+     "sha256": "93275db919984fb83f92ce48cbfb780d6974ed5299b8b9abc6a49436cbad9ad2"
     },
     "skills/coding-standards/references/code-thresholds.md": {
      "mode": 420,
@@ -1874,10 +1874,10 @@
     },
     "skills/coding-standards/references/review-checklist.md": {
      "mode": 420,
-     "sha256": "c1035ef461dfca5e893a7eba0efa9cfb8916e7cedf481be1e746e982ee9f20a7"
+     "sha256": "95d3d85c392047af67083ec334fcd050c2da6aad03b38826147d9475ea5cde6b"
     }
    },
-   "sha256": "c73aa082e719f6566e59a20e04fcc138e8450c21f9a99ad2f53386e5821077e7",
+   "sha256": "1716eaeeeed1dd8c93cd730628e57672e4983256f5cf206e401b2225c0259e4e",
    "targets": [
     "claude",
     "codex"
@@ -3226,14 +3226,14 @@
    ]
   },
   "skills/skill-improvement": {
-   "archive_sha256": "7c5abed08891d94d56783aaa198826b406bd1969b9e7322289d69606a38480c9",
+   "archive_sha256": "60f096c941981817b9d673980d1b860b9ef2b01f987e2aa92d9cfb8b5750baf6",
    "files": {
     "skills/skill-improvement/SKILL.md": {
      "mode": 420,
-     "sha256": "de5e57f927153f2e3e34131df39fe8d43fb6af66801142f52b605c0665f294ad"
+     "sha256": "0c3b1ecba357cdd1834e370ffdfa6c2e28931de06d9eb3ac657d4084cefc2f4d"
     }
    },
-   "sha256": "2ebbd55c281f8b9a79018fc681f796548ba79764db93c797441115fc5684c0a3",
+   "sha256": "bf35e6caf7a18c311ef496a2c34140c1449cd91512566f6bbe04bc1eced53b6c",
    "targets": [
     "claude",
     "codex"
@@ -3292,11 +3292,11 @@
    ]
   },
   "skills/tdd-workflow": {
-   "archive_sha256": "d214464a238f370690763f9089f0e88216830fc042ee9a89ab232784ec9b87d8",
+   "archive_sha256": "9d3aa7a2000577fb9ea7b34468c858c374d2548897461b3eeed5844276a25623",
    "files": {
     "skills/tdd-workflow/SKILL.md": {
      "mode": 420,
-     "sha256": "e025a9379af4210a51973ad07466a792a16a7ab19120537a95dcac300e63cb69"
+     "sha256": "5f7082c7227b8541998605cedbb128e328474cdbe04898be29660cafe877be9c"
     },
     "skills/tdd-workflow/evals/evals.json": {
      "mode": 420,
@@ -3307,7 +3307,7 @@
      "sha256": "e69e6089114322ddceafae96f3cabcc56a255be22f14864f3e8ba29acab8ec21"
     }
    },
-   "sha256": "3631102b5e4cf1120e6389429b9836fd31d9afbc33b7bc1c94a928082a0201f8",
+   "sha256": "3dbf0bb063f74493173e56b3a611655768fa8d90d11998bebb5291c855123b22",
    "targets": [
     "claude",
     "codex"
@@ -3424,14 +3424,18 @@
    ]
   },
   "skills/verification-loop": {
-   "archive_sha256": "f218c7409695d6762928861dcb9b6f1da4765b09c45aed80f26ccf0aaba764b2",
+   "archive_sha256": "cc095d60ff40a6d4502769196fe107cb56bd1c0d2e230cb252222b9ac691eb8f",
    "files": {
     "skills/verification-loop/SKILL.md": {
      "mode": 420,
-     "sha256": "908ea55e6ac142478428d63c66ada2cd7590b45d324f6305b75002201cefacf8"
+     "sha256": "3c49b6f2ac197839b9134be06a2c8b6bb43eba1731c80c7c1751d44cc036ca04"
+    },
+    "skills/verification-loop/evals/evals.json": {
+     "mode": 420,
+     "sha256": "36e0e04475efffa6687e923536af851825ac10ee9178c6f5fa0375461dbfb133"
     }
    },
-   "sha256": "909a65d17c05dbd225167ad5e4ee62faa0e1668dbaaf950f66f54d8919b06ab6",
+   "sha256": "76ff08e3fb2bd635e1450e2d8939932f3b4372ce4faf97eff628853f1252eea9",
    "targets": [
     "claude",
     "codex"
