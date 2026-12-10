@@ -978,12 +978,14 @@ esac
         self.inert("Remove", (220, 160, 1120, 780))
         self.click_text("Diff", (220, 300, 1120, 780))
         self.expect("Compare configuration", timeout=20)
-        # Read the two signed values as numbers, separately from the file paths above.
+        # Read each signed value as a single line, separately from the file paths above.
         for frame in self.observation_frames(8):
-            hunk = frame.crop((24, 235, 260, 320))
-            words = self.recognize([(hunk, 24, 235, "6")], frame.height, alphabet="+-0123456789")
+            lines = [(30, 255, 120, 276), (30, 276, 120, 298)]
+            words = self.recognize([
+                (frame.crop(bounds), bounds[0], bounds[1], "7") for bounds in lines
+            ], frame.height, alphabet="+-0123456789")
             values = [word["text"] for word in words]
-            if ("-5000", "+10000") in zip(values, values[1:]):
+            if values == ["-5000", "+10000"]:
                 break
         else:
             raise AssertionError(f"Expected -5000 and +10000 in the settings diff, recognized {values}")
