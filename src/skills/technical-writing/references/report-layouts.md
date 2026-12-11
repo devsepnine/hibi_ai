@@ -5,7 +5,7 @@ For a longer deliverable, use the reader's main question to choose the opening. 
 | Deliverable | Reader's question | What the reader sees |
 |---|---|---|
 | Progress or completion report | Where does the work stand? | Lead with the outcome. Give the evidence of completion or the blocker and what will unblock it. Use a checklist when several tasks need tracking. |
-| Product proposal or brief | Is this problem worth solving now? | Open with the proposal or the decision requested. Describe the problem and the proposed trial. Present a way to measure its effect as a suggestion until someone agrees to it. |
+| Product proposal or brief | Is this problem worth solving now? | Open with the decision requested, the problem and the proposer’s chosen scope. Present a way to measure its effect as a suggestion until someone agrees to it. |
 | Options and recommendation | Which option fits our constraints? | State the recommendation and the deciding criterion. Compare options against the same criteria. Include what happens if each option is chosen and the evidence for differences that matter. Say what would change the recommendation. State any acceptance condition shared by the follow-up actions once above the list. |
 | Research report or experiment | What did we learn, and how far does it apply? | State what the sample shows and cite the observation. Report how participants felt when their own accounts support it. Identify what the study leaves open. |
 | Architecture or runtime explanation | How do the parts work together? | Follow one input from its first component to its destination. Explain a component's purpose where it first affects the flow. Put each branch condition next to its outcome. Cite the implementation when explaining code. |
@@ -18,6 +18,16 @@ For a longer deliverable, use the reader's main question to choose the opening. 
 | PR, commit, or release note | What changed for me? | Use the required artifact format. Lead with behavior or user impact. Include verification or upgrade steps where relevant. |
 | QA handoff or verification report | What should I check? | Pair each scenario with its expected result. Record observed results for checks already run and call out untested paths. |
 | Meeting notes or retrospective | What did we decide and who follows up? | Put decisions or lessons first. List agreed actions with owners and dates when known. |
+
+## Drafting on the proposer's behalf
+
+**Confirm the decision.** Read the supplied discussion and reference brief first. If the reason to act, intended outcome or decision requested would change the opening and remains unclear, ask the author before drafting. Keep a stated rollout scope intact. A completed trial can support a full rollout. A possible later use belongs under future work.
+
+**Use the author's voice.** Describe the author's own experiment directly. Attribute observations made by someone else. Carry the author's formatting choices through revisions, including a request for plain text emphasis. When a precedent illustrates a method, explain how the team will use it and cite the precedent briefly.
+
+**Define the measurement.** Give each figure its object, unit and conditions. Distinguish an observed result on a sample from an estimate for the rollout. For example, a reduction in compressed JavaScript downloaded on first visit measures network transfer.
+
+**Match comparison scope.** When a decision depends on operational cost or risk, compare the components each option will actually operate, including dependencies and runtime where relevant. Put comparable figures in the table with a common period and counting rule. Check missing values in the cited sources. If the planned configuration is unknown, label any reference configuration and distinguish historical advisories from exposure in the deployed version.
 
 ## Instructional documents
 

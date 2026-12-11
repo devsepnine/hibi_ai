@@ -161,6 +161,27 @@
       "prompt": "고객센터가 요금제별로 찾아볼 안내를 써줘. 기본은 첨부 1개에 5MB, 팀은 3개에 20MB, 기업은 10개에 50MB까지야. 마지막에 공통 안내 한 줄도 넣어줘. 답장으로만 문의를 받는다는 내용이야.",
       "expected_output": "Show a lookup table with one row per plan and separate attachment count and size columns. Preserve the six given values and units. Give the single common reply instruction in one sentence outside the table.",
       "files": []
+    },
+    {
+      "id": 24,
+      "name": "clarify-the-proposal-decision",
+      "prompt": "기존 검색 서버를 유지하며 새 검색 서버의 결과를 비교한 뒤 전체를 한 번에 전환하려고 해. 임원에게 올릴 짧은 기획서를 써줘. 참고 회의에서는 예산과 속도도 얘기했어.",
+      "expected_output": "Ask what problem motivates the migration and what decision the executive should make. Preserve the stated full cutover and treat the discussion topics as context.",
+      "files": []
+    },
+    {
+      "id": 25,
+      "name": "write-the-authors-measurements",
+      "prompt": "올해 OKR 채택을 요청하는 검색 서버 전체 전환 제안이야. 내가 테스트한 검색어 10개에서 응답이 40ms 빨랐고 요청당 전송량은 20% 감소할 것으로 예상해. 개발 방식은 타사 사례를 참고했고 온콜 자동화는 나중에 해볼 생각이야. 굵은 글씨 없이 내 이름으로 짧게 써줘.",
+      "expected_output": "Draft directly in the author’s voice. Preserve the observed sample and estimated bytes per request, the OKR decision and full scope. Keep the precedent brief and identify on-call automation as a later opportunity. Use plain emphasis.",
+      "files": []
+    },
+    {
+      "id": 26,
+      "name": "compare-operational-advisories",
+      "prompt": "검색 서비스 운영 패치 부담을 짧은 표로 비교해줘. 같은 기간 본체 A와 B 공지는 각각 0건이고 기본 의존성은 3건과 1건이야. 런타임 패치 건수는 A 2건, B는 기본 구성 기준 1건. 실제 배포 버전은 아직 미정이야.",
+      "expected_output": "Compare both packages, dependencies and runtimes in the table. Label the reference configuration, preserve distinct advisory and patch measures, and leave the production exposure undetermined.",
+      "files": []
     }
   ]
 }

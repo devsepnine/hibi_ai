@@ -29,6 +29,8 @@ When you save the document, link to it in a short reply. Give the main takeaway 
 
 **Caption visual comparisons.** When comparing images, label each one immediately above it with the case and the detail to inspect. For a button layout comparison, name the viewport and the button.
 
+For proposals drafted on someone’s behalf, use the [proposal guidance](references/report-layouts.md#drafting-on-the-proposers-behalf) before choosing the approval request or writing comparison figures.
+
 ## Name new rules
 
 When you add or propose a rule meant to guide future work, give it a short, distinct name that describes the decision or behavior it governs. Use the name as the rule’s heading or label, with its condition and action nearby. Follow the document’s existing format, including rule IDs where used.
