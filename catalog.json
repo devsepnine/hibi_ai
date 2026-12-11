@@ -1,7 +1,7 @@
 {
- "commit": "936719fdab595e3580dbdad9f66c4d2fee569d3c",
- "content_sha256": "a6d2ea3b4cafa656b6eee3bd81e1d40a4eebdc79a13993e0846d3e6ffd18574a",
- "generation": 263,
+ "commit": "dfba05c0c159d0aac0c8a76a43319d9a1022bc35",
+ "content_sha256": "7a3a9c7249c291b0f130c95a6d005da8f1135b868afcc032ad0d054868db51b1",
+ "generation": 268,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -3314,15 +3314,15 @@
    ]
   },
   "skills/technical-writing": {
-   "archive_sha256": "20b6151ed686244acaf5464011b306d400cba95635030d469287507ccebbccc3",
+   "archive_sha256": "37f7bb00bcbb4888a679d4cf004ac873bb7039e02ecf6e84d69fbeb75b97177b",
    "files": {
     "skills/technical-writing/SKILL.md": {
      "mode": 420,
-     "sha256": "52f7cf14f958869ab8ffa5ee15b32aaec093ab7ba755760d153f35ec44b88882"
+     "sha256": "a595a8b0b7c8608aca335bd854dc580feec3bb23375636021025da6341e1d7d1"
     },
     "skills/technical-writing/evals/evals.json": {
      "mode": 420,
-     "sha256": "36770efa00d11d14376a58a469bd64af6f6ff86b366b8e805fdc7a1847bc8cac"
+     "sha256": "98eeac5bd160af15b6c3d8409f999eeb2f16e310a78615e9cf1e05de8ef87f25"
     },
     "skills/technical-writing/evals/trigger-eval.json": {
      "mode": 420,
@@ -3330,14 +3330,14 @@
     },
     "skills/technical-writing/references/report-layouts.md": {
      "mode": 420,
-     "sha256": "86435abf0bfa9af929c3d55f29c3862ced5e586de1fd8f97eee7984b6100003a"
+     "sha256": "ac9956e2df6f6a8dd2ebc1384660fb12afca75532759c9e0aec6a7a6a8d8e58b"
     },
     "skills/technical-writing/references/slop-patterns.md": {
      "mode": 420,
      "sha256": "9b777fcc38529a8b06ce22477b2c0ab7e525140af22cf3c3138c24e59bf699fe"
     }
    },
-   "sha256": "f09c6f24b499b8c6f8bc4108670327499f68b8844a379bc896e3b60ec78608c2",
+   "sha256": "bf0c594178c775fde93e73354449ba71eb08636d750aaffdd2974d6a872cbc54",
    "targets": [
     "claude",
     "codex"
