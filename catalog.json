@@ -1,7 +1,7 @@
 {
- "commit": "dfba05c0c159d0aac0c8a76a43319d9a1022bc35",
- "content_sha256": "7a3a9c7249c291b0f130c95a6d005da8f1135b868afcc032ad0d054868db51b1",
- "generation": 268,
+ "commit": "0bb29ccac4bb8a48b9e9ff2ac0e94c71d7cfe469",
+ "content_sha256": "d2ab6a1cfe735c93fc961ae4a186a7872eb40ae3537e641544e9e75808973753",
+ "generation": 269,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -3114,11 +3114,11 @@
    ]
   },
   "skills/rust-best-practices": {
-   "archive_sha256": "312ad782d55a6ea62ffd29dc70f86619efb7d69c9edcabddb74dd9f9c59661e0",
+   "archive_sha256": "052605c6820bc43f235439fe500698cc043cf958af23633bc6fe5dc0175654a9",
    "files": {
     "skills/rust-best-practices/SKILL.md": {
      "mode": 420,
-     "sha256": "71e950e1e36c441a32aacd2c419c258ef1ef02b7b9db9ed3807d54ce5513e557"
+     "sha256": "4ef8de6ca0894538cf3a0a83d996c265f66dd628766de4a57ec866c1c2cb9b39"
     },
     "skills/rust-best-practices/evals/evals.json": {
      "mode": 420,
@@ -3153,7 +3153,7 @@
      "sha256": "7113d3a8b02385924377fb69d0636c27e42cafef5e021d47939c7af676edb6d0"
     }
    },
-   "sha256": "181f6bb30fc96111d6e73924f7144b363d0f12a3ab4d1219181fa1503272a244",
+   "sha256": "29689fa8f90103e30392a176885ae528abb19923d981b09276b4b0862529f4c9",
    "targets": [
     "claude",
     "codex"
