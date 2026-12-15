@@ -11,6 +11,12 @@ Idiomatic, safe, performant Rust across five areas: ownership, errors, async, te
 
 Follow the project’s Rust conventions and exceptions. Where the design is open, separate pure transformations from I/O.
 
+## Reuse workspace tools
+
+Before adding build, release, or verification automation, look for an existing Rust tool such as `xtask`. Prefer extending it and reuse its parsers, validation, and tests. Keep shell scripts focused on invoking commands. Avoid adding Python scripts or a Python runtime when the workspace tools can do the job. Keep an existing Python tool when it already owns the task or a required library depends on it.
+
+Run the command in the environment that consumes it. Check the resulting artifact and a failure case. For a resumable release, interrupt an upload and verify that a retry preserves the signed originals until the replacement files pass verification.
+
 ## Choose a representation from the caller
 
 ### When to choose an enum over a trait
