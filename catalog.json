@@ -1,7 +1,7 @@
 {
- "commit": "0bb29ccac4bb8a48b9e9ff2ac0e94c71d7cfe469",
- "content_sha256": "d2ab6a1cfe735c93fc961ae4a186a7872eb40ae3537e641544e9e75808973753",
- "generation": 269,
+ "commit": "7dc74363a42a7aef50c63bc987022464bfb4e936",
+ "content_sha256": "47fff2eb9b74def9c99e7fb4aab19c6f891ef94a413d24e66f2376f350dfa99a",
+ "generation": 271,
  "items": {
   "agents/architect.md": {
    "archive_sha256": "ba8c72a125e64ce5dba10545752434452528c3222e8fc460526be97416d9a95f",
@@ -506,71 +506,6 @@
     }
    },
    "sha256": "2c40e0db3a7f3e2c10a4eb9d3031ed7874fe1d9bce38f734c0f3214eac528c41",
-   "targets": [
-    "claude"
-   ]
-  },
-  "hooks/inject_guide": {
-   "archive_sha256": "f2563ef6a548131ca163ed759ac748a532904ba9f3f6f5db3e78730f152420ae",
-   "files": {
-    "hooks/inject_guide/hook.yaml": {
-     "mode": 420,
-     "sha256": "1b29130f052dfadd921852c55a1135597017109341fddcac06fcfe1136bf2790"
-    }
-   },
-   "sha256": "507ff73ce8c43dd3fce69133caa5d82b29294df97fd1cb0e4cfcd62658697281",
-   "targets": [
-    "claude"
-   ]
-  },
-  "hooks/load-context": {
-   "archive_sha256": "16e08317c977b0ed1af79850f44c045b6a2c1032bdb85e542fe1d091a02e73e8",
-   "files": {
-    "hooks/load-context/hook.yaml": {
-     "mode": 420,
-     "sha256": "14a075721684fcf5d91ae9f1bb74a55d5952cd2e70f66823507a6bf8ca63bd21"
-    }
-   },
-   "sha256": "0615645e48f12b8c4c7b580a2bf1b863103f80caf9ed88cfea2831f5db51ef67",
-   "targets": [
-    "claude"
-   ]
-  },
-  "hooks/persist-session": {
-   "archive_sha256": "48cb9d37f10233554fe29b03601b3bfd30ce9149b92be2154a48d881cfd3f22c",
-   "files": {
-    "hooks/persist-session/hook.yaml": {
-     "mode": 420,
-     "sha256": "5a1b1d6a8133420d3d0d878dde615ed423e18f1b093fa35c333cadaa7efcfe39"
-    }
-   },
-   "sha256": "55d41474b6f074d401590d3c755c1607944ebda5673247533c600ce8cd594b5a",
-   "targets": [
-    "claude"
-   ]
-  },
-  "hooks/preserve-context": {
-   "archive_sha256": "c3916bcd92cf738c2fad1b4d372514c4bac0f9a51cba74327e19b7073db64ec6",
-   "files": {
-    "hooks/preserve-context/hook.yaml": {
-     "mode": 420,
-     "sha256": "419e3a4ffcb0941be10dcaddb1b122c4fb3d8b682bda800c00ca1961d4ab4d5d"
-    }
-   },
-   "sha256": "7d956c7f6dcf1effc2ed886f0529693d19cb0480f234d911022d21d13e5741ea",
-   "targets": [
-    "claude"
-   ]
-  },
-  "hooks/suggest-compact": {
-   "archive_sha256": "de41052beb2b297dd6c7ac5705821233f8abe49ae1f14f0dc922194de1d83b8c",
-   "files": {
-    "hooks/suggest-compact/hook.yaml": {
-     "mode": 420,
-     "sha256": "c2e4ccf36c8da0496030d34504488cccaea79983bbf6c62f850b94b6616e1d5e"
-    }
-   },
-   "sha256": "843a2de7d196248195f80c623c3db426f480878080c0b4cf6c8a528d499b9811",
    "targets": [
     "claude"
    ]
