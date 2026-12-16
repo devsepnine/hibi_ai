@@ -50,7 +50,7 @@ TUI 목록은 상단 탭 바 `[1]`, 본문 `[2]`, 하단 상태 바로 구성한
 - **함정**: 고친 적 없는 파일이 modified 로 보임 → CRLF 와 LF 차이를 변경으로 셌다, 지금은 비교 전에 `\r` 을 지운다, 근거: `87aaf93`
 - **함정**: 화면을 열면 new · modified 항목이 이미 체크돼 있어 i 한 번에 덮어씀 → installed 와 external 만 빼고 기본 선택된다, 근거: `tools/installer/src/component.rs` → `new`
 - **함정**: external 항목을 체크하고 i 를 눌러도 설치 안 됨 → 소스가 없는 설치본은 제거만 가능하다, 근거: `tools/installer/src/component.rs` → `is_install_eligible`
-- **함정**: Hooks 탭이 비어 있음 → 번들 훅이 전부 deprecated 이고 deprecated 훅은 설치본이 있을 때만 제거용으로 나온다, 근거: `tools/installer/src/fs/scanner/components.rs` → `scan_hook_entry`
+- **Hooks 탭이 비어 있음** 기본 번들에는 훅이 없다. Git 또는 Local 소스에 `hooks/<name>/hook.yaml`이 있는지 확인한다.
 - **함정**: 스킬 폴더의 `workspace` 하위나 `-ko` 파일이 목록에 없음 → 스캐너가 둘 다 건너뛴다, 근거: `tools/installer/src/fs/scanner/components.rs` → `scan_directory`
 - **공유 의존**: `tools/installer/src/component.rs`, `tools/installer/src/fs/scanner/mod.rs` → `merge_scanned` 는 같은 키를 나중 소스가 덮는다
 - **관련**: `install-progress`, `diff-view`, `sources-screen`

@@ -136,6 +136,6 @@
 - **테스트**: `tools/installer/src/fs/scanner/components.rs`
 - **함정**: `-ko.md` 를 고쳤는데 동작이 안 바뀜 → 스캐너가 `-ko` 파일을 건너뛰고 `package.sh` 도 릴리즈에서 지운다, 영어 원본을 같이 고쳐야 한다, 근거: `tools/installer/src/fs/scanner/components.rs` → `scan_directory`
 - **함정**: Codex 에서 커맨드나 에이전트를 쓰라고 안내함 → Codex의 설치 화면은 Skills, Config, MCP를 제공하며 Claude용 커맨드와 에이전트는 포함하지 않는다, 근거: `tools/installer/src/app/types.rs` → `for_cli`
-- **함정**: `src/hooks` 의 훅을 설치할 수 없음 → 모든 hook.yaml 이 deprecated 라 인스톨러가 설치를 거부하고 기존 설치본은 지운다, 근거: `tools/installer/src/fs/installer/mod.rs` → `install_component`
+- **훅 설치** 기본 번들에는 훅이 없다. Claude Code에서 Git 또는 Local 소스의 `hooks/` 아래에 있는 훅을 설치할 수 있다.
 - **공유 의존**: `tools/installer/src/fs/scanner/mod.rs`
 - **관련**: `component-list`, `skill-triggering`

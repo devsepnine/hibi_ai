@@ -31,7 +31,7 @@ Premises: `tools/installer`와 `tools/statusline`은 Cargo workspace를 공유�
 | `exec` | `tools/installer/src/exec.rs` | 짧은 외부 커맨드의 공용 실행기, 타임아웃과 정리 포함 | 없음 |
 | `target` | `tools/installer/src/target.rs` | 대상 CLI `TargetCli`와 그 설정 디렉터리 | `paths` |
 | `statusline` | `tools/statusline/` | stdin JSON을 상태줄로 렌더링하는 독립 바이너리 | 외부 크레이트만 |
-| 배포 설정 | `src/` | agents, commands, skills, hooks, mcps, plugins, output-styles, 상태줄 바이너리 | 해당 없음 |
+| 배포 설정 | `src/` | agents, commands, skills, mcps, plugins, output-styles, 상태줄 바이너리 | 해당 없음 |
 
 ## 설치와 화면 사이의 경계
 

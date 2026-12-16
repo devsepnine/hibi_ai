@@ -12,7 +12,7 @@ import tarfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECTORIES = {"agents", "commands", "contexts", "rules", "skills", "hooks",
+DIRECTORIES = {"agents", "commands", "contexts", "rules", "skills",
                "mcps", "plugins", "output-styles", "statusline"}
 ROOT_FILES = {"AGENTS.md", "CLAUDE.md", "settings.json"}
 
@@ -35,7 +35,7 @@ def item_for(path):
         raise ValueError(f"Define a distribution rule for src/{path}")
     if parts[0] == "statusline" and parts[-1] not in {"statusline_macos", "statusline_linux", "statusline.exe"}:
         raise ValueError(f"Define a platform for src/{path}")
-    if parts[0] in {"skills", "hooks"}:
+    if parts[0] == "skills":
         return "/".join(parts[:2])
     return path
 
@@ -75,7 +75,7 @@ def build(output, base_only=False, bundle=None):
         header, name = entry.split(b"\t", 1)
         mode, kind, oid = header.split()
         path = name.decode().removeprefix("src/")
-        if path.endswith("-ko.md"):
+        if path.endswith("-ko.md") or path.startswith("hooks/"):
             continue
         item = item_for(path)
         if kind != b"blob" or mode not in (b"100644", b"100755"):

@@ -128,9 +128,9 @@ Claude Code에서는 에이전트, 커맨드, 스킬, MCP 서버, 플러그인, 
 
 평가 정의인 `evals.json`은 요청과 기대 결과를 담는다. `trigger-eval.json`은 요청과 기대 트리거 값을 담으며 `trigger_eval.py --eval-set`으로 실행한다. 평가 실행 결과는 Git에서 제외하는 `skill-evaluations/`에 둔다.
 
-### 훅: 활성 없음
+### Claude Code 훅
 
-`src/hooks/`의 5개인 `inject_guide`, `load-context`, `persist-session`, `preserve-context`, `suggest-compact`는 모두 `hook.yaml`에 `deprecated: true`가 표시돼 있고, 인스톨러가 기존 설치본에서 자동 제거한다. 키워드·컨텍스트 주입은 네이티브 Skill 시스템이 대체한다.
+기본 번들에는 훅이 없다. Claude Code에서 훅을 쓰려면 `hooks/`가 있는 Git 또는 Local 소스를 추가한다.
 
 ### MCP 서버 10개
 

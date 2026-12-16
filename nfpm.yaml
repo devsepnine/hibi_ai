@@ -13,7 +13,7 @@ priority: optional
 maintainer: devsepnine
 description: |
   Terminal installer for Claude Code and Codex CLI configurations.
-  Installs agents, commands, skills, hooks, MCPs, plugins, output styles,
+  Installs agents, commands, skills, MCPs, plugins, output styles,
   and a statusline into ~/.claude or ~/.codex.
 homepage: https://github.com/devsepnine/hibi_ai
 license: MIT
@@ -71,9 +71,6 @@ contents:
   # Preserve tracked executable helpers when the checkout has normal Git modes.
   - src: dist/skills
     dst: /usr/share/hibi/skills
-  - src: dist/hooks
-    dst: /usr/share/hibi/hooks
-    file_info: *data_file
   - src: dist/mcps
     dst: /usr/share/hibi/mcps
     file_info: *data_file

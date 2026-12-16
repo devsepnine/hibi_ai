@@ -87,7 +87,7 @@ auto_update: true
 
 The bundled source has the lowest priority. If two sources contain the same component, the later entry wins. In **Manage Sources**, select a source and press `f`. Hibi reads local folders in place. For Git sources, it replaces the cache with a fresh shallow clone. A successful refresh discards edits and Git settings inside the cache. If cloning fails, Hibi keeps the previous copy.
 
-Claude Code sources can also provide custom hooks, rules, and contexts. The included collection uses skills for its workflow guidance. See the [configuration guide](docs/features/config-behaviors.md) for how Hibi handles deprecated bundled hooks.
+The bundle uses skills for workflow guidance and includes no hooks. You can add custom hooks, rules, and contexts for Claude Code through Git or Local sources.
 
 Hibi tracks installed components and their origins in `~/.hibi/install.json`. When a newer bundle drops a previously installed file, Hibi can clean up the old copy if its recorded content hash still matches. Files you edited are kept.
 

@@ -23,10 +23,10 @@
 - **코드 경로**:
   - TUI: `tools/installer/src/main.rs` → `run_terminal`가 백그라운드에서 앱을 만들고 `tools/installer/src/ui/loading_screen.rs` → `draw`를 실행한다.
   - 상태: `tools/installer/src/app/mod.rs` → `load_init_data`에서 번들과 소스를 해석한다. `tools/installer/src/loading/initial_load.rs` → `start_loading_thread`가 초기 정리와 세 유형의 스캔을 실행한다. `tick_loading`은 결과를 적용하고 MCP 범위 조회 경고를 상태 메시지에 추가한다.
-  - 데이터: `tools/installer/src/source/mod.rs` → `find_package_source_dir`가 앱 번들 리소스, 실행 파일 주변의 패키지 경로와 개발용 현재 디렉터리를 확인한다. `tools/installer/src/source/git.rs`의 `cleanup_bundled_cache`와 `tools/installer/src/fs/installer/mod.rs`의 `auto_cleanup_deprecated_hooks`가 이전 배포물을 정리한다.
+  - 데이터: `tools/installer/src/source/mod.rs` → `find_package_source_dir`가 앱 번들 리소스, 실행 파일 주변의 패키지 경로와 개발용 현재 디렉터리를 확인한다. `tools/installer/src/source/git.rs`의 `cleanup_bundled_cache`가 이전 배포물을 정리한다.
 - **테스트**: `tools/installer/tests/cli_smoke.py`, `tools/installer/src/app/navigation.rs`
 - **함정**: TUI 스캔 실패 후 대상 선택 화면으로 돌아가도 오류가 안 보임 → 스캔 오류를 상태 메시지에 저장하지만 대상 선택 화면은 별도 전체 화면이다, 근거: `tools/installer/src/ui/mod.rs` → `render_full_screen`
-- **함정**: 구형 번들 훅이 실행 뒤 제거됨 → 초기 스캔에서 배포 설정에 deprecated로 표시한 훅을 정리한다, 근거: `tools/installer/src/fs/installer/mod.rs` → `auto_cleanup_deprecated_hooks`
+- **구형 번들 훅 정리** `catalog-base.json`이 없는 번들에서만 `auto_cleanup_deprecated_hooks`가 사용 중단으로 표시된 훅을 정리한다. 현재 번들은 기존 설치 훅을 자동 삭제하지 않는다.
 - **함정**: 바이너리만 옮긴 뒤 `Cannot find source directory`로 실패 → 앱 리소스나 지원하는 상대 경로에 번들이 필요하다, 근거: `tools/installer/src/source/mod.rs` → `find_package_source_dir`
 - **관련**: `component-list`, `mcp-list`, `install-script`
 

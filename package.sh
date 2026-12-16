@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="2.5.7"
+VERSION="2.6.0"
 NAME="hibi-ai"
 
 echo "📦 Packaging ${NAME} v${VERSION}..."
@@ -28,7 +28,7 @@ for binary in "${binaries[@]}"; do
     fi
 done
 
-bundle_dirs=(agents commands contexts rules skills hooks mcps plugins output-styles statusline)
+bundle_dirs=(agents commands contexts rules skills mcps plugins output-styles statusline)
 bundle_files=(settings.json CLAUDE.md AGENTS.md)
 echo "  - Copying bundled configuration..."
 for dir in "${bundle_dirs[@]}"; do

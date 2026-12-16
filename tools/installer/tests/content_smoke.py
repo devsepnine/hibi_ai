@@ -3,7 +3,6 @@
 import importlib.util
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 
@@ -31,14 +30,18 @@ def main():
         (skill / "SKILL.md").write_text("entry")
         (skill / "old.md").write_text("retired")
         (repo / "src/AGENTS.md").write_text("unchanged")
+        hook = repo / "src/hooks/legacy"
+        hook.mkdir(parents=True)
+        (hook / "hook.yaml").write_text("deprecated: true\n")
         def commit():
             run("git", "add", ".", cwd=repo)
             run("git", "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
                 "-c", "commit.gpgsign=false", "commit", "-qm", "fixture", cwd=repo)
         commit()
         bundled = work / "bundle"
-        shutil.copytree(repo / "src", bundled)
-        generator.build(bundled, base_only=True)
+        base = generator.build(bundled, base_only=True, bundle=bundled)
+        assert not (bundled / "hooks").exists()
+        assert not any(key.startswith("hooks/") for key in base["items"])
         (skill / "old.md").unlink()
         (skill / "guide.md").write_text("new guide")
         (skill / "guide-ko.md").write_text("번역")
@@ -53,7 +56,8 @@ def main():
             elif name == "restored":
                 run("git", "restore", "--source", "HEAD~2", "--", "src", "tools", cwd=repo)
                 commit()
-            generator.build(folder)
+            catalog = generator.build(folder)
+            assert not any(key.startswith("hooks/") for key in catalog["items"])
             run("minisign", "-S", "-m", folder / "catalog.json", "-s", work / "private.key")
         run("cargo", "test", "--locked", "--manifest-path", REPO / "tools/installer/Cargo.toml",
             "source::catalog::tests::signed_content_lifecycle", "--", "--ignored", "--exact",
