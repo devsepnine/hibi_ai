@@ -38,6 +38,8 @@ pub(crate) struct SyncPayload {
     pub resolved: Vec<ResolvedSource>,
     pub summaries: Vec<String>,
     pub had_error: bool,
+    pub synced_index: Option<usize>,
+    pub inventory_warnings: Vec<String>,
     pub needs_initial_sync: bool,
     pub rescan: Option<RescanResult>,
 }
@@ -47,15 +49,20 @@ impl App {
     pub fn handle_sources_key(&mut self, key: KeyCode) -> Result<()> {
         match key {
             KeyCode::Esc | KeyCode::Char('q') => {
-                self.current_view = View::CliSelection;
+                self.current_view = if std::mem::take(&mut self.sync_from_list) {
+                    View::List
+                } else {
+                    View::CliSelection
+                };
                 self.source_sync_status = None;
             }
             KeyCode::Up | KeyCode::Char('k') => self.source_nav_up(),
             KeyCode::Down | KeyCode::Char('j') => self.source_nav_down(),
+            KeyCode::Char('f') | KeyCode::Enter => self.source_start_sync(),
+            _ if self.sync_from_list => (),
             KeyCode::Char('a') => self.source_start_add(),
             KeyCode::Char('e') => self.source_start_edit(),
             KeyCode::Char('r') => self.source_start_remove(),
-            KeyCode::Char('f') => self.source_start_sync(),
             _ => {}
         }
         Ok(())
@@ -224,11 +231,29 @@ impl App {
         )
     }
 
-    pub(crate) fn source_start_sync(&mut self) {
+    pub(crate) fn open_sync_picker(&mut self) {
+        if self.current_view == View::Sources {
+            self.source_start_sync();
+            return;
+        }
         self.sync_from_list = self.current_view == View::List;
+        self.source_sync_status = None;
+        self.current_view = View::Sources;
+    }
+
+    fn source_start_sync(&mut self) {
+        let settings = source::SourceSettings {
+            entries: self.source_entries.clone(),
+            auto_update: self.source_auto_update,
+        };
+        let index = self.source_list_index;
+        if index > settings.entries.len() {
+            return;
+        }
+        let mut previous = self.sources.clone();
         let source_dir = self.source_dir.clone();
         let dest_dir = self.dest_dir.clone();
-        let target_cli = self.target_cli;
+        let target_cli = self.target_cli.filter(|_| self.sync_from_list);
         let project = self.local_mcp_project().map(std::path::PathBuf::from);
         let (result_tx, result_rx) = mpsc::channel::<SyncPayload>();
         let (cancel_tx, cancel_rx) = mpsc::channel::<()>();
@@ -238,28 +263,37 @@ impl App {
         self.current_view = View::SourceSyncing;
 
         thread::spawn(move || {
-            let mut report = source::sync_all_sources(&source_dir, &cancel_rx);
-
-            // Rescan component inventory so freshly pulled files appear in the
-            // UI. Skip when no CLI target is selected yet (nothing to scan for).
+            let selected = index.checked_sub(1).map(|i| &settings.entries[i]);
+            let mut report = source::sync_source(&source_dir, selected, &cancel_rx);
+            let mut cached = source::resolve_cached_inventory(&source_dir, &settings);
+            // Publishing the source and rebuilding the workspace can fail independently.
+            let synced_index = match &report.resolved {
+                // Duplicate entries use the last provider, just like the scanner.
+                Some(source) if !source.is_stale => cached.sources.iter().rposition(|s| {
+                    s.kind == source.kind
+                        && s.path == source.path
+                        && s.label == source.label
+                        && s.map_to == source.map_to
+                }),
+                None if selected.is_none() && !report.had_error => Some(0),
+                _ => None,
+            };
+            if let Some(SourceEntry::Git { url, branch, .. }) = selected
+                && report.resolved.is_some()
+            {
+                previous.retain(|s| {
+                    s.kind != SourceKind::Git || s.label != *url || s.branch != *branch
+                });
+                previous.extend(report.resolved);
+            }
+            cached.carry_stale_status(&previous);
             let rescan = target_cli
                 .map(|cli| -> Result<RescanResult> {
-                    let mut cached =
-                        source::resolve_cached_inventory(&source_dir, &report.settings);
                     let mut guard = source::lock_git_inventory(&cached.sources)?;
-                    cached.carry_stale_status(&report.resolved);
-                    report.needs_initial_sync = cached.needs_initial_sync;
-                    for warning in cached.warnings {
-                        if !report.summaries.contains(&warning) {
-                            report.summaries.push(warning);
-                        }
-                        report.had_error = true;
-                    }
-                    report.resolved = cached.sources;
                     let components =
-                        scanner::scan_all_sources(&report.resolved, &dest_dir, cli, &mut guard)?;
+                        scanner::scan_all_sources(&cached.sources, &dest_dir, cli, &mut guard)?;
                     let (mcp_servers, warning) = scanner::scan_all_mcp_sources(
-                        &report.resolved,
+                        &cached.sources,
                         cli,
                         project.as_deref(),
                         &mut guard,
@@ -268,7 +302,7 @@ impl App {
                         report.summaries.push(warning);
                         report.had_error = true;
                     }
-                    let plugins = scanner::scan_all_plugin_sources(&report.resolved, &mut guard)?;
+                    let plugins = scanner::scan_all_plugin_sources(&cached.sources, &mut guard)?;
                     Ok(RescanResult {
                         components,
                         mcp_servers,
@@ -284,12 +318,20 @@ impl App {
                     None
                 });
 
+            let inventory_warnings = cached
+                .warnings
+                .into_iter()
+                .filter(|warning| !report.summaries.contains(warning))
+                .map(|warning| format!("Workspace warning: {warning}"))
+                .collect();
             let _ = result_tx.send(SyncPayload {
-                settings: report.settings,
-                resolved: report.resolved,
+                inventory_warnings,
+                settings,
+                resolved: cached.sources,
                 summaries: report.summaries,
                 had_error: report.had_error,
-                needs_initial_sync: report.needs_initial_sync,
+                synced_index,
+                needs_initial_sync: cached.needs_initial_sync,
                 rescan,
             });
         });
@@ -323,13 +365,16 @@ impl App {
             let had_error = !summaries.is_empty();
             if result.needs_initial_sync {
                 summaries.push(
-                    "Source configuration saved. Choose Sync all to download Git sources.".into(),
+                    "Source configuration saved. Select a Git source and press f to download it."
+                        .into(),
                 );
             }
             let _ = tx.send(SyncPayload {
                 settings: result.settings,
                 resolved: result.sources,
                 had_error,
+                synced_index: None,
+                inventory_warnings: Vec::new(),
                 summaries,
                 needs_initial_sync: result.needs_initial_sync,
                 rescan: None,
@@ -364,25 +409,27 @@ impl App {
         ));
     }
 
-    fn check_cancelled_sync(&mut self) {
-        let mut rescan_error = None;
+    fn check_cancelled_sync(&mut self) -> bool {
+        let mut synced = false;
+        let mut warnings = Vec::new();
         let inventory_refreshed = match self.source_sync_rx.as_ref().map(mpsc::Receiver::try_recv) {
-            Some(Err(mpsc::TryRecvError::Empty)) => return,
+            Some(Err(mpsc::TryRecvError::Empty)) => return false,
             Some(Ok(payload)) => {
+                synced = payload.synced_index.is_some();
+                warnings = payload.inventory_warnings;
                 self.apply_source_settings(payload.settings);
                 self.source_needs_initial_sync = payload.needs_initial_sync;
                 if let Some(rescan) = payload.rescan {
                     self.sources = payload.resolved;
-                    self.apply_source_rescan(rescan, false);
+                    self.apply_source_rescan(rescan, None);
                     true
                 } else {
                     if !self.sync_from_list {
                         self.sources = payload.resolved;
                     }
-                    rescan_error = payload
-                        .summaries
-                        .into_iter()
-                        .find(|summary| summary.starts_with("Cannot refresh installed content: "));
+                    warnings.extend(payload.summaries.into_iter().filter(|summary| {
+                        summary.starts_with("Cannot refresh installed content: ")
+                    }));
                     false
                 }
             }
@@ -397,26 +444,25 @@ impl App {
         } else {
             "Cancelled"
         };
-        let status =
-            rescan_error.map_or_else(|| message.to_owned(), |error| format!("{message}; {error}"));
-        self.source_sync_status = Some(SyncStatus::Error(status));
+        warnings.insert(0, message.to_owned());
+        self.source_sync_status = Some(SyncStatus::Error(warnings.join("; ")));
         self.current_view = if from_list && inventory_refreshed {
             self.status_message = Some(message.into());
             View::List
         } else {
             View::Sources
         };
+        synced
     }
 
-    /// Called from the syncing view tick to check completion.
-    pub fn check_source_sync(&mut self) {
+    /// An in-flight clone can still publish after the user requests cancellation.
+    pub fn check_source_sync(&mut self) -> bool {
         if self.source_cancelling {
-            self.check_cancelled_sync();
-            return;
+            return self.check_cancelled_sync();
         }
         let rx = match self.source_sync_rx.take() {
             Some(rx) => rx,
-            None => return,
+            None => return false,
         };
 
         match rx.try_recv() {
@@ -428,12 +474,16 @@ impl App {
                 let from_list = std::mem::take(&mut self.sync_from_list);
                 let inventory_refreshed = payload.rescan.is_some();
                 let mut summaries = payload.summaries;
+                let has_warnings = !payload.inventory_warnings.is_empty();
+                summaries.extend(payload.inventory_warnings);
                 if from_list && !inventory_refreshed {
                     summaries.insert(0, REOPEN_WORKSPACE.to_owned());
                 }
                 self.source_sync_status =
                     Some(if from_list && !inventory_refreshed || payload.had_error {
                         SyncStatus::Error(summaries.join("; "))
+                    } else if has_warnings {
+                        SyncStatus::Warning(summaries.join("; "))
                     } else if summaries.is_empty() {
                         SyncStatus::Success("Resolved sources".to_owned())
                     } else {
@@ -442,7 +492,7 @@ impl App {
 
                 let notice = payload
                     .rescan
-                    .and_then(|rescan| self.apply_source_rescan(rescan, true));
+                    .and_then(|rescan| self.apply_source_rescan(rescan, payload.synced_index));
                 if let Some(text) = &notice {
                     self.status_message = Some(text.clone());
                     if let Some(SyncStatus::Success(message)) = &mut self.source_sync_status {
@@ -454,10 +504,13 @@ impl App {
                 if from_list && inventory_refreshed {
                     self.current_view = View::List;
                     self.status_message = match (&self.source_sync_status, notice) {
-                        (Some(SyncStatus::Error(message)), Some(notice)) => {
-                            Some(format!("{notice}; {message}"))
+                        (
+                            Some(SyncStatus::Error(message) | SyncStatus::Warning(message)),
+                            Some(notice),
+                        ) => Some(format!("{notice}; {message}")),
+                        (Some(SyncStatus::Error(message) | SyncStatus::Warning(message)), None) => {
+                            Some(message.clone())
                         }
-                        (Some(SyncStatus::Error(message)), None) => Some(message.clone()),
                         (_, Some(notice)) => Some(notice),
                         (_, None) if self.workspace_update_notice.is_some() => None,
                         (_, None) => Some(CONTENT_UP_TO_DATE.into()),
@@ -465,9 +518,11 @@ impl App {
                 } else {
                     self.current_view = View::Sources;
                 }
+                payload.synced_index.is_some()
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 self.source_sync_rx = Some(rx);
+                false
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.source_sync_cancel_tx = None;
@@ -479,6 +534,7 @@ impl App {
                 }
                 self.source_sync_status = Some(SyncStatus::Error(message));
                 self.current_view = View::Sources;
+                false
             }
         }
     }
@@ -513,6 +569,8 @@ mod tests {
             let (tx, rx) = mpsc::channel();
             app.source_sync_rx = Some(rx);
             tx.send(SyncPayload {
+                inventory_warnings: Vec::new(),
+                synced_index: Some(0),
                 settings: Default::default(),
                 resolved: Vec::new(),
                 summaries: vec!["Git sync result".into()],
@@ -561,6 +619,8 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         app.source_sync_rx = Some(rx);
         tx.send(SyncPayload {
+            inventory_warnings: Vec::new(),
+            synced_index: Some(0),
             settings: Default::default(),
             resolved: Vec::new(),
             summaries: Vec::new(),
@@ -605,7 +665,7 @@ mod tests {
                 mcp_servers: Vec::new(),
                 plugins: Vec::new(),
             },
-            true,
+            Some(0),
         );
         assert!(app.components[0].selection_overridden);
         assert!(app.components.iter().all(|item| !item.selected));
@@ -625,7 +685,7 @@ mod tests {
                 mcp_servers: Vec::new(),
                 plugins: Vec::new(),
             },
-            true,
+            Some(0),
         );
         assert_eq!(notice.as_deref(), Some(REVIEW_SYNC_CHANGES));
     }
@@ -672,7 +732,7 @@ mod tests {
                 mcp_servers: Vec::new(),
                 plugins: Vec::new(),
             },
-            true,
+            Some(0),
         );
         assert_eq!(notice.as_deref(), Some(REVIEW_SYNC_CHANGES));
         Ok(())
@@ -685,6 +745,8 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         app.source_sync_rx = Some(rx);
         tx.send(SyncPayload {
+            inventory_warnings: Vec::new(),
+            synced_index: None,
             settings: Default::default(),
             resolved: Vec::new(),
             summaries: vec!["Source removed, but cache cleanup failed".into()],
@@ -718,7 +780,7 @@ mod tests {
                 mcp_servers: Vec::new(),
                 plugins: Vec::new(),
             },
-            true,
+            Some(0),
         );
         assert!(!app.components[0].selected);
     }
@@ -745,7 +807,7 @@ mod tests {
                     mcp_servers: vec![replacement],
                     plugins: Vec::new(),
                 },
-                true,
+                Some(0),
             );
             assert!(!app.mcp_servers[0].selected);
         }
@@ -765,6 +827,8 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         app.source_sync_rx = Some(rx);
         tx.send(SyncPayload {
+            inventory_warnings: Vec::new(),
+            synced_index: None,
             settings: Default::default(),
             resolved: Vec::new(),
             summaries: vec!["cancelled".into()],
@@ -795,6 +859,8 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         app.source_sync_rx = Some(rx);
         tx.send(SyncPayload {
+            inventory_warnings: Vec::new(),
+            synced_index: None,
             settings: Default::default(),
             resolved: Vec::new(),
             summaries: vec!["Could not rescan".into()],
@@ -823,6 +889,8 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         app.source_sync_rx = Some(rx);
         tx.send(SyncPayload {
+            inventory_warnings: Vec::new(),
+            synced_index: Some(0),
             settings: Default::default(),
             resolved: vec![ResolvedSource::bundled(std::path::Path::new("new-cache"))],
             summaries: vec!["Cannot refresh installed content: invalid MCP YAML".into()],
@@ -831,7 +899,10 @@ mod tests {
             rescan: None,
         })
         .unwrap();
-        app.check_source_sync();
+        assert!(
+            app.check_source_sync(),
+            "the source was published before the scan failed"
+        );
         assert_eq!(app.current_view, View::Sources);
         assert_eq!(app.sources[0].path, std::path::Path::new("new-cache"));
         assert!(matches!(
@@ -873,7 +944,7 @@ mod tests {
                 mcp_servers: Vec::new(),
                 plugins: Vec::new(),
             },
-            true,
+            Some(0),
         );
         assert!(!app.components[0].selected);
         assert!(app.components[1].selected);
@@ -905,7 +976,7 @@ mod tests {
                 mcp_servers: Vec::new(),
                 plugins: Vec::new(),
             },
-            true,
+            Some(0),
         );
         assert!(!app.components[0].selected);
     }

@@ -17,7 +17,9 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         .source_sync_status
         .as_ref()
         .map(|s| match s {
-            SyncStatus::Success(msg) | SyncStatus::Error(msg) => msg.split("; ").count(),
+            SyncStatus::Success(msg) | SyncStatus::Warning(msg) | SyncStatus::Error(msg) => {
+                msg.split("; ").count()
+            }
         })
         .unwrap_or(0);
     let footer_height = (3
@@ -93,6 +95,14 @@ fn render_list(f: &mut Frame, app: &App, area: Rect) {
                 Style::default().fg(app.theme.text_muted()),
             ));
         }
+        let (SourceEntry::Git { root, map_to, .. } | SourceEntry::Local { root, map_to, .. }) =
+            entry;
+        if let Some(root) = root {
+            spans.push(Span::styled(format!(" /{root}"), base_style));
+        }
+        if let Some(kind) = map_to {
+            spans.push(Span::styled(format!(" → {kind}"), base_style));
+        }
         if entry.is_stale(&app.sources) {
             spans.push(Span::styled(
                 " (stale)",
@@ -126,10 +136,12 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
         } else {
             ""
         }
+    } else if app.sync_from_list {
+        "[Enter]Sync selected  [Esc]Back"
     } else if app.source_list_index == 0 {
-        "[a]Add  [f]Sync all  [Esc]Back"
+        "[a]Add  [f]Sync selected  [Esc]Back"
     } else {
-        "[a]Add  [e]Edit  [r]Remove  [f]Sync all  [Esc]Back"
+        "[a]Add  [e]Edit  [r]Remove  [f]Sync selected  [Esc]Back"
     };
 
     let help_style = Style::default().fg(app.theme.text_muted());
@@ -141,6 +153,7 @@ fn render_footer(f: &mut Frame, app: &App, area: Rect) {
     if let Some(status) = &app.source_sync_status {
         let (color, text) = match status {
             SyncStatus::Success(msg) => (app.theme.accent_secondary(), msg.as_str()),
+            SyncStatus::Warning(msg) => (app.theme.warning(), msg.as_str()),
             SyncStatus::Error(msg) => (app.theme.error(), msg.as_str()),
         };
         for part in text.split("; ") {

@@ -216,7 +216,7 @@ pub fn render_syncing(f: &mut Frame, app: &App, area: Rect) {
     let message = if app.source_cancelling {
         "Cancelling source sync..."
     } else {
-        "Syncing sources..."
+        "Syncing source..."
     };
     let spinner = super::get_spinner(app.animation_frame);
     let text = vec![

@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import tempfile
 
-from smoke_support import cli, isolated_environment, terminal
+from smoke_support import sync_git, cli, isolated_environment, terminal
 from git_sync_smoke import git_source_sync
 from git_checkout_smoke import git_checkout_configuration
 from git_scopes_smoke import git_split_scopes_and_first_failure
@@ -71,11 +71,11 @@ def tui_sync_result_details(binary, root):
     bundle = root / "result-bundle"
     (bundle / "agents").mkdir(parents=True)
     (bundle / "settings.json").write_text("{}")
-    missing = root.joinpath(*(["missing" * 18] * 8), "END_OF_SOURCE_PATH")
+    missing = root.joinpath(*(["missing" * 18] * 8), "END_OF_SOURCE_PATH" * 3)
     (config / "sources.yaml").write_text(
         f'auto_update: false\nsources:\n  - type: local\n    path: "{missing}"\n')
     output = terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, steps=(
-        (b"Select target", b"R"),
+        (b"Select target", b"Rjf"),
         (b"Local source directory does not exist", b"i"),
         (b"Source sync result", b"j" * 20),
         (b"END_OF_SOURCE_PATH", b"\rqq"),
@@ -85,7 +85,7 @@ def tui_sync_result_details(binary, root):
 
     (config / "sources.yaml").write_text("auto_update: false\nsources: []\n")
     output = terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, steps=(
-        (b"Select target", b"R"),
+        (b"Select target", b"Rf"),
         (b"[i]Result details", b"i"),
         (b"Source sync result", b"\rqq"),
     ))
@@ -96,7 +96,7 @@ def tui_sync_result_details(binary, root):
     (config / "sources.yaml").write_text("auto_update: false\nsources:\n" + "".join(
         f'  - type: local\n    path: "{path}"\n' for path in paths))
     terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, size=(24, 120), steps=(
-        (b"Select target", b"R"),
+        (b"Select target", b"Rjf"),
         (b"[i]Result details", b"j" * 17),
         (b"VISIBLELASTROW", b"qq"),
     ))
@@ -105,7 +105,7 @@ def tui_sync_result_details(binary, root):
         f'  - type: local\n    path: "{path}"\n' for path in paths))
     terminal(binary, bundle, isolated_environment(home), quit_at_picker=True, size=(24, 120), steps=(
         (b"Select target", b"\r"),
-        (b"Selected Claude Code", b"R"),
+        (b"Selected Claude Code", b"R" + b"j" * 6 + b"f"),
         (b"Source sync errors", b"U"),
         (b"Source update details", b"j" * 40),
         (b"ZZZZZZZZZZZZ", b"\rqq"),
@@ -140,7 +140,7 @@ def git_mode_only_update(binary, root):
     git("init", "-qb", "main")
     git("add", ".")
     git("commit", "-qm", "regular file")
-    cli(binary, ["--sync"], bundle, env)
+    sync_git(binary, bundle, env)
     terminal(binary, bundle, env, quit_at_picker=True, steps=(
         (b"Select target", b"\r"),
         (b"mode-probe.md", b"i"),
@@ -153,7 +153,7 @@ def git_mode_only_update(binary, root):
     git("commit", "-qm", "change only the executable bit")
     output = terminal(binary, bundle, env, quit_at_picker=True, steps=(
         (b"Select target", b"\r"),
-        (b"mode-probe.md", b"R"),
+        (b"mode-probe.md", b"Rjf"),
         (b"Source changes are ready to review", b"d"),
         (b"Executable permission bits", b"qqq"),
     ))
@@ -167,37 +167,90 @@ def git_mode_only_update(binary, root):
     assert installed.stat().st_mode & 0o111 == 0o111
 
 
-def check_headless_commands(copied, isolated, env, repository, results):
-    gui_enabled = False
+def check_linux_menu_upgrade(binary, root):
+    home = root / "menu home"
+    prefix = home / ".local"
+    bundle = prefix / "lib/hibi-ai"
+    bundle.mkdir(parents=True)
+    exe = bundle / "hibi"
+    shutil.copy2(binary, exe)
+    (bundle / "agents").mkdir()
+    (bundle / "settings.json").write_text("{}")
+    link = prefix / "bin/hibi"
+    link.parent.mkdir()
+    link.symlink_to(exe)
+    env = isolated_environment(home)
+    apps = Path(env["XDG_DATA_HOME"]) / "applications"
+    installer = Path(__file__).resolve().parents[1]
+    entry = apps / "hibi.desktop"
+    template = (installer / "hibi.desktop").read_text()
+    (bundle / "hibi.desktop").write_text(template.replace("Terminal=true", "Terminal=false"))
+    subprocess.run(["sh", installer / "register-linux-menu.sh", link, bundle, apps],
+                   env=env, check=True)
+    old = entry.read_text()
+    assert "Terminal=false" in old
+    emulator = root / "xdg-terminal-exec"
+    emulator.write_text('#!/bin/sh\n[ "$#" = 1 ] && printf "%s" "$1"\n')
+    emulator.chmod(0o755)
+    env.update(DISPLAY=":1", PATH=str(root))
+
+    def launch(*args):
+        return subprocess.run([link, *args], cwd=root, env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=10)
+
+    assert launch("--version").returncode == 0 and entry.read_text() == old
+    result = launch()
+    assert result.returncode == 0 and result.stdout == os.fsencode(exe), result
+    terminal(os.fsdecode(result.stdout), root, env, quit_at_picker=True)
+    updated = old.replace("Terminal=false", "Terminal=true")
+    assert entry.read_text() == updated
+    assert launch().returncode != 0 and entry.read_text() == updated
+    entry.write_text(old)
+    terminal(link, root, env, quit_at_picker=True)
+    assert entry.read_text() == updated
+    for other in (old.replace("X-Hibi-Managed=true", ""), old.replace("TryExec=", "TryExec=/other")):
+        entry.write_text(other)
+        assert launch().returncode != 0 and entry.read_text() == other
+    entry.unlink()
+    custom = root / "custom.desktop"
+    custom.write_text(old)
+    entry.symlink_to(custom)
+    assert launch().returncode != 0 and entry.is_symlink() and custom.read_text() == old
+
+
+def check_headless_commands(copied, isolated, env, results):
     for name, arguments, expected in (
         ("help_without_display", ["--help"], b"Usage: hibi"),
         ("version_without_display", ["--version"], b"hibi "),
-        ("help_precedes_sync_and_terminal", ["--sync", "--tui", "--help"], b"Usage: hibi"),
+        ("help_precedes_sync", ["--sync", "--help"], b"Usage: hibi"),
         ("version_precedes_sync", ["--sync", "--version"], b"hibi "),
     ):
         output = cli(copied, arguments, isolated, env)
         assert expected in output, output.decode(errors="replace")
         if arguments == ["--help"]:
-            gui_enabled = b"launch the desktop installer" in output
+            assert b"launch the terminal installer" in output
+            assert b"Sync only the bundled library" in output
+            assert b"--tui" not in output
         if "precedes" in name:
-            assert b"Syncing sources" not in output
+            assert b"Syncing bundled content" not in output
         results.append({"test": name, "status": "passed"})
-    if gui_enabled:
-        licenses = cli(copied, ["--font-licenses"], isolated, env)
-        expected = repository / "tools/installer/assets/fonts/FONT-LICENSES.txt"
-        assert licenses.splitlines() == expected.read_bytes().splitlines()
-        results.append({"test": "bundled_font_notices_without_display", "status": "passed"})
-    if gui_enabled and os.uname().sysname == "Linux":
+    cache = Path(env["HOME"]) / ".hibi/cache/bundled"
+    cache.mkdir(parents=True)
+    for args in (["--tui"], ["--tui", "--sync"], ["--sync", "--tui"], ["--sync", "--dry-run"], ["--sync", "all"], ["--sync", "1"]):
         result = subprocess.run(
-            [str(copied)], cwd=isolated, env=env, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15, check=False,
+            [copied, *args], cwd=Path(__file__).resolve().parents[3], env=env,
+            stdin=subprocess.DEVNULL, capture_output=True, timeout=15,
         )
-        assert result.returncode != 0, "Headless GUI startup unexpectedly succeeded"
-        assert b"--tui" in result.stdout, result.stdout.decode(errors="replace")
-        assert b"panicked" not in result.stdout.lower(), result.stdout.decode(errors="replace")
-        results.append({"test": "headless_gui_reports_terminal_guidance_without_panic", "status": "passed"})
-    else:
-        results.append({"test": "headless_gui_reports_terminal_guidance_without_panic", "status": "skipped"})
+        assert result.returncode != 0 and b"Unknown argument:" in result.stderr, result
+        assert cache.exists() and b"Syncing bundled content" not in result.stdout
+    results.append({"test": "unknown_options_never_start_sync", "status": "passed"})
+    result = subprocess.run(
+        [str(copied)], cwd=isolated, env=env, stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15, check=False,
+    )
+    assert result.returncode != 0
+    assert b"interactive terminal" in result.stdout, result.stdout
+    results.append({"test": "no_terminal_reports_error", "status": "passed"})
 
 
 def main():
@@ -210,6 +263,9 @@ def main():
     results = []
     with tempfile.TemporaryDirectory(prefix="hibi-cli-smoke-") as directory:
         root = Path(directory)
+        if os.uname().sysname == "Linux":
+            check_linux_menu_upgrade(binary, root)
+            results.append({"test": "linux_menu_upgrade", "status": "passed"})
         home = root / "home"
         home.mkdir()
         isolated = root / "isolated"
@@ -217,21 +273,17 @@ def main():
         copied = isolated / "hibi"
         shutil.copy2(binary, copied)
         env = isolated_environment(home)
-        check_headless_commands(copied, isolated, env, repository, results)
+        check_headless_commands(copied, isolated, env, results)
         output = cli(copied, ["--sync"], repository, env)
         assert b"bundled: local" in output, output.decode(errors="replace")
         results.append({"test": "sync_with_isolated_home", "status": "passed"})
         sources = home / ".hibi/sources.yaml"
         sources.parent.mkdir(exist_ok=True)
         sources.write_text(f'sources:\n  - type: local\n    path: "{root / "missing-source"}"\n')
-        failed_sync = subprocess.run(
-            [str(copied), "--sync"], cwd=repository, env=env, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15, check=False,
-        )
-        assert failed_sync.returncode != 0, failed_sync.stdout.decode(errors="replace")
-        assert b"Failed to resolve source" in failed_sync.stdout, failed_sync.stdout.decode(errors="replace")
+        output = cli(copied, ["--sync"], repository, env)
+        assert b"bundled: local" in output and b"missing-source" not in output
         sources.unlink()
-        results.append({"test": "sync_reports_a_failed_source", "status": "passed"})
+        results.append({"test": "sync_ignores_custom_sources", "status": "passed"})
         git_source_sync(copied, root)
         git_checkout_configuration(copied, root)
         git_split_scopes_and_first_failure(copied, root)
@@ -249,7 +301,7 @@ def main():
         ignored_links_allow_workspace_during_checkout(copied, root)
         cleanup_locks_destinations_and_metadata(copied, root)
         results.append({"test": "git_sync_and_tui_update_notice_lifecycle", "status": "passed"})
-        results.append({"test": "git_checkout_retains_filters_hooks_and_template_links", "status": "passed"})
+        results.append({"test": "git_replaces_broken_cache_and_keeps_last_good_clone", "status": "passed"})
         results.append({"test": "git_sync_preserves_config_scopes_and_failed_first_checkout", "status": "passed"})
         results.append({"test": "git_first_checkout_honors_config_scope_and_relative_hooks", "status": "passed"})
         results.append({"test": "tui_sync_update_and_concurrent_cancel_recovery", "status": "passed"})

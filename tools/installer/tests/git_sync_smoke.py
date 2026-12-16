@@ -2,12 +2,11 @@ import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import time
 
-from smoke_support import cli, isolated_environment, terminal
+from smoke_support import ScreenText, sync_git, isolated_environment, terminal
 
 
 class GitSyncCase:
@@ -20,7 +19,7 @@ class GitSyncCase:
         self.clone_without_touching_launcher()
         self.refresh_refs()
         self.inspect_and_apply_updates()
-        self.finish_cancelled_fetch()
+        self.finish_cancelled_replacement()
         self.finish_cancelled_clone()
         self.cancel_waiting_writer()
         self.reuse_offline_legacy()
@@ -64,6 +63,7 @@ class GitSyncCase:
 
     def clone_without_touching_launcher(self):
         self.original = self.launcher_files()
+        self.cache = self.home / ".hibi/cache/git"
         self.git("tag", "first", "refs/heads/second")
         self.git("tag", "lightweight", "refs/heads/first")
         self.git("tag", "-a", "ANNOTATED", "-m", "fixture", "refs/heads/second")
@@ -72,9 +72,11 @@ class GitSyncCase:
                                      for ref in ("first", "lightweight", "ANNOTATED")))
         startup = terminal(self.binary, self.launcher, self.sync_env, quit_at_picker=True)
         assert b"Git sources need an initial sync" in startup, startup.decode(errors="replace")
-        cli(self.binary, ["--sync"], self.launcher, self.sync_env)
+        for row in range(1, 5):
+            sync_git(self.binary, self.launcher, self.sync_env, row)
+            if row == 1:
+                assert not self.checkout("first").exists()
         assert self.launcher_files() == self.original, "Cloning changed the launching repository"
-        self.cache = self.home / ".hibi/cache/git"
 
     def refresh_refs(self):
         assert [self.cached(ref) for ref in (None, "first", "lightweight", "ANNOTATED")] == [
@@ -96,7 +98,10 @@ class GitSyncCase:
         self.git("symbolic-ref", "HEAD", "refs/heads/second")
         self.git("tag", "-f", "lightweight", "refs/heads/second")
         self.git("tag", "-fa", "ANNOTATED", "-m", "updated", "refs/heads/first")
-        cli(self.binary, ["--sync"], self.launcher, self.sync_env)
+        for row in range(1, 5):
+            sync_git(self.binary, self.launcher, self.sync_env, row)
+            if row == 1:
+                assert self.cached("lightweight") == "first"
         assert self.launcher_files() == self.original, "Refreshing a cache changed the launching repository"
         assert [self.cached(ref) for ref in (None, "first", "lightweight", "ANNOTATED")] == [
             "second", "first", "second", "first"]
@@ -116,24 +121,22 @@ class GitSyncCase:
         assert self.cached("ANNOTATED") == "first"
         self.configure_refs("lightweight")
         terminal(self.binary, self.launcher, self.sync_env, quit_at_picker=True, steps=(
-            (b"Source updates available", b"R"),
+            (b"Source updates available", b"Rjf"),
             (b": updated", b"qq"),
         ))
         assert self.cached("lightweight") == "first", "TUI sync did not apply the remote revision"
         self.git("tag", "-f", "lightweight", "refs/heads/second")
-        self.delayed_fetch, self.wait_for_fetch, self.release_fetch = self.pause_git("fetch", self.checkout("lightweight"))
+        self.delayed_replacement, self.wait_for_replacement, self.release_replacement = self.pause_git("clone", self.launcher)
 
-    def finish_cancelled_fetch(self):
-        # The terminal diff can leave the unchanged "a" in place when replacing "Cancelling".
-        self.cancellation_marker = b"ncelled"
-        cancelled = terminal(self.binary, self.launcher, self.delayed_fetch, quit_at_picker=True, steps=(
-            (b"Source updates available", b"R"),
-            (b"Syncing sources...", self.cancel_fetch),
-            (b"waiting for the source worker", self.release_fetch),
+    def finish_cancelled_replacement(self):
+        self.cancellation_marker = ScreenText(b"Cancelled")
+        terminal(self.binary, self.launcher, self.delayed_replacement, quit_at_picker=True, steps=(
+            (b"Source updates available", b"Rjf"),
+            (b"Syncing source...", self.cancel_replacement),
+            (ScreenText(b"waiting for the source worker"), self.release_replacement),
             (self.cancellation_marker, b"qq"),
         ))
-        assert self.cached("lightweight") == "second", "Cancel returned before the in-flight fetch finished"
-        assert b"Source updates available" not in cancelled.split(self.cancellation_marker, 1)[1]
+        assert self.cached("lightweight") == "second", "Cancel returned before the in-flight clone finished"
         self.sources.write_text("auto_update: false\n" + self.sources.read_text())
         self.git("tag", "-f", "lightweight", "refs/heads/first")
         disabled = terminal(self.binary, self.launcher, self.sync_env, quit_at_picker=True)
@@ -146,15 +149,16 @@ class GitSyncCase:
         self.sources.write_text("auto_update: false\n" + self.sources.read_text())
         delayed_clone, self.wait_for_clone, release_clone = self.pause_git("clone", self.launcher)
         self.first_sync_notice = b"Git sources need an initial sync"
-        cancelled_clone = terminal(self.binary, self.launcher, delayed_clone, quit_at_picker=True, steps=(
-            (self.first_sync_notice, b"R"),
-            (b"Syncing sources...", self.cancel_clone),
-            (b"waiting for the source worker", release_clone),
+        terminal(self.binary, self.launcher, delayed_clone, quit_at_picker=True, steps=(
+            (self.first_sync_notice, b"Rjf"),
+            (b"Syncing source...", self.cancel_clone),
+            (ScreenText(b"waiting for the source worker"), release_clone),
             (self.cancellation_marker, b"qq"),
         ))
         assert self.cached("uncached") == "first", "The in-flight clone did not finish"
         assert self.cached("ANNOTATED") == "first", "Cancel started the next source"
-        assert self.first_sync_notice not in cancelled_clone.split(self.cancellation_marker, 1)[1]
+        startup = terminal(self.binary, self.launcher, self.sync_env, quit_at_picker=True)
+        assert self.first_sync_notice not in startup
 
     def cancel_waiting_writer(self):
         self.git("tag", "locked", "refs/heads/first")
@@ -164,10 +168,10 @@ class GitSyncCase:
         with self.checkout("locked").with_suffix(".lock").open("w") as holder:
             fcntl.flock(holder, fcntl.LOCK_EX)
             terminal(self.binary, self.launcher, delayed_lock, quit_at_picker=True, steps=(
-                (self.first_sync_notice, b"R"),
-                (b"Syncing sources...", self.cancel_locked_sync),
-                (b"waiting for the source worker", release_lock),
-                (self.first_sync_notice, b"qq"),
+                (self.first_sync_notice, b"Rjf"),
+                (b"Syncing source...", self.cancel_locked_sync),
+                (ScreenText(b"waiting for the source worker"), release_lock),
+                (self.cancellation_marker, b"qq"),
             ))
             assert not self.checkout("locked").exists(), "Cancelled sync started a checkout"
 
@@ -176,8 +180,8 @@ class GitSyncCase:
         self.checkout("first").rename(legacy)
         self.remote.rename(self.root / "unavailable")
         self.sources.write_text(f"sources:\n  - type: git\n    url: {self.url}\n    branch: first\n")
-        offline = subprocess.run([self.binary, "--sync"], cwd=self.launcher, env=self.sync_env, capture_output=True, timeout=15)
-        assert offline.returncode != 0 and b"stale" in offline.stdout, offline.stdout + offline.stderr
+        offline = sync_git(self.binary, self.launcher, self.sync_env, success=False)
+        assert b"stale" in offline
         assert (legacy / "AGENTS.md").read_text().strip() == "first"
         assert self.launcher_files() == self.original, "Falling back to a legacy cache changed the launching repository"
         terminal(self.binary, self.launcher, self.sync_env, quit_at_picker=True, steps=(
@@ -205,6 +209,7 @@ class GitSyncCase:
 
     def pause_git(self, command, directory):
         tools = self.root / f"pause-{command}"
+        tools = tools.with_name(tools.name + str(time.monotonic_ns()))
         tools.mkdir()
         entered = tools / "entered"
         release = tools / "release"
@@ -212,9 +217,7 @@ class GitSyncCase:
         assert git_executable
         wrapper = tools / "git"
         wrapper.write_text("""#!/bin/sh
-if [ "$PWD" = "$HIBI_FIXTURE_GIT_DIR" ] || {
-    [ "$HIBI_FIXTURE_GIT_COMMAND" = fetch ] && [ "${PWD%/*}" = "${HIBI_FIXTURE_GIT_DIR%/*}" ];
-}; then
+if [ "$PWD" = "$HIBI_FIXTURE_GIT_DIR" ]; then
     for arg do
         if [ "$arg" = "$HIBI_FIXTURE_GIT_COMMAND" ]; then
             : > "$HIBI_FIXTURE_GIT_ENTERED"
@@ -248,8 +251,8 @@ exec "$HIBI_FIXTURE_REAL_GIT" "$@"
                     HIBI_FIXTURE_GIT_COMMAND=command, HIBI_FIXTURE_GIT_ENTERED=str(entered),
                     HIBI_FIXTURE_GIT_RELEASE=str(release)), wait_for_git, release_git
 
-    def cancel_fetch(self):
-        self.wait_for_fetch()
+    def cancel_replacement(self):
+        self.wait_for_replacement()
         return b"q"
 
     def cancel_clone(self):

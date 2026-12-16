@@ -36,6 +36,7 @@ pub(crate) struct SourceUpdateChecks {
     git_worker: Option<(Arc<AtomicBool>, JoinHandle<()>)>,
     catalog_finding: Option<Finding>,
     git_findings: Vec<Finding>,
+    synced: Vec<String>,
 }
 
 impl SourceUpdateChecks {
@@ -57,6 +58,7 @@ impl SourceUpdateChecks {
     pub fn refresh_git_sources(&mut self, auto_update: bool, entries: &[SourceEntry]) {
         self.stop_git();
         self.git_findings.clear();
+        self.synced.clear();
         if !auto_update {
             return;
         }
@@ -86,6 +88,26 @@ impl SourceUpdateChecks {
         self.git_worker = Some((cancel, worker));
     }
 
+    pub fn mark_synced(&mut self, entry: Option<&SourceEntry>) {
+        match entry {
+            None => {
+                self.catalog_receiver = None;
+                self.catalog_finding =
+                    Some(Finding::new("Bundled library".into(), Ok(false), vec![]));
+            }
+            Some(SourceEntry::Git { url, branch, .. }) => {
+                let label = config::git_label(url, branch.as_deref());
+                self.git_findings.retain(|finding| finding.source != label);
+                self.git_findings
+                    .push(Finding::new(label.clone(), Ok(false), vec![]));
+                if self.git_receiver.is_some() && !self.synced.contains(&label) {
+                    self.synced.push(label);
+                }
+            }
+            Some(SourceEntry::Local { .. }) => (),
+        }
+    }
+
     pub fn checking(&self) -> bool {
         self.catalog_receiver.is_some() || self.git_receiver.is_some()
     }
@@ -94,6 +116,7 @@ impl SourceUpdateChecks {
         if let Some(rx) = &self.git_receiver {
             loop {
                 match rx.try_recv() {
+                    Ok(finding) if self.synced.contains(&finding.source) => continue,
                     Ok(finding) => self.git_findings.push(finding),
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => {
@@ -183,6 +206,33 @@ impl Drop for SourceUpdateChecks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn syncing_one_entry_keeps_other_offers_and_ignores_late_results() {
+        let (tx, rx) = mpsc::channel();
+        let mut checks = SourceUpdateChecks::default();
+        checks.git_receiver = Some(rx);
+        let url = "https://example.com/lib.git";
+        for branch in ["main", "other"] {
+            tx.send(Finding::new(
+                config::git_label(url, Some(branch)),
+                Ok(true),
+                vec![],
+            ))
+            .unwrap();
+        }
+        checks.mark_synced(Some(&SourceEntry::Git {
+            url: url.into(),
+            branch: Some("main".into()),
+            root: None,
+            map_to: None,
+        }));
+        checks.poll();
+        assert_eq!(
+            checks.available().collect::<Vec<_>>(),
+            [config::git_label(url, Some("other"))]
+        );
+    }
 
     #[test]
     fn a_withdrawn_catalog_offer_also_refreshes_the_open_workspace() {

@@ -1,8 +1,7 @@
 import stat
-import subprocess
 
 from git_fixtures import GitFixture, PausedGit
-from smoke_support import ScreenText, terminal
+from smoke_support import sync_git, ScreenText, terminal
 
 
 def first_check_allows_workspace(binary, root):
@@ -97,7 +96,7 @@ def config_mode_requires_selection(binary, root):
     def change_mode():
         source.chmod(0o755)
         fixture.commit("change mode while open")
-        return b"R"
+        return b"Rjf"
 
     terminal(binary, fixture.bundle, fixture.env, quit_at_picker=True, steps=(
         (b"Select target", b"\r"), (b"Selected Claude Code", b"1llllllll2"),
@@ -146,9 +145,7 @@ def pager_config_case(binary, root, phase, pager, rejected, directory):
     assert bool(native.returncode) == rejected, native.stderr
     assert fixture.git("config", "--global", "--get", "fixture.marker").stdout.strip() == b"changed"
     (fixture.home / ".gitconfig").write_bytes(original)
-    result = subprocess.run([str(binary), "--sync"], cwd=fixture.bundle, env=fixture.env,
-                            capture_output=True, timeout=15)
-    assert bool(result.returncode) == rejected, result.stdout + result.stderr
+    sync_git(binary, fixture.bundle, fixture.env, success=not rejected)
     if rejected:
         assert (fixture.home / ".gitconfig").read_bytes() == original
         if phase == "clone":

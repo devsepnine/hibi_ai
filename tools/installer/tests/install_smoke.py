@@ -92,7 +92,7 @@ exec "$REAL_MV" "$@"
 
     entry = root / "menu data/applications/hibi.desktop"
     assert f'Exec=/usr/bin/env "{binary}"' in entry.read_text()
-    assert "Terminal=false" in entry.read_text()
+    assert "Terminal=true" in entry.read_text()
     assert not (root / "prefix/lib/.hibi-install-previous").exists()
     entry.write_text("[Desktop Entry]\nName=Other application\n")
     assert install("2.0.0").returncode == 0

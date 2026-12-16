@@ -4,6 +4,6 @@ Name=Hibi AI
 Comment=Manage Claude Code and Codex configurations
 Exec=hibi
 Icon=hibi
-Terminal=false
+Terminal=true
 Categories=Development;Utility;
 StartupNotify=true

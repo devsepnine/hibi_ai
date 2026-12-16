@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::{CacheLock, clone_repo, transaction, write_fetch_stamp};
+use super::transaction;
 
 const MARKER: &[u8] = b"hibi Git cache publication v1\n";
 
@@ -46,7 +46,9 @@ pub(super) fn recover(cache: &Path) -> Result<bool> {
     );
     transaction::recover(cache, false)?;
     if cache.try_exists()? {
-        clear_unpublished_checkout(cache)?;
+        super::remove_checkout(cache).with_context(|| {
+            format!("Cannot remove unfinished Git checkout {}", cache.display())
+        })?;
     }
     std::fs::remove_file(&pending).with_context(|| {
         format!(
@@ -55,37 +57,4 @@ pub(super) fn recover(cache: &Path) -> Result<bool> {
         )
     })?;
     Ok(true)
-}
-
-pub(super) fn clone_at_cache(
-    cache: &Path,
-    url: &str,
-    branch: &Option<String>,
-    lock: &CacheLock,
-    validate: impl FnOnce(&Path) -> Result<()>,
-) -> Result<()> {
-    // Git resolves checkout-specific conditions here. Readers keep using the previous state until publication.
-    let pending = begin(cache)?;
-    let cloned = (|| {
-        let mut writes = clone_repo(url, branch, cache, lock)?;
-        validate(cache)?;
-        write_fetch_stamp(cache);
-        transaction::publish(cache, &mut writes, || publish(&pending))
-    })();
-    if let Err(error) = cloned {
-        if let Err(recovery) = recover(cache) {
-            anyhow::bail!("{error:#}. Cannot discard the unpublished Git checkout: {recovery:#}");
-        }
-        return Err(error);
-    }
-    Ok(())
-}
-
-fn clear_unpublished_checkout(cache: &Path) -> Result<()> {
-    match std::fs::remove_dir_all(cache) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error)
-            .with_context(|| format!("Cannot remove unfinished Git checkout {}", cache.display())),
-    }
 }

@@ -684,7 +684,7 @@ mod tests {
         std::fs::create_dir(&private)?;
         let bundled = fixture.path().join("bundled.md");
         std::fs::write(&bundled, "bundled")?;
-        std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0))?;
+        std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o000))?;
         let protected =
             locks(&private.join("git")).and_then(|mut guard| guard.protect_path(&bundled));
         std::fs::set_permissions(private, std::fs::Permissions::from_mode(0o755))?;

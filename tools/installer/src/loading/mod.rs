@@ -18,13 +18,6 @@ pub(crate) use install::handle_installing_view;
 pub(crate) use preflight::handle_preflighting_view;
 pub(crate) use scan::{RefreshResult, start_refresh_thread};
 
-#[cfg(feature = "gui")]
-pub(crate) use initial_load::tick_loading;
-#[cfg(feature = "gui")]
-pub(crate) use install::{installing_key, tick_installing};
-#[cfg(feature = "gui")]
-pub(crate) use preflight::{preflighting_key, tick_preflighting};
-
 fn worker_result<T>(job: impl FnOnce() -> anyhow::Result<T>) -> anyhow::Result<T> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(job))
         .unwrap_or_else(|_| Err(anyhow::anyhow!("Background worker panicked")))

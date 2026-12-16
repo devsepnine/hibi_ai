@@ -16,10 +16,6 @@ mod visibility;
 
 pub use crate::target::TargetCli;
 pub use filter::{ComponentFilter, ComponentFilters, FilterChoice};
-#[cfg(feature = "gui")]
-pub use filter::{STATUS_CHOICES, VISIBILITY_CHOICES};
-#[cfg(feature = "gui")]
-pub(crate) use selection::WorkSelection;
 pub(crate) use types::CliChoice;
 pub use types::{FocusArea, SyncStatus, Tab, View};
 pub use visibility::{HiddenVisibility, HideConfirmation};

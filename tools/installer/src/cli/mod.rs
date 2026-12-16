@@ -66,14 +66,13 @@ pub(crate) fn dispatch_terminal_key(
     Ok(())
 }
 
-/// Dispatch keys shared by the terminal and desktop interfaces.
-pub(crate) fn dispatch_key(
+fn dispatch_key(
     app: &mut App,
     code: KeyCode,
     refresh_tx: &std::sync::mpsc::Sender<Result<RefreshResult>>,
 ) -> Result<()> {
     if code == KeyCode::Char('R') && app.can_sync_sources() {
-        app.source_start_sync();
+        app.open_sync_picker();
         return Ok(());
     }
     match app.current_view {
@@ -156,7 +155,7 @@ fn handle_filter_input(app: &mut App, code: KeyCode, choice: app::FilterChoice) 
 }
 
 /// Handle the SourceSyncing view with non-blocking poll.
-pub(crate) fn handle_source_syncing(app: &mut App) -> Result<()> {
+pub(crate) fn handle_source_syncing(app: &mut App) -> Result<bool> {
     if event::poll(Duration::from_millis(100))?
         && read_key_press()? == Some(KeyCode::Char('q'))
         && app.source_sync_cancel_tx.is_some()
@@ -164,8 +163,7 @@ pub(crate) fn handle_source_syncing(app: &mut App) -> Result<()> {
         app.request_source_sync_cancel();
     }
     app.tick();
-    app.check_source_sync();
-    Ok(())
+    Ok(app.check_source_sync())
 }
 
 fn handle_list_input(app: &mut App, key: KeyCode) -> Result<()> {
@@ -437,18 +435,12 @@ pub(crate) fn print_help() {
     println!("Options:");
     println!("  -h, --help       Show this help message");
     println!("  -v, --version    Show version");
-    println!("      --sync       Sync git sources without a window or TUI");
-    println!("      --tui        Launch the terminal installer");
-    #[cfg(feature = "gui")]
-    println!("      --font-licenses  Show notices for the bundled desktop font");
+    println!("      --sync       Sync only the bundled library");
     println!();
-    #[cfg(feature = "gui")]
-    println!("Run without options to launch the desktop installer.");
-    #[cfg(not(feature = "gui"))]
     println!("Run without options to launch the terminal installer.");
 }
 
-/// `hibi --sync`: fetch latest from git sources and print summary, no TUI.
+/// `hibi --sync`: refresh only bundled content.
 pub(crate) fn run_sync() -> Result<()> {
     let source_dir = source::find_source_dir()?;
 
@@ -459,14 +451,14 @@ pub(crate) fn run_sync() -> Result<()> {
         Err(e) => eprintln!("Warning: failed to clean bundled cache: {}", e),
     }
 
-    println!("Syncing sources...");
+    println!("Syncing bundled content...");
     let (_, dummy_rx) = std::sync::mpsc::channel::<()>();
-    let report = source::sync_all_sources(&source_dir, &dummy_rx);
+    let report = source::sync_source(&source_dir, None, &dummy_rx);
 
     for s in &report.summaries {
         println!("{}", s);
     }
-    anyhow::ensure!(!report.had_error, "Some sources could not be synchronized");
+    anyhow::ensure!(!report.had_error, "Could not synchronize bundled content");
     println!("\nRun `hibi` to install changes.");
     Ok(())
 }

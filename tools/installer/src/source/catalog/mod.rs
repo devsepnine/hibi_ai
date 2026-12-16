@@ -229,7 +229,7 @@ fn refresh(
                 format!("{:x}", Sha256::digest(&bytes)) == item.archive_sha256,
                 "Official content archive checksum mismatch for {id}"
             );
-            archive::extract(&bytes, "src", &src, false)?;
+            archive::extract(&bytes, "src", &src)?;
         }
         verify_tree(&src, &catalog)?;
         fs::write(staging.path().join(BASE), &signed.manifest)?;

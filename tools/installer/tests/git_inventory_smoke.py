@@ -3,7 +3,7 @@ import subprocess
 import time
 
 from git_fixtures import GitFixture
-from smoke_support import ScreenText, terminal
+from smoke_support import sync_git, git_sync_command, ScreenText, terminal
 
 
 MCP = ("servers:\n  - name: unpublished-probe\n    description: Linked inventory fixture\n"
@@ -53,7 +53,7 @@ class LinkedInventoryCase:
         assert not self.target.exists()
         self.open_workspace()
         self.a.env["HIBI_LINKED_EXIT"] = "0"
-        self.a.sync()
+        sync_git(self.binary, self.a.bundle, self.a.env, self.writer_row)
         self.a.sources.write_text(self.reader_settings)
         self.open_workspace(published=True)
 
@@ -91,7 +91,9 @@ class LinkedInventoryCase:
             "bundled": "auto_update: false\nsources: []\n",
         }[source_kind]
         self.a.sources.write_text(self.reader_settings)
-        self.a.sync()
+        self.writer_row = 1 if source_kind == "bundled" else 2
+        if source_kind == "git":
+            self.a.sync()
 
     def populate_hook(self, executable):
         if self.kind not in ["hook-definition", "hook-binary"]:
@@ -129,7 +131,7 @@ exit "$HIBI_LINKED_EXIT"
                                   else f"auto_update: false\nsources:\n  - type: git\n    url: {self.b.url}\n")
         self.a.env.update(HIBI_LINKED_ENTERED=str(self.entered), HIBI_LINKED_RELEASE=str(self.release),
                           HIBI_LINKED_EXIT="1")
-        self.writer = subprocess.Popen([str(self.binary), "--sync"], cwd=self.a.bundle,
+        self.writer = subprocess.Popen(git_sync_command(self.binary, self.writer_row), cwd=self.a.bundle,
                                        env=self.a.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def wait_for_writer(self):

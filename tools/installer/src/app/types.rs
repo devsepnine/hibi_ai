@@ -166,5 +166,6 @@ pub enum View {
 #[derive(Clone, Debug, PartialEq)]
 pub enum SyncStatus {
     Success(String),
+    Warning(String),
     Error(String),
 }

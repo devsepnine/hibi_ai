@@ -195,15 +195,14 @@ TUI 목록은 상단 탭 바 `[1]`, 본문 `[2]`, 하단 상태 바로 구성한
 
 ### `removal-confirm`: 설치된 항목의 제거 확인
 
-- **위치**: GUI 목록의 Remove, TUI 목록의 `r`로 여는 확인창
+- **위치**: 목록의 `r`로 여는 확인창
 - **별칭**: 제거 버튼이 꺼짐, 제거 수, 미설치 항목, 긴 항목 이름, 제거 결과 재확인
 - **UI 문구**: `"This action cannot be undone."`, `"Selection changed. Review your selection before removing items."`, `"No selected items are installed and removable in this view."`
-- **컨트롤**: GUI는 제거와 취소 버튼을 제공하고 MCP 범위와 대상을 표시한다. TUI는 `y`로 제거하고 Esc, `n`, `q`로 취소한다. 긴 명단은 방향키나 `j`와 `k`로 스크롤한다. 취소 후 체크를 보존한다.
+- **컨트롤**: `y`로 제거하고 Esc, `n`, `q`로 취소한다. 긴 명단은 방향키나 `j`와 `k`로 스크롤한다. 취소 후 체크를 보존한다.
 - **코드 경로**:
-  - GUI: `tools/installer/src/gui/list.rs`의 작업 버튼과 `tools/installer/src/gui/dialogs.rs`의 확인 화면
   - TUI: `tools/installer/src/ui/confirm.rs` → `render_remove`와 `removal_scroll_limit`, 키 입력은 `tools/installer/src/cli/mod.rs` → `dispatch_terminal_key`
   - 상태: `tools/installer/src/app/selection.rs` → `work_selection`이 보이는 체크에서 설치와 제거 대상 수를 계산한다. `tools/installer/src/app/removal.rs` → `request_removal`이 대상을 담고 `confirm_removal`이 다시 비교한 뒤 실행한다.
-- **테스트**: `tools/installer/src/app/removal.rs`, `tools/installer/src/ui/tests.rs`, `tools/installer/src/cli/tests.rs`, `tools/installer/tests/gui_smoke.py`
+- **테스트**: `tools/installer/src/app/removal.rs`, `tools/installer/src/ui/tests.rs`, `tools/installer/src/cli/tests.rs`
 - **함정**: 같은 수의 항목을 골랐는데 재확인을 요구함 → 확인은 수량과 함께 이름, 파일 경로, 설정 키와 MCP 범위를 비교한다, 근거: `tools/installer/src/app/removal.rs` → `removal_plan`
 - **함정**: 체크했는데 제거 대상이 없음 → 현재 검색과 필터에 보이는 항목 중 설치 여부와 제거 가능성을 확인한다. 미설치 파일과 상태를 확인하지 못한 MCP 또는 플러그인은 건너뛴다, 근거: `tools/installer/src/app/selection.rs` → `work_selection`
 - **관련**: `component-list`, `install-progress`, `mcp-list`, `settings-merge`
@@ -244,7 +243,7 @@ TUI 목록은 상단 탭 바 `[1]`, 본문 `[2]`, 하단 상태 바로 구성한
 - **설치**: 선택한 키에 소스 값을 쓴다. 현재 값이 달라진 경우에는 목록을 갱신한 뒤 다시 선택한다. 같은 키 아래 기존 객체에 하위 값이 있으면 해당 객체를 보존한다.
 - **제거**: 현재 값이 소스 값과 같은 항목만 제거할 수 있다. 다른 설정 키와 파일 자체는 보존한다.
 - **읽기 오류**: 설정을 읽을 수 없으면 해당 항목을 변경 불가로 표시한다. Diff에서 원인을 확인할 수 있다.
-- **테스트**: `tools/installer/src/fs/scanner/mod.rs`, `tools/installer/src/fs/installer/entries.rs`, `tools/installer/tests/gui_smoke.py`
+- **테스트**: `tools/installer/src/fs/scanner/mod.rs`, `tools/installer/src/fs/installer/entries.rs`
 - **등록 실패**: 훅, 출력 스타일, 상태줄을 설치할 때 설정 등록이 실패하면 기존 파일을 복구한다. 처음 설치하는 항목은 새 파일을 제거한다.
 - **파일 권한**: Linux에서 기존 `settings.json`을 갱신할 때 소유자, 그룹, 접근 ACL을 보존한다.
 - **제거**: 개별 훅을 제거하면 등록할 때 사용한 명령과 일치하는 항목만 지운다. 설치한 상태줄을 제거하면 해당 실행 파일을 등록한 명령도 정리한다.
@@ -279,7 +278,7 @@ TUI 목록은 상단 탭 바 `[1]`, 본문 `[2]`, 하단 상태 바로 구성한
   - 상태 / 핸들러: `tools/installer/src/cli/mod.rs` → `handle_list_input`
   - 데이터: 초기값은 `tools/installer/src/theme.rs` → `detect_system_theme` 가 터미널 배경 밝기로 고르고 저장하지 않는다
 - **테스트**: none
-- **함정**: 실행할 때마다 테마가 되돌아감 → TUI는 시작 때 터미널 배경에서 테마를 고른다. GUI 테마 저장은 `gui-appearance`에서 다룬다, 근거: `tools/installer/src/theme.rs` → `detect_system_theme`
+- **함정**: 실행할 때마다 테마가 되돌아감 → TUI는 시작 때 터미널 배경에서 테마를 고른다, 근거: `tools/installer/src/theme.rs` → `detect_system_theme`
 - **함정**: Sources 화면에서는 t 가 안 먹음 → `t` 는 목록 화면 키 처리에만 있다, 근거: `tools/installer/src/app/sources.rs` → `handle_sources_key`
 - **공유 의존**: terminal-light 크레이트
 - **관련**: `sources-screen`

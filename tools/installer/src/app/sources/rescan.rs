@@ -7,7 +7,7 @@ impl App {
     pub(super) fn apply_source_rescan(
         &mut self,
         mut rescan: RescanResult,
-        select_new: bool,
+        synced_index: Option<usize>,
     ) -> Option<String> {
         let previous_components = std::mem::take(&mut self.components);
         let mut previous_choices: HashMap<_, Vec<_>> = HashMap::new();
@@ -17,10 +17,11 @@ impl App {
                 .or_default()
                 .push(item);
         }
+        let select_new = |item: &Component| Some(item.source_index) == synced_index;
         let selection = |item: &Component| {
             previous_choices
                 .get(&item.selection_key())
-                .map(|previous| restored_component_selection(item, previous, select_new))
+                .map(|previous| restored_component_selection(item, previous, select_new(item)))
         };
         let file_changes = rescan.components.len() != previous_components.len()
             || rescan.components.iter().any(|item| {
@@ -40,17 +41,17 @@ impl App {
                 item.selected = selected;
                 item.selection_overridden = overridden;
             } else {
-                item.selected &= select_new;
+                item.selected &= select_new(item);
             }
         }
         let notice = self.content_summary();
         for item in &mut self.components {
-            item.selected &= selection(item).map_or(select_new, |(selected, _)| selected);
+            item.selected &= selection(item).map_or(select_new(item), |(selected, _)| selected);
         }
         self.rebuild_tree_views();
         self.reset_visible_list_cursors();
         notice.or_else(|| {
-            (select_new
+            (synced_index.is_some()
                 && (file_changes || registration_changes)
                 && self.workspace_update_notice.is_none())
             .then(|| REVIEW_SYNC_CHANGES.to_owned())

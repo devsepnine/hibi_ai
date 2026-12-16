@@ -12,7 +12,7 @@ section: utils
 priority: optional
 maintainer: devsepnine
 description: |
-  Desktop and terminal installer for Claude Code and Codex CLI configurations.
+  Terminal installer for Claude Code and Codex CLI configurations.
   Installs agents, commands, skills, hooks, MCPs, plugins, output styles,
   and a statusline into ~/.claude or ~/.codex.
 homepage: https://github.com/devsepnine/hibi_ai
@@ -23,43 +23,14 @@ overrides:
     depends:
       - libc6 (>= 2.34)
       - libgcc-s1
-      - libxkbcommon0
-      - libxkbcommon-x11-0
-      - libx11-xcb1
-      - fonts-dejavu-core
-      - libwayland-client0
-      - libwayland-cursor0
-      - libx11-6
-      - libxcursor1
-      - libxi6
-      - libxrandr2
   rpm:
     depends:
       - glibc >= 2.34
       - libgcc
-      - libxkbcommon
-      - libxkbcommon-x11
-      - libwayland-client.so.0()(64bit)
-      - libwayland-cursor.so.0()(64bit)
-      - libX11
-      - libX11-xcb
-      - dejavu-sans-fonts
-      - libXcursor
-      - libXi
-      - libXrandr
   apk:
     depends:
       - musl
       - libgcc
-      - libxkbcommon
-      - libxkbcommon-x11
-      - wayland-libs-client
-      - wayland-libs-cursor
-      - libx11
-      - font-dejavu
-      - libxcursor
-      - libxi
-      - libxrandr
 contents:
   - src: tools/installer/hibi.desktop
     dst: /usr/share/applications/hibi.desktop

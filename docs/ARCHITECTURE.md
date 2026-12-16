@@ -16,12 +16,11 @@ Premises: `tools/installer`와 `tools/statusline`은 Cargo workspace를 공유�
 
 | Unit | Path | Responsibility | May depend on |
 |---|---|---|---|
-| `main` | `tools/installer/src/main.rs` | 인자 처리, iced 진입, `--tui` 터미널 셋업과 종료 복원 | `gui`, `app`, `loading`, `ui`, `cli`, `fs` |
-| `gui` | `tools/installer/src/gui/` | iced 렌더링과 이벤트 변환, 환경설정 저장과 업데이트 작업 폴링 | `app`, `cli`, `loading`, `component`, `mcp`, `source`, `theme`, `tree`, `fs`의 API와 상수 |
+| `main` | `tools/installer/src/main.rs` | 인자 처리, 터미널 초기화와 종료 시 복원 | `exec`, `app`, `loading`, `ui`, `cli`, `fs` |
 | `app` | `tools/installer/src/app/` | 공유 상태 `App`, 탐색, 필터와 검색, 설치·제거 대상 판정, 소스 위저드 | `component`, `fs`, `mcp`, `paths`, `plugin`, `source`, `target`, `theme`, `tree` |
 | `ui` | `tools/installer/src/ui/` | ratatui 렌더링 | `app`, `tree`, `component`, `source`, `mcp`, `plugin`, `theme`, `fs` 상수 |
 | `cli` | `tools/installer/src/cli/` | 키 입력 분기와 비대화형 `run_sync` | `app`, `fs`, `loading`, `source`, `ui` |
-| `fs` | `tools/installer/src/fs/` | 스캔, 설치·제거, 파일 비교, 설정과 매니페스트 기록, GUI 업데이트 | `component`, `mcp`, `plugin`, `source`, `target`, `paths`, `exec`, `distribution` |
+| `fs` | `tools/installer/src/fs/` | 스캔, 설치·제거, 파일 비교, 설정과 매니페스트 기록 | `component`, `mcp`, `plugin`, `source`, `target`, `paths`, `exec` |
 | `loading` | `tools/installer/src/loading/` | 백그라운드 스레드 채널과 대기 화면 상태 | `app`, `fs`, `component`, `mcp`, `plugin`, `process_exec` |
 | `process_exec` | `tools/installer/src/process_exec.rs` | 백그라운드 설치·제거의 `ProcessData` 조정 | `app`, `component`, `fs`, `mcp`, `plugin` |
 | `source` | `tools/installer/src/source/` | 소스 탐색, 공식 콘텐츠 서명 검증과 캐시, Git 소스와 `sources.yaml` | `paths`, `exec`, `distribution` |
@@ -36,13 +35,15 @@ Premises: `tools/installer`와 `tools/statusline`은 Cargo workspace를 공유�
 
 ## 설치와 화면 사이의 경계
 
-`main`에서 인자를 먼저 처리한다. 기본 빌드는 `gui` 기능을 켜고 iced 화면을 연다. `--tui` 경로는 crossterm 입력과 ratatui 렌더링을 사용하며 종료 시 원래 터미널 상태를 복원한다.
+`main`은 도움말, 버전과 동기화 명령을 먼저 처리한다. 인자 없이 `hibi`를 실행하면 crossterm으로 입력을 받고 ratatui로 화면을 그린다. 종료 시 원래 터미널 상태를 복원한다.
 
-GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer/src/gui/actions.rs`가 입력을 변환하고 `tools/installer/src/gui/runtime.rs`가 백그라운드 작업과 창 닫기를 조정한다. TUI의 `tools/installer/src/cli/mod.rs`는 키를 같은 상태 전이로 전달한다.
+macOS에서 `Hibi.app`을 열면 `exec::open_in_terminal`이 Terminal에 실행 파일을 전달한다. Windows 시작 메뉴 바로가기는 콘솔 프로그램인 `hibi.exe`를 실행한다. Linux 앱 메뉴는 `Terminal=true`를 사용한다.
+
+Linux에서 이전 GUI가 번들만 교체한 경우 `fs::linux_menu`가 현재 설치본의 관리 대상 메뉴 항목을 찾아 `Terminal=true`로 바꾼다. 전환한 첫 실행에 터미널이 연결되어 있지 않고 그래픽 세션이 있으면 `exec::open_in_terminal`이 터미널에서 설치기를 다시 연다.
 
 `tools/installer/src/app/search.rs`와 `tools/installer/src/app/filter.rs`는 표시할 항목을 고른다. `tools/installer/src/app/selection.rs`의 `work_selection`은 화면에 보이는 체크 항목에서 설치·제거 대상을 계산한다. `tools/installer/src/app/removal.rs`는 목록과 대상 경로를 다시 확인한 뒤 대기열을 시작한다. `loading`과 `process_exec`가 작업 실행과 목록 갱신을 이어받는다.
 
-표시 설정의 직렬화와 잠금은 `tools/installer/src/fs/installer/preferences.rs`가 맡는다. GUI 업데이트의 경로 선택과 서명 검증, 번들 교체와 복구는 `tools/installer/src/fs/update/`에 둔다. GUI 런타임은 진행 상태와 결과만 받는다.
+`tools/installer/src/cli/mod.rs`가 키 입력을 `App`에 전달한다. 폴더 숨김 설정은 `tools/installer/src/fs/installer/visibility.rs`가 저장한다.
 
 ## Rules
 
@@ -88,7 +89,7 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Level**: MUST
 - **Rule**: 외부 프로세스 실행 호출 `.spawn()`, `.status()`, `.output()`은 `tools/installer/src/exec.rs`와 `tools/installer/src/fs/installer/process.rs`에만 둔다. `Command`를 만드는 것은 어디서든 된다.
 - **Why**: 실행 지점을 모아 타임아웃, stdin 차단, 자식 프로세스 정리를 통일한다. 2026-10-04 결정은 `fs`로 통일이었지만 `source`가 내부 import를 하지 않는 leaf라서, 공용 실행기는 내부 의존이 없는 leaf 모듈 `exec`에 두었다. 설치·제거처럼 취소와 정리 콜백이 필요한 프로세스는 `process.rs`가 맡는다.
-- **Evidence**: 린트가 검사하는 프로덕션 코드에서 위반 0건. 업데이트 재실행과 릴리스 페이지 열기는 `tools/installer/src/exec.rs`의 `launch`를 사용한다. · `python3 tools/lint-arch.py`
+- **Evidence**: 린트가 검사하는 프로덕션 코드에서 위반 0건. macOS에서 Terminal을 열 때는 `tools/installer/src/exec.rs`의 `open_in_terminal`을 사용한다. · `python3 tools/lint-arch.py`
 - **Exceptions**: none
 - **Enforced by**: `tools/lint-arch.py`
 
@@ -106,7 +107,7 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Level**: MUST
 - **Rule**: JSON·YAML 설정 파일 쓰기는 `tools/installer/src/fs/installer/`, `tools/installer/src/fs/manifest.rs`, `tools/installer/src/source/`에서만 한다.
 - **Why**: 코드가 증명함, 위반 0건. 사용자 설정을 쓰는 곳이 적어야 덮어쓰기 사고를 추적할 수 있다.
-- **Evidence**: 린트가 검사하는 프로덕션의 `fs::write` 위반 0건. 설정 쓰기 경로는 `tools/installer/src/fs/installer/settings.rs`, `tools/installer/src/fs/installer/preferences.rs`, `tools/installer/src/fs/installer/visibility.rs`, `tools/installer/src/fs/manifest.rs`, `tools/installer/src/source/config.rs`에서 확인했다. · `python3 tools/lint-arch.py`
+- **Evidence**: 린트가 검사하는 프로덕션의 `fs::write` 위반 0건. 설정 쓰기 경로는 `tools/installer/src/fs/installer/settings.rs`, `tools/installer/src/fs/installer/visibility.rs`, `tools/installer/src/fs/manifest.rs`, `tools/installer/src/source/config.rs`에서 확인했다. · `python3 tools/lint-arch.py`
 - **Exceptions**: none
 - **Enforced by**: `tools/lint-arch.py`
 
@@ -119,7 +120,6 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 - **Exceptions**:
   `tools/installer/src/ui/tests.rs`, 모듈 전체 테스트
   `tools/installer/src/cli/tests.rs`, 모듈 전체 테스트
-  `tools/installer/src/gui/keyboard_tests.rs`, GUI 키보드 회귀 테스트
   `tools/installer/tests/`, 프로세스와 화면을 띄우는 스모크 테스트
   `tools/installer/src/app/test_support.rs`, 공용 App 픽스처
 - **Enforced by**: review
@@ -245,11 +245,6 @@ GUI의 화면 모듈은 `App`을 읽고 메시지를 만든다. `tools/installer
 | `tools/installer/src/cli/mod.rs` | 363 |
 | `tools/installer/src/fs/installer/mod.rs` | 317 |
 | `tools/installer/src/fs/installer/settings.rs` | 328 |
-| `tools/installer/src/gui/actions.rs` | 425 |
-| `tools/installer/src/gui/dialogs.rs` | 335 |
-| `tools/installer/src/gui/list.rs` | 344 |
-| `tools/installer/src/gui/locale.rs` | 329 |
-| `tools/installer/src/gui/mod.rs` | 310 |
 | `tools/installer/src/ui/list.rs` | 302 |
 
 ## Decisions

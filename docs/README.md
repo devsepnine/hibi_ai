@@ -4,7 +4,7 @@
 
 ## 개요
 
-hibi-ai는 Claude Code와 Codex CLI의 설정을 고르고 설치하는 Rust 앱이다. 기본 실행은 iced GUI이며 `hibi --tui`는 ratatui 화면을 연다. 같은 앱 모델이 소스, 파일 비교, 설치·제거, 설치 기록을 관리한다.
+hibi-ai는 Claude Code와 Codex CLI의 설정을 고르고 설치하는 Rust 앱이다. `hibi`를 실행하면 ratatui 화면이 열린다. 앱 모델이 소스, 파일 비교, 설치·제거, 설치 기록을 관리한다.
 
 Claude Code에서는 에이전트, 커맨드, 스킬, MCP 서버, 플러그인, 출력 스타일과 설정 항목을 관리한다. Codex의 화면에는 Skills, Config, MCP가 있다. 설치 파일과 처음 실행하는 방법은 [루트 README 한국어판](../README.ko.md)을 참고한다.
 
@@ -13,7 +13,7 @@ Claude Code에서는 에이전트, 커맨드, 스킬, MCP 서버, 플러그인, 
 | 경로 | 용도 |
 |---|---|
 | `src/` | 배포 설정 원본과 상태줄 바이너리 |
-| `tools/installer/` | GUI와 TUI가 들어 있는 인스톨러, 플랫폼별 패키징 도구, 스모크 테스트 |
+| `tools/installer/` | TUI 인스톨러, 플랫폼별 패키징 도구, 스모크 테스트 |
 | `tools/statusline/` | Claude Code용 독립 상태줄 바이너리 소스 |
 | `docs/` | 운영 가이드, 아키텍처 규칙, 화면별 기능맵 |
 | `.github/workflows/release.yml` | 검증, 플랫폼별 빌드, 패키징, 서명, 게시 |
@@ -181,11 +181,10 @@ MCP 또는 플러그인 설치를 취소하면 설치기는 실행 중인 CLI를
 
 ## 개발과 배포
 
-저장소 루트에서 안정 버전 Rust로 개발한다. 기본 실행과 터미널 전용 실행은 다음 명령을 사용한다.
+저장소 루트에서 안정 버전 Rust로 개발한다. 다음 명령으로 TUI를 실행한다.
 
 ```bash
 cargo run --locked --manifest-path tools/installer/Cargo.toml
-cargo run --locked --manifest-path tools/installer/Cargo.toml --no-default-features -- --tui
 ```
 
 인스톨러 배포 빌드는 macOS Universal, Windows x64 MSVC, glibc 2.34 이상을 사용하는 Linux x86_64, Alpine x86_64용 동적 musl로 나뉜다. 상태줄은 별도 크레이트로 빌드하고, 릴리스는 커밋된 바이너리를 패키지에 복사한다. 테스트 명령과 패키징 절차는 [운영 가이드](RUNBOOK.md)를 참고한다.

@@ -1,8 +1,6 @@
 mod entries;
 mod mcp;
 mod plugin;
-#[cfg(feature = "gui")]
-pub(crate) mod preferences;
 mod process;
 mod renamed;
 mod settings;

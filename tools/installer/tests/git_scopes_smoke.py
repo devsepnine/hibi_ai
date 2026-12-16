@@ -1,9 +1,7 @@
-from pathlib import Path
 import shlex
-import shutil
 import subprocess
 
-from smoke_support import cli, isolated_environment, terminal
+from smoke_support import sync_git, isolated_environment
 
 
 class GitScopesCase:
@@ -59,9 +57,8 @@ class GitScopesCase:
         self.global_config = self.home / ".gitconfig"
         self.before = self.global_config.read_bytes()
         self.caches = self.config / "cache" / "git"
-        self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle, env=self.env,
-                                capture_output=True, timeout=15)
-        assert self.failed.returncode != 0 and b"git clone failed (exit 1)" in self.failed.stdout, self.failed.stdout
+        self.failed = sync_git(self.binary, self.bundle, self.env, success=False)
+        assert b"git clone failed (exit 1)" in self.failed, self.failed
         assert self.global_config.read_bytes() == self.before and not list(self.caches.glob("*/.git"))
 
     def preserve_shared_template(self):
@@ -71,10 +68,8 @@ class GitScopesCase:
         self.shared_template_config.write_text("[fixture]\n    template = original\n")
         (self.template / "config").symlink_to(self.shared_template_config)
         self.template_before = self.shared_template_config.read_bytes()
-        self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle,
-                                env=dict(self.env, GIT_TEMPLATE_DIR=str(self.template)),
-                                capture_output=True, timeout=15)
-        assert self.failed.returncode != 0 and b"git clone failed (exit 1)" in self.failed.stdout, self.failed.stdout
+        self.failed = sync_git(self.binary, self.bundle, dict(self.env, GIT_TEMPLATE_DIR=str(self.template)), success=False)
+        assert b"git clone failed (exit 1)" in self.failed, self.failed
         assert self.shared_template_config.read_bytes() == self.template_before
         assert self.global_config.read_bytes() == self.before and not list(self.caches.glob("*/.git"))
 
@@ -83,10 +78,8 @@ class GitScopesCase:
             '#!/bin/sh\ngit config --global fixture.marker recorded || exit 1\nchmod 555 "$HIBI_CACHE_PARENT"\n'
         )
         try:
-            self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle,
-                                    env=dict(self.env, HIBI_CACHE_PARENT=str(self.caches)),
-                                    capture_output=True, timeout=15)
-            assert self.failed.returncode != 0 and b"Cannot publish the Git cache" in self.failed.stdout, self.failed.stdout
+            self.failed = sync_git(self.binary, self.bundle, dict(self.env, HIBI_CACHE_PARENT=str(self.caches)), success=False)
+            assert b"Cannot publish the Git cache" in self.failed, self.failed
             assert self.global_config.read_bytes() == self.before and not list(self.caches.glob("*/.git"))
         finally:
             self.caches.chmod(0o755)
@@ -104,7 +97,7 @@ class GitScopesCase:
         self.env["HIBI_EXPECTED_HOME"] = str(self.home)
         self.env["HIBI_EXPECTED_XDG"] = self.env["XDG_CONFIG_HOME"]
         self.env["HIBI_EXPECTED_GIT_EXEC_PATH"] = self.git("--exec-path").stdout.decode().strip()
-        cli(self.binary, ["--sync"], self.bundle, dict(self.env, GIT_TEMPLATE_DIR=str(self.template)))
+        sync_git(self.binary, self.bundle, dict(self.env, GIT_TEMPLATE_DIR=str(self.template)))
         assert self.git("config", "--global", "--get", "fixture.marker").stdout == b"recorded\n"
         self.git("config", "--global", "--unset", "core.hooksPath")
         self.checkout = next(self.caches.glob("*/agents")).parent
@@ -114,7 +107,10 @@ class GitScopesCase:
         self.old = self.git("rev-parse", "HEAD", cwd=self.checkout).stdout
 
     def reject_scope_mismatch(self):
-        self.reference = self.checkout / ".git" / "hooks" / "reference-transaction"
+        self.reference = self.post_checkout.with_name("reference-transaction")
+        self.post_checkout.unlink()
+        self.env.update(GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_1="core.hooksPath",
+                        GIT_CONFIG_VALUE_1=str(self.reference.parent))
         self.reference.parent.mkdir(exist_ok=True)
         self.reference.write_text(
             '#!/bin/sh\nif [ "$1" = prepared ]; then '
@@ -125,12 +121,10 @@ class GitScopesCase:
         self.reference.chmod(0o755)
         self.commit("new\n")
         self.native_checkout = self.root / "native-scopes-checkout"
-        shutil.copytree(self.checkout, self.native_checkout, symlinks=True)
-        native = self.git("fetch", "--depth", "1", "origin", "HEAD", cwd=self.native_checkout, check=False)
+        native = self.git("clone", "--depth", "1", self.env["GIT_CONFIG_VALUE_0"], self.native_checkout, check=False)
         assert native.returncode != 0 and b"reference-transaction hook" in native.stderr
-        self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle, env=self.env,
-                                capture_output=True, timeout=15)
-        assert self.failed.returncode != 0 and b"reference-transaction hook" in self.failed.stdout, self.failed.stdout
+        self.failed = sync_git(self.binary, self.bundle, self.env, success=False)
+        assert b"reference-transaction hook" in self.failed, self.failed
         assert self.git("rev-parse", "HEAD", cwd=self.checkout).stdout == self.old
         assert (self.checkout / "agents" / self.agent.name).read_text() == "old\n"
 
@@ -144,9 +138,8 @@ class GitScopesCase:
         self.git("config", "--global", "filter.fixture-home.required", "true")
         (self.remote / ".gitattributes").write_text("agents/fixture.md filter=fixture-home\n")
         self.commit("filtered\n")
-        self.git("fetch", "--depth", "1", "origin", "HEAD", cwd=self.native_checkout)
-        self.git("reset", "--hard", "FETCH_HEAD", cwd=self.native_checkout)
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        self.git("clone", "--depth", "1", self.env["GIT_CONFIG_VALUE_0"], self.native_checkout)
+        sync_git(self.binary, self.bundle, self.env)
         assert self.git("rev-parse", "HEAD", cwd=self.checkout).stdout != self.old
         assert (self.checkout / "agents" / self.agent.name).read_bytes() == (self.native_checkout / "agents" / self.agent.name).read_bytes()
 
@@ -158,9 +151,8 @@ class GitScopesCase:
         self.before = self.global_config.read_bytes()
         self.old = self.git("rev-parse", "HEAD", cwd=self.checkout).stdout
         self.commit("rejected\n")
-        self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle, env=self.env,
-                                capture_output=True, timeout=15)
-        assert self.failed.returncode != 0 and b"reference-transaction hook" in self.failed.stdout, self.failed.stdout
+        self.failed = sync_git(self.binary, self.bundle, self.env, success=False)
+        assert b"reference-transaction hook" in self.failed, self.failed
         assert self.global_config.read_bytes() == self.before
         assert self.git("rev-parse", "HEAD", cwd=self.checkout).stdout == self.old
         assert (self.checkout / "agents" / self.agent.name).read_text() == "filtered\n"
@@ -168,7 +160,7 @@ class GitScopesCase:
     def publish_symlink_config(self):
         self.reference.unlink()
         (self.remote / ".gitattributes").unlink()
-        self.git("rm", ".gitattributes")
+        self.git("-c", "core.hooksPath=/dev/null", "rm", ".gitattributes")
         self.post_index = self.reference.with_name("post-index-change")
         self.post_index.write_text("#!/bin/sh\ngit config --global fixture.marker recorded\n")
         self.post_index.chmod(0o755)
@@ -176,7 +168,7 @@ class GitScopesCase:
         override = self.home / "config-link"
         override.symlink_to(target)
         self.commit("linked\n")
-        cli(self.binary, ["--sync"], self.bundle, dict(self.env, GIT_CONFIG_GLOBAL=str(override)))
+        sync_git(self.binary, self.bundle, dict(self.env, GIT_CONFIG_GLOBAL=str(override)))
         assert override.readlink() == target
         assert self.git("config", "--file", str(target), "--get", "fixture.marker").stdout == b"recorded\n"
 
@@ -194,10 +186,8 @@ class GitScopesCase:
         self.old = self.git("rev-parse", "HEAD", cwd=self.checkout).stdout
         self.before = self.included.read_bytes()
         self.commit("include-rejected\n")
-        self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle,
-                                env=dict(self.env, HIBI_FIXTURE_INCLUDE=str(self.included)),
-                                capture_output=True, timeout=15)
-        assert self.failed.returncode != 0 and b"Included change was visible in the hook" in self.failed.stdout
+        self.failed = sync_git(self.binary, self.bundle, dict(self.env, HIBI_FIXTURE_INCLUDE=str(self.included)), success=False)
+        assert b"Included change was visible in the hook" in self.failed
         assert self.included.read_bytes() == self.before
         assert self.git("rev-parse", "HEAD", cwd=self.checkout).stdout == self.old
         self.reference.unlink()
@@ -211,7 +201,7 @@ class GitScopesCase:
             'git config --file "${file#file:}" fixture.raw-source retained\n'
         )
         self.commit("included\n")
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         assert self.git("config", "--file", str(self.included), "--get", "fixture.from-included").stdout == b"modified\n"
         assert self.git("config", "--file", str(self.xdg_config), "--get", "fixture.raw-source").stdout == b"retained\n"
 
@@ -220,12 +210,11 @@ class GitScopesCase:
         self.sources.write_text(self.sources.read_text() + "    root: agents\n    map_to: agents\n")
         self.included.write_text("[fixture]\n    from-included = before-rejection\n")
         self.before = self.included.read_bytes()
-        self.git("rm", str(self.agent.relative_to(self.remote)))
-        self.git("commit", "-qm", "remove the configured source root")
+        self.git("-c", "core.hooksPath=/dev/null", "rm", str(self.agent.relative_to(self.remote)))
+        self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "remove the configured source root")
         self.old = self.git("rev-parse", "HEAD", cwd=self.checkout).stdout
-        self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle, env=self.env,
-                                capture_output=True, timeout=15)
-        assert self.failed.returncode != 0 and b"Source path is not an existing directory" in self.failed.stdout
+        self.failed = sync_git(self.binary, self.bundle, self.env, success=False)
+        assert b"Source path is not an existing directory" in self.failed
         assert self.git("rev-parse", "HEAD", cwd=self.checkout).stdout == self.old
         assert (self.checkout / "agents" / self.agent.name).read_text() == "included\n"
         assert self.included.read_bytes() == self.before
@@ -235,15 +224,14 @@ class GitScopesCase:
         self.agent.write_text("valid alias\n")
         (self.remote / "alias").symlink_to(self.checkout / "agents")
         self.git("add", "-A")
-        self.git("commit", "-qm", "add an absolute source root alias")
+        self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "add an absolute source root alias")
         self.sources.write_text(self.sources.read_text().replace("root: agents", "root: alias"))
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         valid_head = self.git("rev-parse", "HEAD", cwd=self.checkout).stdout
-        self.git("rm", str(self.agent.relative_to(self.remote)))
-        self.git("commit", "-qm", "break the published source alias")
-        self.failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle, env=self.env,
-                                capture_output=True, timeout=15)
-        assert self.failed.returncode != 0 and b"Source path is not an existing directory" in self.failed.stdout
+        self.git("-c", "core.hooksPath=/dev/null", "rm", str(self.agent.relative_to(self.remote)))
+        self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "break the published source alias")
+        self.failed = sync_git(self.binary, self.bundle, self.env, success=False)
+        assert b"Source path is not an existing directory" in self.failed
         assert self.git("rev-parse", "HEAD", cwd=self.checkout).stdout == valid_head
         assert (self.checkout / "alias" / self.agent.name).read_text() == "valid alias\n"
 
@@ -254,8 +242,8 @@ class GitScopesCase:
 
     def commit(self, content):
         self.agent.write_text(content)
-        self.git("add", ".")
-        self.git("commit", "-qm", "change checkout fixture")
+        self.git("-c", "core.hooksPath=/dev/null", "add", ".")
+        self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "change checkout fixture")
 
 
 def git_split_scopes_and_first_failure(binary, root):

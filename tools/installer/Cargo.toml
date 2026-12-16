@@ -8,27 +8,13 @@ rust-version = "1.89"
 name = "hibi"
 path = "src/main.rs"
 
-[features]
-default = ["gui"]
-gui = [
-    "dep:base64",
-    "dep:dunce",
-    "dep:iced",
-    "dep:objc2-app-kit",
-    "dep:objc2-foundation",
-    "dep:sys-locale",
-    "dep:winresource",
-]
-
 [dependencies]
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 minisign-verify = { version = "0.2" }
 semver = { version = "1" }
 tar = { version = "0.4" }
 flate2 = { version = "1" }
-zip = { version = "4.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
-sys-locale = { version = "0.3", optional = true }
-iced = { version = "0.14", optional = true, default-features = false, features = ["advanced", "tokio", "tiny-skia", "crisp", "svg", "linux-theme-detection", "x11", "wayland"] }
+
 # TUI
 ratatui = "0.30"
 crossterm = "0.29"
@@ -64,9 +50,7 @@ wait-timeout = "0.2"
 command-group = "5"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_System_Threading"] }
-base64 = { version = "0.22", optional = true }
-dunce = { version = "1", optional = true }
+windows-sys = { version = "0.61", features = ["Win32_System_Threading"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -74,12 +58,8 @@ libc = "0.2"
 [target.'cfg(target_os = "linux")'.dependencies]
 xattr = "1.6"
 
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit = { version = "0.2.2", optional = true, features = ["NSApplication", "NSImage"] }
-objc2-foundation = { version = "0.2.2", optional = true, features = ["NSData", "NSThread"] }
-
-[build-dependencies]
-winresource = { version = "0.1.31", optional = true, default-features = false }
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1.31", default-features = false }
 
 [profile.dev]
 incremental = false

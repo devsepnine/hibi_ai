@@ -134,7 +134,7 @@ pub(crate) fn preflighting_key(app: &mut App, key: KeyCode, channels: &mut Proce
 }
 
 #[cfg(test)]
-mod gui_tests {
+mod tests {
     use super::*;
     use crate::app::test_support::fresh_app;
 

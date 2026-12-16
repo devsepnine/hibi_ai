@@ -163,6 +163,8 @@ pub struct Component {
     pub hook_config: Option<HookConfig>,
     pub setting_entry: Option<SettingEntry>,
     pub source_name: String,
+    /// Position within this scan only. Unavailable entries are absent from the resolved list.
+    pub(crate) source_index: usize,
     pub(crate) listed_file: Option<ListedFile>,
     pub(crate) source_fingerprint: Option<SourceFingerprint>,
     pub(crate) hook_definition: Option<(PathBuf, String)>,
@@ -198,6 +200,7 @@ impl Component {
             hook_config: None,
             setting_entry: None,
             source_name: "bundled".to_string(),
+            source_index: 0,
             listed_file: None,
             source_fingerprint: None,
             hook_definition: None,

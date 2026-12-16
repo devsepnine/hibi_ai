@@ -10,11 +10,11 @@ type Entry = (Vec<u8>, Option<Vec<u8>>);
 #[derive(Default)]
 pub(super) struct ConfigDocument {
     pub(super) bytes: Vec<u8>,
-    substitutions: Vec<(Entry, Option<Entry>)>,
+    substitutions: Vec<(Entry, Entry)>,
 }
 
 impl ConfigDocument {
-    fn include(&mut self, key: &[u8], value: &[u8], original: Option<Entry>) -> Result<()> {
+    fn include(&mut self, key: &[u8], value: &[u8], original: Entry) -> Result<()> {
         append_config_entry(&mut self.bytes, key, Some(value))?;
         self.substitutions
             .push(((key.to_vec(), Some(value.to_vec())), original));
@@ -30,7 +30,7 @@ impl ConfigDocument {
             return Ok(Some(current));
         }
         // Reuse Git's parse order and undo only the includes introduced for staging.
-        let records = read_config_file(path, None, "--no-includes")?;
+        let records = read_config_file(path)?;
         let mut substitutions = self.substitutions.clone();
         let mut restored = Vec::new();
         for record in records
@@ -42,9 +42,8 @@ impl ConfigDocument {
                 .iter()
                 .position(|((candidate, data), _)| candidate == key && data.as_deref() == value);
             if let Some(index) = original {
-                if let Some((key, value)) = substitutions.remove(index).1 {
-                    append_config_entry(&mut restored, &key, value.as_deref())?;
-                }
+                let (key, value) = substitutions.remove(index).1;
+                append_config_entry(&mut restored, &key, value.as_deref())?;
             } else {
                 append_config_entry(&mut restored, key, value)?;
             }
@@ -53,23 +52,11 @@ impl ConfigDocument {
     }
 }
 
-fn checkout_path_include(key: &[u8]) -> bool {
-    key.strip_prefix(b"includeif.").is_some_and(|condition| {
-        condition.starts_with(b"gitdir:")
-            || condition.starts_with(b"gitdir/i:")
-            || condition.starts_with(b"worktree:")
-    })
-}
-
 pub(super) struct CheckoutIncludes<'a> {
-    pub(super) source: &'a Path,
-    pub(super) staged: &'a Path,
     pub(super) directory: &'a Path,
-    pub(super) stage_key: Vec<u8>,
     pub(super) active: std::collections::HashSet<PathBuf>,
     pub(super) mirrors: std::collections::HashMap<(PathBuf, PathBuf), PathBuf>,
     pub(super) mirror_writes: Vec<StagedSharedConfig>,
-    pub(super) matches: std::collections::HashMap<Vec<u8>, (bool, bool)>,
 }
 
 impl CheckoutIncludes<'_> {
@@ -78,7 +65,7 @@ impl CheckoutIncludes<'_> {
     }
 
     fn rewrite_file(&mut self, file: &Path, inactive: bool) -> Result<ConfigDocument> {
-        let entries = match read_config_file(file, None, "--no-includes") {
+        let entries = match read_config_file(file) {
             Ok(entries) => entries,
             // Keep an unused malformed include inert until Git actually selects it.
             Err(_) if inactive => {
@@ -133,33 +120,14 @@ impl CheckoutIncludes<'_> {
     ) -> Result<()> {
         let original = (key.to_vec(), Some(value.to_vec()));
         let key = absolute_gitdir_condition(key, base);
-        let alias = if !self.stage_key.is_empty() && checkout_path_include(&key) {
-            let (source, stage) = self.condition_matches(&key)?;
-            anyhow::ensure!(
-                source || !stage,
-                "The staged checkout matches a different Git path condition"
-            );
-            source && !stage
-        } else {
-            false
-        };
         // Git expands tilde paths only for an active include. Preserve literals it did not expand.
         match self.include_path(base, value)? {
             Some(path) => {
                 let path = self.mirror(&path)?;
                 let path = path.as_os_str().as_encoded_bytes();
-                output.include(&key, path, Some(original))?;
-                if alias {
-                    output.include(&self.stage_key, path, None)?;
-                }
+                output.include(&key, path, original)?;
             }
-            None => {
-                anyhow::ensure!(
-                    !alias,
-                    "Cannot resolve a Git include for the staged checkout"
-                );
-                output.include(&key, value, Some(original))?;
-            }
+            None => output.include(&key, value, original)?,
         }
         Ok(())
     }
@@ -227,29 +195,6 @@ impl CheckoutIncludes<'_> {
             Ok(base.map(|base| base.join(path)))
         }
     }
-
-    fn condition_matches(&mut self, key: &[u8]) -> Result<(bool, bool)> {
-        if let Some(&known) = self.matches.get(key) {
-            return Ok(known);
-        }
-        let probe = self.directory.join("include-condition");
-        let marker = self.directory.join("include-marker");
-        let mut config = Vec::new();
-        append_config_entry(
-            &mut config,
-            key,
-            Some(marker.as_os_str().as_encoded_bytes()),
-        )?;
-        std::fs::write(&probe, config)?;
-        let matches = |checkout| -> Result<bool> {
-            Ok(read_config_file(&probe, Some(checkout), "--includes")?
-                .split(|&byte| byte == 0)
-                .any(|entry| entry == b"hibi-checkout.matched\nyes"))
-        };
-        let result = (matches(self.source)?, matches(self.staged)?);
-        self.matches.insert(key.to_vec(), result);
-        Ok(result)
-    }
 }
 
 pub(super) fn config_parts(record: &[u8]) -> (&[u8], Option<&[u8]>) {
@@ -291,16 +236,12 @@ fn absolute_gitdir_condition(key: &[u8], base: Option<&Path>) -> Vec<u8> {
     key.to_vec()
 }
 
-pub(super) fn read_config_file(
-    path: &Path,
-    checkout: Option<&Path>,
-    includes: &str,
-) -> Result<Vec<u8>> {
-    let mut cmd = git_command(checkout);
+fn read_config_file(path: &Path) -> Result<Vec<u8>> {
+    let mut cmd = git_command(None);
     cmd.arg("config")
         .arg("--file")
         .arg(path)
-        .args(["--null", includes, "--list"]);
+        .args(["--null", "--no-includes", "--list"]);
     git_output(&mut cmd, "config", GIT_PROBE_TIMEOUT_SECS, None)
 }
 

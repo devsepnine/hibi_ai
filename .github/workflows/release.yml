@@ -26,13 +26,10 @@ jobs:
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install Linux display and GUI test dependencies
+      - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libxkbcommon-dev libxkbcommon-x11-0 libx11-xcb1 libwayland-dev \
-            libx11-dev libxcursor-dev libxi-dev libxrandr-dev pkg-config \
-            minisign xvfb xauth x11-utils python3-xlib python3-pil python3-yaml python3-markdown-it tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+          sudo apt-get install -y minisign python3-yaml python3-markdown-it
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: tools/installer
@@ -76,27 +73,14 @@ jobs:
           /usr/bin/python3 -m unittest discover -s tools -p 'test_*.py'
           cargo fmt --manifest-path tools/installer/Cargo.toml --check
           cargo test --locked --manifest-path tools/installer/Cargo.toml
-          cargo test --locked --manifest-path tools/installer/Cargo.toml --no-default-features
           cargo test --locked --manifest-path tools/statusline/Cargo.toml
           python3 tools/installer/tests/install_smoke.py
           /usr/bin/python3 tools/installer/tests/content_smoke.py
 
-      - name: Exercise signed update and rollback with two native builds
-        run: xvfb-run -a python3 tools/installer/tests/update_smoke.py
-      - name: Exercise desktop GUI with isolated configuration
+      - name: Exercise the terminal installer with isolated configuration
         run: |
           cargo build --locked --manifest-path tools/installer/Cargo.toml
-          python3 tools/installer/tests/cli_smoke.py --binary tools/installer/target/debug/hibi --artifacts /tmp/hibi-cli-smoke
-          xvfb-run -a -s "-screen 0 1280x900x24" \
-            python3 tools/installer/tests/gui_smoke.py \
-            --binary tools/installer/target/debug/hibi --artifacts /tmp/hibi-gui-smoke
-      - name: Upload GUI acceptance screenshots and logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gui-acceptance
-          path: /tmp/hibi-gui-smoke
-          if-no-files-found: ignore
+          python3 tools/installer/tests/cli_smoke.py --binary tools/installer/target/debug/hibi
 
   build:
     needs: verify
@@ -125,10 +109,10 @@ jobs:
         with:
           workspaces: tools/installer
           key: ${{ matrix.platform }}
-      - name: Exercise native Windows update and rollback
-        if: runner.os == 'Windows'
-        run: cargo test --locked --manifest-path tools/installer/Cargo.toml fs::update
-      - name: Build native desktop installer
+      - name: Verify macOS app launch routing
+        if: runner.os == 'macOS'
+        run: cargo test --locked --manifest-path tools/installer/Cargo.toml startup_tests
+      - name: Build native terminal installer
         if: runner.os != 'Linux'
         shell: bash
         run: bash tools/installer/build.sh "${{ matrix.platform }}"
@@ -136,7 +120,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           docker run --rm -e CARGO_NET_RETRY -v "$GITHUB_WORKSPACE:/work" -w /work almalinux:9 bash -ec '
-            dnf -y install gcc findutils tar gzip libxkbcommon-devel libxkbcommon-x11 wayland-devel libX11-devel libXcursor-devel libXi-devel libXrandr-devel pkgconf-pkg-config
+            dnf -y install gcc findutils tar gzip
             curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/rustup.sh
             sh /tmp/rustup.sh -y --profile minimal
             source /root/.cargo/env
@@ -170,10 +154,10 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Build Alpine desktop installer
+      - name: Build Alpine terminal installer
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work rust:alpine sh -ec '
-            apk add --no-cache bash build-base pkgconf libxkbcommon-dev libxkbcommon-x11 font-dejavu wayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev
+            apk add --no-cache bash build-base pkgconf
             bash tools/installer/build.sh linux-musl
           '
       - uses: actions/upload-artifact@v4

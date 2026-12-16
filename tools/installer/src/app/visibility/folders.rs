@@ -71,37 +71,4 @@ impl App {
         }
         self.request_folder_hide(folders);
     }
-
-    #[cfg(feature = "gui")]
-    pub fn unhide_selected_folders(&mut self) {
-        let folders = self.selected_folders();
-        if folders.is_empty() {
-            return;
-        }
-        let paths: Vec<_> = folders
-            .iter()
-            .filter_map(|path| self.folder_path(path))
-            .collect();
-        if let Some(parent) = paths
-            .iter()
-            .flat_map(|path| path.ancestors().skip(1))
-            .find(|parent| self.hidden_folders.contains(*parent))
-        {
-            self.status_message = Some(format!(
-                "Hidden by {}. Select that parent folder to unhide it.",
-                parent.display()
-            ));
-            return;
-        }
-        let mut updated = self.hidden_folders.clone();
-        updated.retain(|folder| !paths.iter().any(|path| folder.starts_with(path)));
-        if updated != self.hidden_folders && !self.save_folder_visibility(updated) {
-            return;
-        }
-        self.rebuild_tree_views();
-        self.status_message = Some(format!(
-            "{} selected folder(s) are visible. Existing selections are unchanged.",
-            folders.len()
-        ));
-    }
 }

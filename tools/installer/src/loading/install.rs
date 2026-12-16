@@ -288,7 +288,7 @@ pub(crate) fn installing_key(app: &mut App, key: KeyCode, channels: &mut Process
 }
 
 #[cfg(test)]
-mod gui_tests {
+mod tests {
     use super::*;
     use crate::app::View;
     use crate::app::test_support::fresh_app;

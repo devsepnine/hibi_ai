@@ -116,13 +116,10 @@ impl ResolveResult {
     }
 }
 
-/// Result of a full sync operation (source resolve).
 pub(crate) struct SyncReport {
-    pub settings: SourceSettings,
-    pub resolved: Vec<ResolvedSource>,
+    pub resolved: Option<ResolvedSource>,
     pub summaries: Vec<String>,
     pub had_error: bool,
-    pub needs_initial_sync: bool,
 }
 
 struct SyncCancellation<'a> {
@@ -163,91 +160,88 @@ fn lock_source_file(
     Ok(None)
 }
 
-/// Switch to the cache for remaining sources after a cancellation request.
-pub(crate) fn sync_all_sources(source_dir: &Path, cancel_rx: &Receiver<()>) -> SyncReport {
+pub(crate) fn sync_source(
+    source_dir: &Path,
+    entry: Option<&SourceEntry>,
+    cancel_rx: &Receiver<()>,
+) -> SyncReport {
     let cancel = SyncCancellation {
         receiver: cancel_rx,
         requested: Cell::new(false),
     };
-    let resolved = resolve_sources(source_dir, Some(&cancel));
-    report_resolution(
-        source_dir,
-        vec!["  bundled: local".to_owned()],
-        resolved,
-        cancel.requested(),
-    )
-}
-
-fn report_resolution(
-    source_dir: &Path,
-    mut summaries: Vec<String>,
-    r: ResolveResult,
-    cancelled: bool,
-) -> SyncReport {
-    if let Some(source) = r.sources.first().filter(|s| s.path != source_dir) {
-        if let Some(index) = source.path.parent().and_then(|p| catalog::read(p).ok()) {
-            summaries.push(format!("  official content: {}", index.commit));
+    let mut warnings = Vec::new();
+    let mut resolved = None;
+    let mut summaries = Vec::new();
+    if !cancel.requested() {
+        match entry {
+            None => match catalog::resolve(source_dir, true, true, Some(&cancel), &mut warnings) {
+                Ok(path) if path == source_dir => summaries.push("  bundled: local".into()),
+                Ok(path) => {
+                    if let Some(index) = path.parent().and_then(|p| catalog::read(p).ok()) {
+                        summaries.push(format!("  official content: {}", index.commit));
+                    }
+                }
+                Err(error) => warnings.push(format!("Official content: {error:#}")),
+            },
+            Some(entry) => match resolve_entry(entry, Some(&cancel), &mut warnings) {
+                Ok(Some(source)) => {
+                    match validate_resolved_source(&source.path, source.map_to.is_some()) {
+                        Ok(()) => resolved = Some(source),
+                        Err(error) => warnings.push(error.to_string()),
+                    }
+                }
+                Ok(None) => (),
+                Err(error) => warnings.push(format!("Failed to resolve source: {error:#}")),
+            },
         }
     }
-    for s in &r.sources {
+    if let Some(s) = &resolved {
         if s.kind == SourceKind::Git {
             let label = config::git_label(&s.label, s.branch.as_deref());
-            let status = match (s.is_stale, cancelled) {
-                (true, _) => "stale",
-                (false, true) => "cached",
-                (false, false) => "updated",
-            };
+            let status = if s.is_stale { "stale" } else { "updated" };
             summaries.push(format!("  {label}: {status}"));
+        } else {
+            summaries.push(format!("  {}: rescanned", s.path.display()));
         }
     }
-    let had_error = cancelled || !r.warnings.is_empty();
-    if cancelled {
-        summaries.push("  cancelled".to_owned());
+    if cancel.requested() && resolved.is_none() {
+        warnings.push("  cancelled".into());
     }
-    summaries.extend(r.warnings);
+    let had_error = !warnings.is_empty();
+    summaries.extend(warnings);
     SyncReport {
-        settings: r.settings,
-        resolved: r.sources,
+        resolved,
         summaries,
         had_error,
-        needs_initial_sync: r.needs_initial_sync,
     }
 }
 
 pub(crate) fn resolve_cached_sources(bundled_dir: &Path) -> ResolveResult {
-    resolve_sources(bundled_dir, None)
+    let mut warnings = Vec::new();
+    let settings = SourceSettings::load(&mut warnings);
+    resolve_configured_sources(bundled_dir, settings, warnings)
 }
 
 pub(crate) fn resolve_cached_inventory(
     bundled_dir: &Path,
     settings: &SourceSettings,
 ) -> ResolveResult {
-    resolve_configured_sources(bundled_dir, None, settings.clone(), Vec::new())
-}
-
-fn resolve_sources(bundled_dir: &Path, cancel: Option<&SyncCancellation<'_>>) -> ResolveResult {
-    let mut warnings = Vec::new();
-    let settings = SourceSettings::load(&mut warnings);
-    resolve_configured_sources(bundled_dir, cancel, settings, warnings)
+    resolve_configured_sources(bundled_dir, settings.clone(), Vec::new())
 }
 
 fn resolve_configured_sources(
     bundled_dir: &Path,
-    cancel: Option<&SyncCancellation<'_>>,
     settings: SourceSettings,
     mut warnings: Vec<String>,
 ) -> ResolveResult {
     let mut sources = vec![ResolvedSource::bundled(bundled_dir)];
     let mut needs_initial_sync = false;
-    let sync = || cancel.filter(|signal| !signal.requested());
-    let catalog_sync = sync();
-    let online = catalog_sync.is_some();
-    match catalog::resolve(bundled_dir, online, online, catalog_sync, &mut warnings) {
+    match catalog::resolve(bundled_dir, false, false, None, &mut warnings) {
         Ok(path) => sources[0] = ResolvedSource::bundled(&path),
         Err(error) => warnings.push(format!("Official content: {error:#}")),
     }
     for entry in &settings.entries {
-        match resolve_entry(entry, sync(), &mut warnings) {
+        match resolve_entry(entry, None, &mut warnings) {
             Ok(Some(resolved)) => retain_source(resolved, &mut sources, &mut warnings),
             Ok(None) => needs_initial_sync = true,
             Err(e) => {
@@ -339,10 +333,10 @@ fn resolve_git(
     let validate = |candidate: &Path| {
         validate_resolved_source(&apply_root(candidate.to_owned(), root), map_to.is_some())
     };
-    match git::clone_or_update(url, branch, &cache_dir, cancel, validate) {
+    match git::refresh_clone(url, branch, &cache_dir, cancel, validate, warnings) {
         Ok(Some(path)) => Ok(Some(make_resolved(path, false))),
-        Ok(None) => Ok(fallback().map(|dir| make_resolved(dir, false))),
-        // A failed fetch is survivable while a previous clone is still on disk:
+        Ok(None) => Ok(None),
+        // A failed clone is survivable while a previous clone is still on disk:
         // an offline user gets what they last synced, flagged stale, rather than
         // an empty component list.
         Err(e) => {
@@ -459,7 +453,7 @@ mod tests {
 
     /// Regression test: resolve_entry must use the base cache dir, not source.path,
     /// when a `root` subdirectory is configured.
-    /// Bug history: clone_or_update once received "~/.hibi/cache/.../skills/" instead of "~/.hibi/cache/.../"
+    /// Bug history: refresh_clone once received "~/.hibi/cache/.../skills/" instead of "~/.hibi/cache/.../"
     #[test]
     fn test_cache_path_is_prefix_of_resolved_path_with_root() {
         let url = "https://github.com/vercel-labs/agent-skills";
@@ -498,45 +492,20 @@ mod tests {
         }
     }
     #[test]
-    fn unparseable_source_configuration_is_reported_as_error_with_bundled_fallback() {
-        let bundled = Path::new("/test/bundled");
-        let report = report_resolution(
-            bundled,
-            vec!["bundled: local".into()],
-            ResolveResult {
-                settings: SourceSettings::default(),
-                sources: vec![ResolvedSource::bundled(bundled)],
-                warnings: vec!["Failed to load sources.yaml: invalid YAML".into()],
-                needs_initial_sync: false,
-            },
-            false,
-        );
-        assert!(report.had_error);
-        assert_eq!(report.resolved.len(), 1);
-        assert_eq!(report.resolved[0].kind, SourceKind::Bundled);
-        assert!(
-            report
-                .summaries
-                .iter()
-                .any(|message| message.contains("invalid YAML"))
-        );
-    }
-
-    #[test]
-    fn warning_free_source_resolution_is_reported_as_success() {
-        let bundled = Path::new("/test/bundled");
-        let report = report_resolution(
-            bundled,
-            Vec::new(),
-            ResolveResult {
-                settings: SourceSettings::default(),
-                sources: vec![ResolvedSource::bundled(bundled)],
-                warnings: Vec::new(),
-                needs_initial_sync: false,
-            },
-            false,
-        );
-        assert!(!report.had_error);
+    fn selected_local_sync_reports_missing_path_and_accepts_valid_mapping() {
+        let dir = tempfile::tempdir().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let path = dir.path().join("local");
+        let entry = SourceEntry::Local {
+            path: path.clone(),
+            root: None,
+            map_to: Some("agents".into()),
+        };
+        assert!(sync_source(dir.path(), Some(&entry), &rx).had_error);
+        std::fs::create_dir(path).unwrap();
+        assert!(!sync_source(dir.path(), Some(&entry), &rx).had_error);
+        tx.send(()).unwrap();
+        assert!(sync_source(dir.path(), Some(&entry), &rx).had_error);
     }
     #[test]
     fn explicit_mapping_does_not_accept_missing_or_file_root() {

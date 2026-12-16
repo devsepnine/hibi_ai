@@ -1,11 +1,10 @@
 import json
 import os
-from pathlib import Path
 import shlex
 import subprocess
 import time
 
-from smoke_support import cli, isolated_environment, terminal
+from smoke_support import ScreenText, screen_text, sync_git, git_sync_command, isolated_environment, terminal
 
 
 class GitRescanCase:
@@ -18,13 +17,14 @@ class GitRescanCase:
         self.read_with_limited_permissions()
         self.preserve_install_selection()
         self.prepare_concurrent_writer()
-        self.reject_failed_reset()
+        self.reject_failed_clone()
         self.reject_concurrent_inventory()
         self.reject_stale_preview_and_install()
         self.prepare_hook()
         self.reject_stale_hook_definition()
         self.preserve_hook_ownership()
         self.reject_invalid_mcp_inventory()
+        self.select_only_synced_local_defaults()
 
     def prepare(self):
         self.home = self.root / "rescan-home"
@@ -58,7 +58,7 @@ class GitRescanCase:
             ))
         finally:
             (self.config / "cache").chmod(0o755)
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         cache_lock = next((self.config / "cache" / "git").glob("*.lock"))
         cache_lock.chmod(0o444)
         try:
@@ -78,21 +78,21 @@ class GitRescanCase:
         self.git("commit", "-qm", "update installed agent")
         updated = terminal(self.binary, self.bundle, self.env, quit_at_picker=True, steps=(
             (b"Select target", b"\r"),
-            (b"removed-by-sync.md", b"R"),
+            (b"removed-by-sync.md", b"Rjf"),
             (b"Source changes are ready to review", b"q"),
         ))
-        assert b"Install 1" in updated.split(b"Syncing sources...", 1)[1]
+        assert b"Install 1" in updated.split(b"Syncing source...", 1)[1]
         assert b"Updated by Git" not in self.installed.read_bytes()
 
     def prepare_concurrent_writer(self):
-        self.entered = self.root / "reset-entered"
-        self.release = self.root / "reset-release"
+        self.entered = self.root / "clone-entered"
+        self.release = self.root / "clone-release"
         filter_script = self.root / "pause-last-agent"
         filter_script.write_text("""#!/bin/sh
-if [ "$HIBI_RESET_FAIL" = yes ]; then exit 1; fi
-: > "$HIBI_RESET_ENTERED"
-remaining=200
-while [ ! -e "$HIBI_RESET_RELEASE" ]; do
+if [ "$HIBI_CLONE_FAIL" = yes ]; then exit 1; fi
+: > "$HIBI_CLONE_ENTERED"
+remaining=400
+while [ ! -e "$HIBI_CLONE_RELEASE" ]; do
     [ "$remaining" -gt 0 ] || exit 1
     remaining=$((remaining - 1))
     /bin/sleep 0.03
@@ -102,27 +102,22 @@ done
         filter_script.chmod(0o755)
         for name in ("a-partial", "z-partial"):
             (self.agent.parent / f"{name}.md").write_text(
-                f"---\nname: {name}\ndescription: Concurrent reset fixture\n---\n")
+                f"---\nname: {name}\ndescription: Concurrent clone fixture\n---\n")
         (self.remote / ".gitattributes").write_text("agents/z-partial.md filter=hibi-test-pause\n")
         self.git("add", ".")
         self.git("commit", "-qm", "add two agents with a pause during checkout")
         self.cache = next((self.config / "cache" / "git").glob("*/agents"))
         self.writer = None
-        writer_config = self.root / "writer-gitconfig"
         filter_config = self.root / "filter-gitconfig"
         self.git("config", "--file", str(filter_config), "filter.hibi-test-pause.smudge",
             shlex.quote(str(filter_script)))
         self.git("config", "--file", str(filter_config), "filter.hibi-test-pause.required", "true")
-        writer_gitdir = (self.cache.parent / ".git").resolve()
-        self.git("config", "--file", str(writer_config), f"includeIf.gitdir:{writer_gitdir}.path",
-            str(filter_config))
-        self.writer_env = dict(self.env, GIT_CONFIG_GLOBAL=str(writer_config),
-                          HIBI_RESET_ENTERED=str(self.entered), HIBI_RESET_RELEASE=str(self.release))
+        self.writer_env = dict(self.env, GIT_CONFIG_GLOBAL=str(filter_config),
+                          HIBI_CLONE_ENTERED=str(self.entered), HIBI_CLONE_RELEASE=str(self.release))
 
-    def reject_failed_reset(self):
-        failed_reset = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle,
-                                      env=dict(self.writer_env, HIBI_RESET_FAIL="yes"), capture_output=True, timeout=15)
-        assert failed_reset.returncode != 0 and b"stale" in failed_reset.stdout
+    def reject_failed_clone(self):
+        failed_clone = sync_git(self.binary, self.bundle, dict(self.writer_env, HIBI_CLONE_FAIL="yes"), success=False)
+        assert b"stale" in failed_clone
         assert not (self.cache / "a-partial.md").exists()
         assert not (self.cache / "z-partial.md").exists()
 
@@ -130,9 +125,9 @@ done
         try:
             cancelled = terminal(self.binary, self.bundle, self.env, quit_at_picker=True, steps=(
                 (b"Select target", b"\r"),
-                (b"removed-by-sync.md", lambda: self.start_writer(b"R")),
-                (b"[q] Cancel sync", b"q"),
-                (b"Reopen the workspace", b"qq"),
+                (b"removed-by-sync.md", lambda: self.start_writer(b"Rjf")),
+                (ScreenText(b"[q] Cancel sync"), b"q"),
+                (ScreenText(b"Reopen the workspace"), b"qq"),
             ))
             assert b"a-partial.md" not in cancelled
             busy_open = terminal(self.binary, self.bundle, self.env, quit_at_picker=True, steps=(
@@ -185,7 +180,7 @@ done
         self.definition.write_text("name: meta-case\nevent: PreToolUse\ntype: command\ntimeout: 17\n")
         self.git("add", ".")
         self.git("commit", "-qm", "add Git hook")
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
 
     def reject_stale_hook_definition(self):
         self.settings = self.installed.parent.parent / "settings.json"
@@ -244,13 +239,41 @@ done
         (self.remote / "mcps/mcps.yaml").write_text("servers: [")
         self.git("add", "-A")
         self.git("commit", "-qm", "remove agent and break MCP rescan")
+        config = self.config / "sources.yaml"
+        config.write_text(config.read_text().replace("auto_update: false", "auto_update: true"))
         result = terminal(self.binary, self.bundle, self.env, quit_at_picker=True, steps=(
-            (b"Select target", b"\r"),
-            (b"removed-by-sync.md", b"R"),
-            (b"Reopen the workspace", b"qq"),
+            (b"Source updates available", b"\r"),
+            (b"removed-by-sync.md", b"Rjf"),
+            (ScreenText(b"Reopen the workspace"), b"q"),
+            (ScreenText(b"Select target"), b"q"),
         ))
+        assert b"Source updates available" not in screen_text(result)
         assert b"Cannot refresh installed content" in result
-        assert b"removed-by-sync.md" not in result.split(b"Syncing sources...", 1)[1]
+        assert b"removed-by-sync.md" not in result.split(b"Syncing source...", 1)[1]
+
+    def select_only_synced_local_defaults(self):
+        folders = [self.root / name for name in ("local-one", "local-two")]
+        for folder in folders:
+            (folder / "agents").mkdir(parents=True)
+        missing = self.root / "gone-folder"
+        (missing / "agents").mkdir(parents=True)
+        (self.config / "sources.yaml").write_text(
+            f'auto_update: false\nsources:\n  - type: local\n    path: "{missing}"\n'
+            + "".join(f'  - type: local\n    path: "{folder}"\n' for folder in [folders[0], *folders]))
+
+        def add_agents():
+            missing.rename(self.root / "moved-folder")
+            for folder in folders:
+                (folder / "agents" / f"{folder.name}.md").write_text("fixture\n")
+            return b"Rjjjf"
+
+        result = terminal(self.binary, self.bundle, self.env, quit_at_picker=True, steps=(
+            (b"Select target", b"\r"), (b"Selected Claude Code", add_agents),
+            (ScreenText(b"[ ] local-two.md"), b"U"),
+            (ScreenText(b"Workspace warnings"), b"j" * 10),
+            (ScreenText(b"gone-folder"), b"\rq"),
+        ))
+        assert b"[x] local-one.md" in screen_text(result)
 
     def git(self, *args):
         subprocess.run(["git", *args], cwd=self.remote, env=self.env, check=True, capture_output=True, timeout=15)
@@ -258,13 +281,16 @@ done
     def start_writer(self, key):
 
         self.writer = subprocess.Popen(
-            [str(self.binary), "--sync"], cwd=self.bundle, env=self.writer_env,
+            git_sync_command(self.binary), cwd=self.bundle, env=self.writer_env,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         deadline = time.monotonic() + 5
         while not self.entered.exists() and self.writer.poll() is None and time.monotonic() < deadline:
             time.sleep(.02)
-        assert self.entered.exists(), "Git never entered the paused reset"
-        assert not (self.cache / "a-partial.md").exists() and not (self.cache / "z-partial.md").exists()
+        assert self.entered.exists(), "Git never entered the paused clone"
+        assert self.cache.parent.with_suffix(".publication-pending").is_file()
+        published = self.cache.parent.with_suffix(".previous") / "agents"
+        assert (published / self.agent.name).is_file()
+        assert not (published / "a-partial.md").exists() and not (published / "z-partial.md").exists()
         return key
 
     def change_git_source_before_install(self):
@@ -273,14 +299,14 @@ done
         first.write_text(first.read_text() + "\nChanged before preview.\n")
         self.git("add", ".")
         self.git("commit", "-qm", "change a file after inventory was displayed")
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         return b"d"
 
     def change_hook_definition(self):
         self.definition.write_text("name: meta-case\nevent: PostToolUse\ntype: command\ntimeout: 42\n")
         self.git("add", ".")
         self.git("commit", "-qm", "change hook settings without changing the binary")
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         return b"i"
 
     def reinstall_hook(self, event, timeout):
@@ -288,7 +314,7 @@ done
             f"name: meta-case\nevent: {event}\ntype: command\ntimeout: {timeout}\n")
         self.git("add", "-A")
         self.git("commit", "-qm", "revise an installed hook registration")
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         terminal(self.binary, self.bundle, self.env, quit_at_picker=True, steps=(
             (b"Select target", b"\r"),
             (b"z-partial.md", b"1lllll2"),

@@ -74,7 +74,6 @@ def cli(binary, arguments, cwd, env):
     )
     assert result.returncode == 0, result.stdout.decode(errors="replace")
     assert b"\x1b[?1049h" not in result.stdout, "Headless command entered alternate screen"
-    assert b"GUI startup failed" not in result.stdout, result.stdout.decode(errors="replace")
     return result.stdout
 
 
@@ -89,7 +88,7 @@ def terminal(binary, cwd, env, quit_at_picker=False, steps=(), size=(40, 120)):
         fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
     try:
-        command = [str(binary), "--tui"]
+        command = [str(binary)]
         if os.uname().sysname == "Darwin":
             # Darwin revokes the slave PTY when its session leader exits.
             # Keep the session alive until the child's terminal flags are checked.
@@ -181,3 +180,27 @@ def terminal_interaction(master, process, steps, quit_at_picker):
                              + screen_text(output).decode(errors="replace")[-2400:])
 
     return bytes(output), step, sent_quit
+
+
+def git_sync_output(binary, cwd, env, row):
+    return terminal(binary, cwd, env, quit_at_picker=True, size=(40, 360), steps=(
+        (b"Select target", b"R" + b"j" * row + b"f"),
+        (b"[i]Result details", b"qq"),
+    ))
+
+
+def sync_git(binary, cwd, env, row=1, *, success=True):
+    output = git_sync_output(binary, cwd, env, row)
+    assert (b": updated" in output) == success, output[-2500:]
+    return output
+
+
+def git_sync_command(binary, row=1):
+    return [sys.executable, os.path.abspath(__file__), str(binary), str(row)]
+
+
+if __name__ == "__main__":
+    output = git_sync_output(sys.argv[1], os.getcwd(), os.environ, int(sys.argv[2]))
+    if b": updated" not in output:
+        sys.stderr.buffer.write(output[-3000:])
+        sys.exit(1)

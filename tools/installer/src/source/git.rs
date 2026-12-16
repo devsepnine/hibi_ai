@@ -2,13 +2,15 @@ mod config_stage;
 mod pending;
 mod probe;
 
+use probe::checkout_remote;
+#[cfg(test)]
+use probe::remote_revision;
 pub(crate) use probe::update_available;
-use probe::{checkout_remote, remote_revision};
 
 pub(crate) use config_stage::invocation::forward_staged_git;
 #[cfg(test)]
 use config_stage::prepare_config_write;
-use config_stage::{PreparedConfigWrite, clone_checkout, reset_checkout, transaction};
+use config_stage::{PreparedConfigWrite, clone_checkout, transaction};
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -24,7 +26,7 @@ use super::{SyncCancellation, lock_source_file};
 
 const CLONE_TIMEOUT_SECS: u64 = 60;
 const FETCH_TIMEOUT_SECS: u64 = 30;
-const CHECKOUT_TIMEOUT_SECS: u64 = 10;
+
 const GIT_PROBE_TIMEOUT_SECS: u64 = 5;
 
 fn git_command(checkout: Option<&Path>) -> Command {
@@ -56,14 +58,15 @@ fn git_command(checkout: Option<&Path>) -> Command {
     cmd
 }
 
-/// Clone or update a git repository into the cache directory.
+/// Replace only the managed cache, keeping the published checkout available during clone.
 /// Returns `None` if cancelled before acquiring the cache lock.
-pub(super) fn clone_or_update(
+pub(super) fn refresh_clone(
     url: &str,
     branch: &Option<String>,
     cache_dir: &Path,
     cancel: &SyncCancellation<'_>,
     validate_source: impl FnOnce(&Path) -> Result<()>,
+    warnings: &mut Vec<String>,
 ) -> Result<Option<PathBuf>> {
     validate_git_url(url)?;
     if let Some(b) = branch {
@@ -82,22 +85,42 @@ pub(super) fn clone_or_update(
         return Ok(None);
     };
     recover_cache(cache_dir)?;
+    replace_checkout(
+        cache_dir,
+        || clone_repo(url, branch, cache_dir, &lock),
+        validate_source,
+    )?;
     let previous = cache_dir.with_extension("previous");
-    if !cache_dir.try_exists()? {
-        pending::clone_at_cache(cache_dir, url, branch, &lock, validate_source)?;
-        return Ok(Some(cache_dir.to_path_buf()));
+    if let Err(error) = remove_checkout(&previous) {
+        warnings.push(format!(
+            "Updated Git cache but could not remove {}: {error}",
+            previous.display()
+        ));
     }
-
-    let stage = tempfile::tempdir_in(parent)?;
-    let next = stage.path();
-    let writes = if cache_exists(cache_dir) {
-        update_repo(cache_dir, next, url, branch.as_deref(), &lock)?
-    } else {
-        clone_repo(url, branch, next, &lock)?
-    };
-    write_fetch_stamp(next);
-    publish_checkout_with_config(cache_dir, next, &previous, writes, validate_source)?;
     Ok(Some(cache_dir.to_path_buf()))
+}
+
+fn remove_checkout(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_dir_all(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        #[cfg(unix)]
+        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+            use std::os::unix::fs::PermissionsExt;
+            // Directory write access controls unlinking. Never chmod linked files or targets.
+            for item in walkdir::WalkDir::new(path).follow_root_links(false) {
+                let item = item?;
+                if item.file_type().is_dir() {
+                    let mut permissions = item.metadata()?.permissions();
+                    if permissions.mode() & 0o700 != 0o700 {
+                        permissions.set_mode(permissions.mode() | 0o700);
+                        std::fs::set_permissions(item.path(), permissions)?;
+                    }
+                }
+            }
+            std::fs::remove_dir_all(path)
+        }
+        result => result,
+    }
 }
 
 fn recover_cache(cache: &Path) -> Result<()> {
@@ -109,58 +132,37 @@ fn recover_cache(cache: &Path) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-fn publish_checkout(cache: &Path, next: &Path, previous: &Path) -> Result<()> {
-    publish_checkout_with_config(cache, next, previous, Vec::new(), |_| Ok(()))
-}
-
-fn publish_checkout_with_config(
+fn replace_checkout(
     cache: &Path,
-    next: &Path,
-    previous: &Path,
-    mut writes: Vec<PreparedConfigWrite>,
+    clone: impl FnOnce() -> Result<Vec<PreparedConfigWrite>>,
     validate: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<()> {
+    let previous = cache.with_extension("previous");
     let replacing = cache.try_exists()?;
     if replacing {
-        if previous.try_exists()? {
-            std::fs::remove_dir_all(previous).context("Cannot clear the previous Git cache")?;
-        }
-        std::fs::rename(cache, previous).context("Cannot preserve the current Git cache")?;
+        remove_checkout(&previous).context("Cannot clear the previous Git cache")?;
+        std::fs::rename(cache, &previous).context("Cannot preserve the current Git cache")?;
     }
-    let mut pending = None;
-    let mut moved = false;
+    // Git evaluates includeIf.gitdir against the clone destination. Keep that path stable.
     let publish = (|| {
         let marker = pending::begin(cache)?;
-        pending = Some(marker.clone());
-        std::fs::rename(next, cache).context("Cannot publish the Git cache")?;
-        moved = true;
+        let mut writes = clone()?;
         validate(cache)?;
+        write_fetch_stamp(cache);
         transaction::publish(cache, &mut writes, || pending::publish(&marker))
     })();
     if let Err(error) = publish {
-        if transaction::record_path(cache).try_exists()? {
-            return Err(error);
-        }
         let restore = (|| {
-            if moved {
-                std::fs::rename(cache, next)?;
-            }
-            if let Some(marker) = pending {
-                pending::publish(&marker)?;
-            }
+            pending::recover(cache)?;
             if replacing {
-                std::fs::rename(previous, cache)?;
+                std::fs::rename(&previous, cache)?;
             }
             Ok::<(), anyhow::Error>(())
         })();
         if let Err(recovery) = restore {
-            anyhow::bail!("{error:#}. Cannot restore the previous checkout: {recovery}");
+            anyhow::bail!("{error:#}. Cannot restore the previous checkout: {recovery:#}");
         }
         return Err(error);
-    }
-    if replacing {
-        let _ = std::fs::remove_dir_all(previous);
     }
     Ok(())
 }
@@ -394,7 +396,7 @@ fn remove_cache_dir(cache_dir: &Path) -> Result<bool> {
     let mut removed = pending::recover(cache_dir)?;
     for path in [cache_dir.to_owned(), cache_dir.with_extension("previous")] {
         if path.try_exists()? {
-            std::fs::remove_dir_all(&path)
+            remove_checkout(&path)
                 .with_context(|| format!("Failed to remove cache: {}", path.display()))?;
             removed = true;
         }
@@ -454,47 +456,13 @@ fn clone_repo(
     clone_checkout(&args, dest, lock)
 }
 
-fn update_repo(
-    repo_dir: &Path,
-    next: &Path,
-    url: &str,
-    branch: Option<&str>,
-    lock: &CacheLock,
-) -> Result<Vec<PreparedConfigWrite>> {
-    let remote = checkout_remote(repo_dir, url, None)?;
-    // The clone's fetch refspec can still point to the former default branch.
-    let reference = match branch {
-        Some(name) => {
-            let cmd = git_command(Some(repo_dir));
-            remote_revision(cmd, &remote, Some(name), None, Some(lock))?.0
-        }
-        None => "HEAD".into(),
-    };
-    let permissions = copy_checkout(repo_dir, next)?;
-    let writes = reset_checkout(repo_dir, next, &remote, &reference, lock)?;
-    for entry in walkdir::WalkDir::new(next).contents_first(true) {
-        let entry = entry?;
-        if entry.file_type().is_dir()
-            && let Some(mode) = permissions.get(entry.path().strip_prefix(next)?)
-        {
-            std::fs::set_permissions(entry.path(), mode.clone())?;
-        }
-    }
-    Ok(writes)
-}
-
-fn copy_checkout(
-    source: &Path,
-    target: &Path,
-) -> Result<std::collections::HashMap<PathBuf, std::fs::Permissions>> {
-    let mut permissions = std::collections::HashMap::new();
+fn copy_template(source: &Path, target: &Path) -> Result<()> {
     for entry in walkdir::WalkDir::new(source) {
         let entry = entry?;
         let relative = entry.path().strip_prefix(source)?;
         let dest = target.join(relative);
         if entry.file_type().is_dir() {
             std::fs::create_dir_all(dest)?;
-            permissions.insert(relative.to_owned(), entry.metadata()?.permissions());
         } else if entry.file_type().is_symlink()
             && (!relative.starts_with(".git")
                 || relative.starts_with(".git/hooks")
@@ -513,7 +481,7 @@ fn copy_checkout(
             std::fs::copy(entry.path(), dest)?;
         }
     }
-    Ok(permissions)
+    Ok(())
 }
 
 #[cfg(unix)]
@@ -654,13 +622,16 @@ mod tests {
                 .context("Missing fixture config write")
             })
             .collect::<Result<Vec<_>>>()?;
-        publish_checkout_with_config(
+        replace_checkout(
             &cache,
-            &next,
-            &cache.with_extension("previous"),
-            writes,
+            || {
+                std::fs::rename(next, &cache)?;
+                Ok(writes)
+            },
             |_| Ok(()),
-        )
+        )?;
+        remove_checkout(&cache.with_extension("previous"))?;
+        Ok(())
     }
 
     #[test]
@@ -725,7 +696,7 @@ mod tests {
         std::fs::create_dir_all(cache.join(".git"))?;
         std::fs::write(cache.join("before.md"), "previous files")?;
 
-        assert!(publish_checkout(&cache, &dir.path().join("missing"), &previous).is_err());
+        assert!(replace_checkout(&cache, || anyhow::bail!("clone failed"), |_| Ok(())).is_err());
         assert_eq!(
             std::fs::read_to_string(cache.join("before.md"))?,
             "previous files"
@@ -757,7 +728,6 @@ mod tests {
         let fixture = tempfile::tempdir()?;
         let cache = fixture.path().join("cache");
         let next = fixture.path().join("next");
-        let previous = cache.with_extension("previous");
         for (dir, body) in [(&cache, "old"), (&next, "new")] {
             std::fs::create_dir_all(dir)?;
             std::fs::write(dir.join("content"), body)?;
@@ -777,8 +747,15 @@ mod tests {
         let all = vec![prepare(&first)?, prepare(&second)?];
         std::fs::remove_file(&all[1].staged)?;
 
-        let error =
-            publish_checkout_with_config(&cache, &next, &previous, all, |_| Ok(())).unwrap_err();
+        let error = replace_checkout(
+            &cache,
+            || {
+                std::fs::rename(next, &cache)?;
+                Ok(all)
+            },
+            |_| Ok(()),
+        )
+        .unwrap_err();
         assert!(error.to_string().contains("second-config"));
         assert_eq!(std::fs::read(cache.join("content"))?, b"old");
         assert_eq!(std::fs::read(&first)?, original);

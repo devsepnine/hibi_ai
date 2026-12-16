@@ -1,9 +1,9 @@
 pub mod diff;
 pub mod installer;
+#[cfg(target_os = "linux")]
+pub(crate) mod linux_menu;
 pub mod manifest;
 pub mod scanner;
-#[cfg(feature = "gui")]
-pub(crate) mod update;
 
 use crate::target::TargetCli;
 use anyhow::Result;

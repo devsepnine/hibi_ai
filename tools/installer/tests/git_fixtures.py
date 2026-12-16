@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import time
 
-from smoke_support import ScreenText, cli, isolated_environment, terminal
+from smoke_support import sync_git, git_sync_command, ScreenText, isolated_environment, terminal
 
 
 class GitFixture:
@@ -51,7 +51,7 @@ class GitFixture:
         self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", message)
 
     def sync(self):
-        return cli(self.binary, ["--sync"], self.bundle, self.env)
+        return sync_git(self.binary, self.bundle, self.env)
 
     def workspace(self, blocked=False):
         steps = [(b"Select target", b"\r")]
@@ -127,7 +127,7 @@ exit "$HIBI_CHECKOUT_EXIT"
 
     def start(self):
         fixture = self.fixture
-        self.writer = subprocess.Popen([str(fixture.binary), "--sync"], cwd=fixture.bundle,
+        self.writer = subprocess.Popen(git_sync_command(fixture.binary), cwd=fixture.bundle,
                                        env=fixture.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         deadline = time.monotonic() + 5
         while not self.entered.exists() and self.writer.poll() is None and time.monotonic() < deadline:

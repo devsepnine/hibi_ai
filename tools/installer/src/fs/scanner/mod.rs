@@ -72,7 +72,7 @@ fn merge_scanned<T, K>(
     sources: &[ResolvedSource],
     mut scan_fn: impl FnMut(&ResolvedSource) -> Result<Vec<T>>,
     key_fn: impl Fn(&T) -> K,
-    mut set_source: impl FnMut(&mut T, &ResolvedSource),
+    mut set_source: impl FnMut(&mut T, &ResolvedSource, usize),
 ) -> Result<Vec<T>>
 where
     K: Eq + Hash,
@@ -80,11 +80,11 @@ where
     let mut seen: HashMap<K, usize> = HashMap::new();
     let mut merged: Vec<T> = Vec::new();
 
-    for source in sources {
+    for (index, source) in sources.iter().enumerate() {
         let items = scan_fn(source)?;
         for mut item in items {
             let key = key_fn(&item);
-            set_source(&mut item, source);
+            set_source(&mut item, source, index);
 
             if let Some(&idx) = seen.get(&key) {
                 merged[idx] = item;
@@ -156,7 +156,10 @@ pub fn scan_all_sources(
                 c.name.replace('\\', "/")
             )
         },
-        |c, source| apply_source_metadata(c, source, target_cli),
+        |c, source, index| {
+            c.source_index = index;
+            apply_source_metadata(c, source, target_cli)
+        },
     )?;
 
     refresh_hook_inventory(&mut merged, dest_dir);
@@ -267,7 +270,7 @@ pub fn scan_all_mcp_sources(
         sources,
         |source| mcp::scan_with_installed(&source.path, registrations.as_deref().ok(), locks),
         |s| s.def.name.clone(),
-        |s, source| {
+        |s, source, _| {
             s.source_name.clone_from(&source.label);
             s.source_root = (source.kind != SourceKind::Bundled).then(|| source.path.clone());
         },
@@ -289,7 +292,7 @@ pub fn scan_all_plugin_sources(
         sources,
         |source| plugin::scan_plugins(&source.path, installed.as_ref(), locks),
         |p| p.def.id(),
-        |p, source| {
+        |p, source, _| {
             p.source_name.clone_from(&source.label);
             p.source_root = (source.kind != SourceKind::Bundled).then(|| source.path.clone());
         },
@@ -318,7 +321,7 @@ mod tests {
         for name in ["unused", ".git"] {
             let path = source.join(name);
             std::fs::create_dir(&path)?;
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0))?;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000))?;
         }
         let rows = scan_all_sources(
             &[ResolvedSource::bundled(&source)],

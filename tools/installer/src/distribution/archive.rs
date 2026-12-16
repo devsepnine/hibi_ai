@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, ensure};
 use std::{
     fs,
-    io::{self, Cursor, Read},
+    io::{self, Read},
     path::{Component, Path, PathBuf},
 };
 
@@ -76,48 +76,25 @@ fn write_entry(
     Ok(())
 }
 
-pub(crate) fn extract(bytes: &[u8], prefix: &str, out: &Path, zip: bool) -> Result<()> {
+pub(crate) fn extract(bytes: &[u8], prefix: &str, out: &Path) -> Result<()> {
     let mut left = LIMIT;
-    if zip {
-        let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
-        ensure!(archive.len() <= 16000, "Too many archive entries");
-        for index in 0..archive.len() {
-            let entry = archive.by_index(index)?;
-            let path = relative(Path::new(entry.name()), prefix)?;
-            let mode = entry.unix_mode().unwrap_or(0);
-            ensure!(
-                matches!(mode & 0o170000, 0 | 0o040000 | 0o100000),
-                "Unsupported ZIP entry"
-            );
-            write_entry(
-                out,
-                path,
-                entry.is_dir(),
-                entry.size(),
-                entry,
-                &mut left,
-                mode,
-            )?;
-        }
-    } else {
-        let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(bytes));
-        for (index, entry) in archive.entries()?.enumerate() {
-            ensure!(index < 16000, "Too many archive entries");
-            let entry = entry?;
-            let kind = entry.header().entry_type();
-            ensure!(kind.is_dir() || kind.is_file(), "Unsupported tar entry");
-            let path = relative(&entry.path()?, prefix)?;
-            let mode = entry.header().mode()?;
-            write_entry(
-                out,
-                path,
-                kind.is_dir(),
-                entry.size(),
-                entry,
-                &mut left,
-                mode,
-            )?;
-        }
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(bytes));
+    for (index, entry) in archive.entries()?.enumerate() {
+        ensure!(index < 16000, "Too many archive entries");
+        let entry = entry?;
+        let kind = entry.header().entry_type();
+        ensure!(kind.is_dir() || kind.is_file(), "Unsupported tar entry");
+        let path = relative(&entry.path()?, prefix)?;
+        let mode = entry.header().mode()?;
+        write_entry(
+            out,
+            path,
+            kind.is_dir(),
+            entry.size(),
+            entry,
+            &mut left,
+            mode,
+        )?;
     }
     Ok(())
 }
@@ -151,32 +128,7 @@ mod tests {
             .unwrap();
         let bytes = builder.into_inner().unwrap().finish().unwrap();
         let out = tempfile::tempdir().unwrap();
-        assert!(extract(&bytes, "bundle", out.path(), false).is_err());
+        assert!(extract(&bytes, "bundle", out.path()).is_err());
         assert_eq!(out.path().read_dir().unwrap().count(), 0);
-    }
-
-    #[test]
-    fn extracts_windows_zip_and_rejects_duplicates() {
-        use std::io::Write;
-        for duplicate in [false, true] {
-            let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
-            zip.start_file("bundle/hibi.exe", zip::write::SimpleFileOptions::default())
-                .unwrap();
-            zip.write_all(b"fixture").unwrap();
-            if duplicate {
-                zip.start_file(
-                    "bundle/dir/../hibi.exe",
-                    zip::write::SimpleFileOptions::default(),
-                )
-                .unwrap();
-            }
-            let bytes = zip.finish().unwrap().into_inner();
-            let out = tempfile::tempdir().unwrap();
-            assert_eq!(
-                extract(&bytes, "bundle", out.path(), true).is_err(),
-                duplicate
-            );
-            assert_eq!(fs::read(out.path().join("hibi.exe")).unwrap(), b"fixture");
-        }
     }
 }

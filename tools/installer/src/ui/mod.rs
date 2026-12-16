@@ -94,7 +94,7 @@ pub fn draw(f: &mut Frame, app: &App, source_notice: Option<&str>) {
         let [content, footer] =
             Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(area);
         let notice = Line::styled(
-            format!("[U] Details  [R] Sync  {notice}"),
+            format!("[U] Details  [R] Choose source  {notice}"),
             Style::default().fg(app.theme.warning()),
         );
         f.render_widget(notice, footer);

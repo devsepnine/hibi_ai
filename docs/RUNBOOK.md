@@ -40,24 +40,19 @@ python3 -m unittest discover -s tools -p 'test_*.py'
 python3 tools/installer/tests/content_smoke.py
 cargo fmt --manifest-path tools/installer/Cargo.toml --check
 cargo test --locked --manifest-path tools/installer/Cargo.toml
-cargo test --locked --manifest-path tools/installer/Cargo.toml --no-default-features
 cargo test --locked --manifest-path tools/statusline/Cargo.toml
 ```
 
-Ubuntu의 검증 환경에서 다음 명령으로 Linux 설치 스크립트, 서명 업데이트와 복구, 실제 터미널 및 GUI 입력을 확인한다. Xvfb, Python Xlib, Pillow, Tesseract 영어 데이터와 minisign 등은 릴리스 워크플로의 `verify` 작업과 같은 설치 목록을 사용한다.
+Ubuntu에서 다음 명령으로 Linux 설치 스크립트와 터미널 입력을 확인한다.
 
 ```bash
 python3 tools/installer/tests/install_smoke.py
-xvfb-run -a python3 tools/installer/tests/update_smoke.py
 cargo build --locked --manifest-path tools/installer/Cargo.toml
 python3 tools/installer/tests/cli_smoke.py \
   --binary tools/installer/target/debug/hibi --artifacts /tmp/hibi-cli-smoke
-xvfb-run -a -s "-screen 0 1280x900x24" \
-  python3 tools/installer/tests/gui_smoke.py \
-  --binary tools/installer/target/debug/hibi --artifacts /tmp/hibi-gui-smoke
 ```
 
-GUI와 PTY 스모크는 임시 사용자 디렉터리를 사용한다. CI의 `gui-acceptance` 아티팩트에서 화면과 로그를 확인한다. macOS에서 GUI를 수동 검수할 때는 빌드한 앱을 LaunchServices로 열고 활성화된 창에서 키 입력을 확인한다.
+PTY 스모크 테스트는 임시 사용자 디렉터리에서 기본 실행과 종료 후 터미널 복원을 확인한다.
 
 ### Claude Code와 Codex 설정 로딩 확인
 
@@ -76,9 +71,9 @@ GUI와 PTY 스모크는 임시 사용자 디렉터리를 사용한다. CI의 `gu
 | GNU Linux x86_64, CI는 AlmaLinux 9 | `bash tools/installer/build.sh linux` | glibc 2.34 이상을 쓰는 `dist/hibi-linux` |
 | Alpine x86_64, CI는 Rust Alpine 컨테이너 | `bash tools/installer/build.sh linux-musl` | 동적 musl 기반 `dist/hibi-linux-musl` |
 
-macOS 빌드가 끝나면 같은 호스트에서 `bash package.sh --macos-app`으로 `Hibi.app`을 준비한다. 이 모드는 앱을 로컬 서명하고 설치용 DMG와 업데이트용 ZIP을 `dist/`에 만든다. CI는 네 플랫폼 바이너리와 macOS 패키지를 한곳에 모아 `bash package.sh`를 실행한다.
+macOS 빌드가 끝나면 같은 호스트에서 `bash package.sh --macos-app`으로 `Hibi.app`을 준비한다. 이 모드는 앱을 로컬 서명하고 설치용 DMG와 앱 ZIP을 `dist/`에 만든다. CI는 네 플랫폼 바이너리와 macOS 패키지를 한곳에 모아 `bash package.sh`를 실행한다.
 
-전체 패키징에는 Windows MSI를 만드는 `wixl` 0.103 이상, `msiinfo`, `exiftool`이 필요하다. Linux 시스템 패키지는 `nfpm`으로 만든다. CI는 패키징 뒤 `package_smoke.sh`로 Linux 설치와 업그레이드를 확인한다. Windows 러너는 `windows_msi_smoke.ps1`로 MSI 설치, 실패한 업그레이드 복구, 성공한 업그레이드를 확인한다.
+전체 패키징에는 Windows MSI를 만드는 `wixl` 0.103 이상, `msiinfo`, `exiftool`이 필요하다. Linux 시스템 패키지는 `nfpm`으로 만든다. CI는 패키징 뒤 `package_smoke.sh`로 Linux 설치와 업그레이드를 확인한다. Windows 러너는 `windows_msi_smoke.ps1`로 MSI 설치, 실패한 업그레이드 복구, 성공한 업그레이드와 시작 메뉴 실행을 확인한다.
 
 상태줄은 `tools/statusline/`에서 별도로 빌드한다. 상태줄 소스를 바꾸면 세 바이너리를 다시 만들고 `src/statusline/`과 함께 갱신한다. `tools/statusline/build.sh`는 macOS에서 `lipo`와 macOS 타깃, Windows GNU 및 Linux musl 크로스 도구를 사용한다. Linux 타깃이 없으면 해당 바이너리를 건너뛰므로 세 출력 파일을 모두 확인한다. [상태줄 기능맵](features/statusline.md)
 
@@ -108,17 +103,17 @@ sha256sum -c checksums.txt
 
 ### Homebrew와 Scoop 갱신
 
-정식판이 게시되면 Homebrew `Formula/hibi.rb`의 macOS 및 Linux GNU 아카이브 URL, 버전과 체크섬을 갱신한다. 2.5.0 Formula의 `install`에 `share_dir.install "catalog-base.json"`을 추가한다. 테스트에서는 `share/"hibi/catalog-base.json"`이 존재하는지 확인한다. Linux Formula의 데스크톱 라이브러리 의존성과 RPATH 설정을 유지한다. 테스트용 Tap에서 설치와 업그레이드를 검증하고 게시한다. [Homebrew Formula](https://github.com/devsepnine/homebrew-brew/blob/main/Formula/hibi.rb)
+정식판이 게시되면 Homebrew `Formula/hibi.rb`의 macOS 및 Linux GNU 아카이브 URL, 버전과 체크섬을 갱신한다. 2.5.0 Formula의 `install`에 `share_dir.install "catalog-base.json"`을 추가한다. 테스트에서는 `share/"hibi/catalog-base.json"`이 존재하는지 확인한다. 테스트용 Tap에서 설치와 업그레이드를 검증하고 게시한다. [Homebrew Formula](https://github.com/devsepnine/homebrew-brew/blob/main/Formula/hibi.rb)
 
 Scoop의 저장소 루트 `hibi-ai.json`에서 버전, Windows ZIP URL, 해시, 압축 경로를 갱신한다. 테스트용 Bucket에서 이전 버전을 올린 뒤 새 버전을 검증한다. [Scoop Manifest](https://github.com/devsepnine/scoop-bucket/blob/master/hibi-ai.json)
 
-두 설치본에서 `hibi --version`과 `hibi --tui`를 실행하고 GUI에서도 첫 화면과 번들 목록을 확인한다. 앱이 업데이트를 제안해도 해당 패키지의 새 버전이 게시되기 전에는 배포 대기 상태가 표시될 수 있다.
+두 설치본에서 `hibi --version`과 `hibi`를 실행하고 첫 화면과 번들 목록을 확인한다.
 
 ### 배포 후 사용자 경로 검증
 
-1. macOS DMG에서 Applications로 복사한 앱, Windows MSI, Linux 시스템 패키지 및 직접 설치본을 각 환경에서 연다.
-2. 이전 버전에서 앱 업데이트를 확인한다. 서명된 직접 설치본이 새 버전으로 재실행되고, MSI와 Linux 시스템 패키지는 릴리스 페이지로 안내되는지 확인한다.
-3. GUI의 **소스 관리**에서 기존 소스를 확인한다. `hibi --sync`로 실제로 캐시를 갱신한다.
+1. macOS에서는 DMG의 앱을 Applications에 복사하고 Spotlight에서 `Hibi`를 검색한다. Windows에서는 MSI를 설치하고 시작 메뉴에서 `Hibi`를 검색한다.
+2. 검색 결과를 열어 터미널에 `Select target`이 나타나는지 확인한다. 방향키로 이동한 뒤 `q`로 종료한다. Linux 앱 메뉴와 터미널에서 직접 실행할 때도 확인한다.
+3. **Manage Sources**에서 소스를 선택하고 `f`로 갱신한다. `hibi --sync`는 번들만 갱신한다.
 4. 임시 사용자 설정에 파일 컴포넌트 하나를 설치하고 `~/.hibi/install.json`의 `version`과 설치 파일을 확인한다. 소스 동기화만 실행한 경우에는 설치 기록이 갱신되지 않는다.
 
 다운로드 통계는 릴리스 자산을 조회한다.
@@ -136,17 +131,18 @@ gh release view "$release_tag" --json assets \
 | 의존성 다운로드가 반복해서 실패 | Actions의 다운로드 로그와 crates.io 상태를 확인한다. 코드나 버전을 바꾸기 전에 동일 커밋에서 일시적 네트워크 문제인지 확인한다. |
 | macOS에서 타깃이나 `lipo`를 찾지 못함 | `rustup target list --installed`, `xcode-select -p`를 확인한다. 빌드 결과는 `lipo -info dist/hibi`로 확인한다. |
 | Linux GNU 또는 Alpine 바이너리가 실행되지 않음 | `file`과 `ldd`로 아키텍처와 로더를 확인한다. glibc 배포판은 GNU, Alpine은 동적 musl 패키지를 사용한다. |
-| 데스크톱 실행이 `No graphical display is available`로 실패 | SSH나 헤드리스 환경에서는 `hibi --tui`를 실행한다. 데스크톱 환경이라면 디스플레이와 X11 또는 Wayland 라이브러리를 확인한다. |
+| `Hibi requires an interactive terminal` 오류 | 터미널에서 `hibi`를 실행한다. 번들 자동 동기화에는 `hibi --sync`를 사용한다. |
+| 이전 Linux GUI에서 업데이트한 뒤 창이 열리지 않음 | 앱 메뉴에서 Hibi를 다시 연다. 계속 실패하면 기존 `HIBI_PREFIX`와 `XDG_DATA_HOME`을 유지하고 `install.sh`를 다시 실행한다. 사용자 정의 항목과 심볼릭 링크는 자동 전환하지 않는다. |
 | `Cannot find source directory` | 휴대용 설치는 압축을 푼 폴더에서 실행한다. Linux 스크립트 설치의 `bin/hibi`가 원본 번들의 심볼릭 링크인지 확인한다. |
 | 패키징에 필요한 실행 파일이 없음 | 플랫폼별 파일이 모두 `dist/`에 있고 macOS 앱 ZIP과 DMG도 생성됐는지 확인한다. Linux 패키지가 빠졌으면 `nfpm` 설치 로그를 확인한다. |
 | Homebrew와 Scoop에서 새 버전을 못 찾음 | 패키지 관리자의 인덱스를 갱신하고 Formula 또는 Manifest가 원하는 버전을 가리키는지 확인한다. |
-| Git 소스가 오래된 사본으로 표시됨 | Git 설치와 네트워크, URL·브랜치 조합을 확인하고 `hibi --sync`를 실행한다. 실패한 소스가 있으면 0이 아닌 상태로 종료한다. |
+| Git 소스가 오래된 사본으로 표시됨 | Git 설치와 네트워크, URL·브랜치 조합을 확인하고 **Manage Sources**에서 해당 소스를 선택한 뒤 `f`를 누른다. |
 | macOS가 앱을 차단함 | Apple 안내와 릴리스의 체크섬을 확인한다. 번들의 로컬 서명과 Apple Developer ID 공증은 다른 배포 절차다. |
 | MCP 상태가 `unknown` | Claude는 선택한 스코프의 레지스트리와 프로젝트 경로를 확인한다. Codex는 CLI 경로와 조회 오류를 확인한다. [MCP 기능맵](features/installer-list.md) |
 
 ## 배포 실패와 복구
 
-직접 업데이트가 실패하면 표시된 오류를 확인한다. 재실행에 실패하면 교체 코드가 이전 번들을 복구하며, macOS와 Linux에서는 재실행 성공 후 이전 실행 파일과 교체된 배포 파일을 정리한다. 사용자가 추가한 파일이나 원본과 다르게 수정한 콘텐츠는 설치 위치 옆의 `.hibi-update-*`에서 찾을 수 있다. 패키지 설치가 실패하면 패키지 관리자 또는 MSI 로그에서 실패 원인과 롤백 여부를 확인한다.
+패키지 설치가 실패하면 패키지 관리자 또는 MSI 로그에서 실패 원인과 롤백 여부를 확인한다.
 
 공개 릴리스에 결함이 있으면 영향받는 버전과 설치 방식을 적고, 확인된 이전 버전으로 돌아가는 방법 또는 수정본을 안내한다. Homebrew Formula와 Scoop Manifest가 결함 버전을 가리키는지 별도로 확인한다. 필요하면 알려진 정상 버전의 URL과 체크섬으로 되돌리고 설치를 검증한다. 공개 태그 삭제가 필요한 경우 사용자 캐시와 패키지 URL에 미치는 영향을 먼저 검토한다.
 

@@ -1,3 +1,4 @@
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -5,7 +6,7 @@ import signal
 import subprocess
 import time
 
-from smoke_support import cli, isolated_environment, terminal
+from smoke_support import sync_git, git_sync_command, isolated_environment, terminal
 
 
 class GitPolicyCase:
@@ -48,14 +49,14 @@ class GitPolicyCase:
         self.git("config", "--global", "core.hooksPath", str(self.hooks), env=self.env)
         no_global = dict(self.env, GIT_CONFIG_GLOBAL="")
         self.git("clone", "--depth", "1", self.url, str(self.root / "native-no-global"), env=no_global)
-        cli(self.binary, ["--sync"], self.bundle, no_global)
+        sync_git(self.binary, self.bundle, no_global)
 
     def ignore_overridden_configs(self):
         self.home, self.env = self.setup("policy-override")
         (self.home / ".gitconfig").write_text("not valid git config\n")
         override = self.root / "policy-override-config"
         override.touch()
-        cli(self.binary, ["--sync"], self.bundle, dict(self.env, GIT_CONFIG_GLOBAL=str(override)))
+        sync_git(self.binary, self.bundle, dict(self.env, GIT_CONFIG_GLOBAL=str(override)))
         self.home, self.env = self.setup("policy-system-disabled")
         ignored_system = self.root / "invalid-system-config"
         ignored_system.write_text("not valid git config\n")
@@ -63,7 +64,7 @@ class GitPolicyCase:
         self.git("clone", "--depth", "1", self.url, str(self.root / "native-no-system"), env=self.no_system)
 
     def publish_new_home_config(self):
-        cli(self.binary, ["--sync"], self.bundle, self.no_system)
+        sync_git(self.binary, self.bundle, self.no_system)
         self.home, self.env = self.setup("policy-dynamic")
         self.xdg = self.home / ".config/git/config"
         self.xdg.parent.mkdir(parents=True)
@@ -73,7 +74,7 @@ class GitPolicyCase:
             '[ "$(git config --global --get fixture.created-home)" = retained ] || exit 3\n'
             '[ "$(git config --get fixture.created-home)" = retained ]\n'
         )
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         assert self.git("config", "--global", "--get", "fixture.created-home", env=self.env).stdout == b"retained\n"
 
     def honor_relative_hooks(self):
@@ -86,9 +87,9 @@ class GitPolicyCase:
         self.env.update(GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_1="core.hooksPath",
                    GIT_CONFIG_VALUE_1="../shared-hooks")
         native = self.git("clone", "--depth", "1", self.url, str(cache / "native-relative"), env=self.env, check=False)
-        failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle, env=self.env, capture_output=True, timeout=15)
+        failed = sync_git(self.binary, self.bundle, self.env, success=False)
         assert native.returncode != 0 and b"Relative hook rejected checkout" in native.stderr
-        assert failed.returncode != 0 and b"Relative hook rejected checkout" in failed.stdout
+        assert b"Relative hook rejected checkout" in failed
         assert list(cache.glob("*/.git")) == [cache / "native-relative/.git"]
 
     def honor_gitdir_includes(self):
@@ -123,7 +124,11 @@ class GitPolicyCase:
         ))
         assert not self.cache_root.exists()
         assert not self.cache_root.with_suffix(".publication-pending").exists()
-        cli(self.binary, ["--sync"], self.bundle, probe_env)
+        sync_git(self.binary, self.bundle, probe_env)
+        sync_git(self.binary, self.bundle, probe_env)
+        self.git("config", "--file", str(matching_config), "core.hooksPath", str(self.relative_hook.parent), env=self.env)
+        failed = sync_git(self.binary, self.bundle, probe_env, success=False)
+        assert b"Relative hook rejected checkout" in failed and b"stale" in failed
         assert (self.cache_root / "agents/fixture.md").read_text() == "fixture\n"
 
     def reject_late_includes(self):
@@ -169,7 +174,7 @@ class GitPolicyCase:
         self.rejected_sync(dict(self.env, HIBI_REJECT="1"), b"Command include hook rejected checkout")
         assert command_include.read_bytes() == original
         assert not list((self.home / ".hibi/cache/git").glob("*/.git"))
-        cli(self.binary, ["--sync"], self.bundle, dict(self.env, HIBI_REJECT="0"))
+        sync_git(self.binary, self.bundle, dict(self.env, HIBI_REJECT="0"))
         assert self.git("config", "--file", str(command_include), "--get", "fixture.command",
                    env=self.env).stdout == b"updated\n"
 
@@ -187,7 +192,7 @@ class GitPolicyCase:
             'git config --file "${xdg#file:}" fixture.origin xdg-saved || exit 2\n'
             'git config --file "${home#file:}" fixture.origin home-saved\n'
         )
-        cli(self.binary, ["--sync"], self.bundle, self.env)
+        sync_git(self.binary, self.bundle, self.env)
         assert self.git("config", "--file", str(self.xdg), "--get", "fixture.origin", env=self.env).stdout == b"xdg-saved\n"
         assert self.git("config", "--global", "--get", "fixture.origin", env=self.env).stdout == b"home-saved\n"
 
@@ -216,8 +221,8 @@ class GitPolicyCase:
         return subprocess.run(["git", *args], cwd=cwd, env=env, check=check, capture_output=True, timeout=15)
 
     def rejected_sync(self, env, reason):
-        failed = subprocess.run([str(self.binary), "--sync"], cwd=self.bundle, env=env, capture_output=True, timeout=15)
-        assert failed.returncode != 0 and reason in failed.stdout, failed.stdout
+        failed = sync_git(self.binary, self.bundle, env, success=False)
+        assert reason in failed, failed
 
 
 def git_first_checkout_config_policy(binary, root):
@@ -240,7 +245,7 @@ def interrupted_first_checkout(binary, bundle, env, hook, checkout):
             'printf "late hook output\\n" > "$HIBI_CHECKOUT_FILE"\n'
     )
     checkout_file = checkout / "agents/fixture.md"
-    command = [str(binary), "--sync"]
+    command = git_sync_command(binary)
     env = dict(env, HIBI_CHECKOUT_FILE=str(checkout_file))
     git_pid = None
     retry = None
@@ -253,8 +258,10 @@ def interrupted_first_checkout(binary, bundle, env, hook, checkout):
             assert entered.exists(), "Git clone did not reach the checkout hook"
             git_pid = int(entered.read_text())
             assert marker.is_file() and (checkout / ".git").is_dir()
-            sync.kill()
-            assert sync.wait(timeout=5) == -signal.SIGKILL
+            hibi_pid = int(subprocess.check_output(["ps", "-p", str(git_pid), "-o", "ppid="]))
+            assert hibi_pid > 1 and b"hibi" in subprocess.check_output(["ps", "-p", str(hibi_pid), "-o", "comm="])
+            os.kill(hibi_pid, signal.SIGKILL)
+            assert sync.wait(timeout=5) != 0
             startup = terminal(binary, bundle, env, quit_at_picker=True)
             assert b"Git sources need an initial sync" in startup
             retry = subprocess.Popen(command, cwd=bundle, env=env, stdout=subprocess.PIPE,

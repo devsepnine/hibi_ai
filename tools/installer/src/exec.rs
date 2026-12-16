@@ -9,8 +9,6 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-#[cfg(feature = "gui")]
-use anyhow::Context;
 use anyhow::Result;
 use command_group::{CommandGroup, GroupChild};
 use wait_timeout::ChildExt;
@@ -51,56 +49,32 @@ fn drain(mut pipe: impl Read + Send + 'static) -> Receiver<std::io::Result<Vec<u
     rx
 }
 
-#[cfg(feature = "gui")]
-pub(crate) fn launch_gui_from_terminal() -> Result<bool> {
-    #[cfg(unix)]
-    let attached = {
-        use std::io::{IsTerminal, stderr, stdin, stdout};
-        stdin().is_terminal()
-            || stdout().is_terminal()
-            || stderr().is_terminal()
-            // Redirection leaves the controlling terminal attached to the session.
-            || std::fs::File::open("/dev/tty").is_ok()
-    };
-    #[cfg(windows)]
-    let attached = unsafe { windows_sys::Win32::System::Console::GetConsoleCP() != 0 };
-    if !attached {
-        return Ok(false);
-    }
-
-    let mut child = Command::new(std::env::current_exe()?);
-    child.args(std::env::args_os().skip(1));
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        // Only async-signal-safe operations may run between fork and exec.
-        unsafe {
-            child.pre_exec(|| {
-                if libc::setsid() == -1 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                Ok(())
-            });
-        }
-    }
-    launch(&mut child)
-        .context("Cannot launch the desktop installer independently of the terminal")?;
-    Ok(true)
+#[cfg(target_os = "macos")]
+pub(crate) fn open_in_terminal(executable: &std::path::Path) -> Result<()> {
+    let status = Command::new("/usr/bin/open")
+        .args(["-b", "com.apple.Terminal"])
+        .arg(executable)
+        .status()?;
+    anyhow::ensure!(status.success(), "Cannot open Hibi in Terminal: {status}");
+    Ok(())
 }
 
-#[cfg(feature = "gui")]
-pub(crate) fn launch(command: &mut Command) -> Result<()> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(windows_sys::Win32::System::Threading::DETACHED_PROCESS);
+#[cfg(target_os = "linux")]
+pub(crate) fn open_in_terminal(executable: &std::path::Path) -> Result<()> {
+    for (program, options) in [
+        ("xdg-terminal-exec", &[][..]),
+        ("x-terminal-emulator", &["-e"]),
+        ("gnome-terminal", &["--"]),
+        ("konsole", &["-e"]),
+        ("xterm", &["-e"]),
+    ] {
+        match forward_command(Command::new(program).args(options).arg(executable)) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => anyhow::bail!("Cannot launch {program}: {error}"),
+            Ok(()) => return Ok(()),
+        }
     }
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()?;
-    Ok(())
+    anyhow::bail!("No terminal emulator found. Reopen Hibi from the updated app menu.");
 }
 
 pub(crate) fn spawn_background_group(command: &mut Command) -> std::io::Result<GroupChild> {

@@ -5,8 +5,6 @@ cd "$(dirname "$0")"
 BUILD_DIR="../../dist"
 mkdir -p "$BUILD_DIR"
 
-# Build each platform on its native runner. GUI display libraries cannot use
-# the old static musl cross build from macOS.
 PLATFORM="${1:-native}"
 if [ "$PLATFORM" = native ]; then
     case "$(uname -s)" in

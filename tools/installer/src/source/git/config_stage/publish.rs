@@ -5,45 +5,6 @@ use sha2::{Digest, Sha256};
 
 use super::rewrite::ConfigDocument;
 
-pub(super) struct StagedLocalConfig {
-    path: PathBuf,
-    backup: PathBuf,
-    baseline: ConfigDocument,
-    original: Option<Vec<u8>>,
-}
-
-impl StagedLocalConfig {
-    pub(super) fn new(
-        staged: &Path,
-        directory: &Path,
-        name: &str,
-        baseline: ConfigDocument,
-    ) -> Result<Self> {
-        let path = staged.join(".git").join(name);
-        let original = optional_config_bytes(&path)?;
-        let backup = directory.join(name);
-        if std::fs::symlink_metadata(&path).is_ok() {
-            std::fs::rename(&path, &backup)?;
-        }
-        std::fs::write(&path, &baseline.bytes)?;
-        Ok(Self {
-            path,
-            backup,
-            baseline,
-            original,
-        })
-    }
-
-    pub(super) fn restore(self) -> Result<Option<PreparedConfigWrite>> {
-        let changes = self.baseline.updated(&self.path)?;
-        std::fs::remove_file(&self.path)?;
-        if std::fs::symlink_metadata(&self.backup).is_ok() {
-            std::fs::rename(&self.backup, &self.path)?;
-        }
-        prepare_config_write(self.path, self.original, changes)
-    }
-}
-
 pub(super) struct StagedSharedConfig {
     pub(super) path: PathBuf,
     target: PathBuf,
@@ -67,18 +28,6 @@ impl StagedSharedConfig {
             baseline,
             original,
         })
-    }
-
-    pub(super) fn redirect_checkout(&mut self, original: &Path, staged: &Path) -> Result<()> {
-        let target = match self.target.canonicalize() {
-            Ok(target) => target,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => self.target.clone(),
-            Err(error) => return Err(error.into()),
-        };
-        if let Ok(relative) = target.strip_prefix(original) {
-            self.target = staged.join(relative);
-        }
-        Ok(())
     }
 
     pub(super) fn finish(self) -> Result<Option<PreparedConfigWrite>> {

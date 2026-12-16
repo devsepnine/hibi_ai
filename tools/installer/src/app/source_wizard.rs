@@ -145,6 +145,9 @@ impl App {
             self.source_input_error = Some(format!("Could not save source: {error:#}"));
             return Err(error);
         }
+        self.source_list_index = self
+            .source_edit_index
+            .map_or(entries.len(), |index| index + 1);
         self.source_entries = entries;
         self.source_edit_index = None;
         self.source_pending_url.clear();
