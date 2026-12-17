@@ -21,7 +21,7 @@ from git_policy_smoke import git_first_checkout_config_policy
 from git_rescan_smoke import failed_source_rescan
 from git_regressions import (cached_source_allows_an_unrelated_first_check,
                              config_mode_requires_selection, first_check_allows_workspace,
-                             pager_config_writes)
+                             pager_config_writes, source_layout_validation)
 from git_inventory_smoke import linked_inventory_never_reads_unpublished_targets
 from git_cleanup_smoke import cleanup_preserves_files_from_unpublished_sources
 from git_ignored_smoke import ignored_links_allow_workspace_during_checkout
@@ -284,6 +284,8 @@ def main():
         assert b"bundled: local" in output and b"missing-source" not in output
         sources.unlink()
         results.append({"test": "sync_ignores_custom_sources", "status": "passed"})
+        source_layout_validation(copied, root)
+        results.append({"test": "source_layout_validation", "status": "passed"})
         git_source_sync(copied, root)
         git_checkout_configuration(copied, root)
         git_split_scopes_and_first_failure(copied, root)

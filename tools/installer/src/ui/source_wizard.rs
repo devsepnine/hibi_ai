@@ -148,17 +148,17 @@ pub fn render_confirm_remove(f: &mut Frame, app: &App, area: Rect) {
 
 /// Render the map_to component type selection dialog.
 pub fn render_map_to_select(f: &mut Frame, app: &App, area: Rect) {
-    let dialog = centered_rect(45, 14, area);
+    let dialog = centered_rect(65, 15, area);
     f.render_widget(Clear, dialog);
 
     let accent = app.theme.accent_primary();
     let text = vec![
         Line::from(""),
         Line::from(Span::styled(
-            "  Map all files to (optional):",
+            "  [Enter] Standard layout (skills/, agents/...)",
             Style::default().fg(app.theme.text_primary()),
         )),
-        Line::from(""),
+        Line::from("  Or map this directory to one type"),
         Line::from(vec![
             Span::styled("  [1] ", Style::default().fg(accent)),
             Span::raw("agents"),
@@ -189,7 +189,7 @@ pub fn render_map_to_select(f: &mut Frame, app: &App, area: Rect) {
         ]),
         Line::from(""),
         Line::from(Span::styled(
-            "  [Enter] Skip  [Esc] Cancel",
+            "  [Backspace] Edit Root  [Esc] Cancel",
             Style::default().fg(app.theme.text_muted()),
         )),
     ];
@@ -215,6 +215,8 @@ pub fn render_syncing(f: &mut Frame, app: &App, area: Rect) {
 
     let message = if app.source_cancelling {
         "Cancelling source sync..."
+    } else if app.source_validation_rx.is_some() {
+        "Checking source... [q] Cancel"
     } else {
         "Syncing source..."
     };

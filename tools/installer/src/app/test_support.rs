@@ -113,5 +113,6 @@ pub(crate) fn fresh_app() -> App {
         source_pending_branch: None,
         source_pending_root: None,
         source_sync_rx: None,
+        source_validation_rx: None,
     }
 }

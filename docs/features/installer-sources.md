@@ -8,7 +8,7 @@
 
 - **위치**: Sources 전체 화면, 맨 위 줄은 항상 `bundled  [Built-in]`, 아래에 사용자 소스, 하단에 키 안내와 동기화 결과
 - **별칭**: 소스, sources, sources.yaml, 소스 관리, 소스 삭제, q 안 먹힘, 라이트 테마에서 제목이 안 보임
-- **UI 문구**: `"Sources"`, `"bundled"`, `"[Built-in]"`, `"[Git]"`, `"[Local]"`, `"(stale)"`, `"[a]Add"`, `"[e]Edit  [r]Remove"`, `"[f]Sync selected"`, `"[Esc]Back"`, `"Remove this source?"`, `"Source removed, but cache cleanup failed: {}"`, `"Failed to load sources.yaml: {}"`, `"Source dir lacks expected structure, skipping: {}"`, `"Failed to resolve source: {}"`, `"sources.yaml exceeds 64KB size limit"`
+- **UI 문구**: `"Sources"`, `"bundled"`, `"[Built-in]"`, `"[Git]"`, `"[Local]"`, `"(stale)"`, `"[a]Add"`, `"[e]Edit  [r]Remove"`, `"[f]Sync selected"`, `"[Esc]Back"`, `"Remove this source?"`, `"Source removed, but cache cleanup failed: {}"`, `"Failed to load sources.yaml: {}"`, `"No standard layout."`, `"Source path is not an existing directory. Check Root."`, `"sources.yaml exceeds 64KB size limit"`
 - **컨트롤**: `"[a]Add"` → `source_start_add`, `"[e]Edit"` → `source_start_edit`, `"[r]Remove"` → `source_start_remove`, `"[f]Sync selected"` → `source_start_sync`, `"[Esc]Back"` → `handle_sources_key`, 삭제 확인 y → `handle_source_confirm_key`
 - **코드 경로**:
   - TUI: `tools/installer/src/ui/sources.rs` → `render_list`, 삭제 확인은 `tools/installer/src/ui/source_wizard.rs` → `render_confirm_remove`
@@ -28,16 +28,18 @@
 
 - **위치**: Sources 위 대화상자 순서. Git 은 `Add Source` → `Git URL` → `Git Branch (optional)` → `Subdirectory (optional)` → `Map To`, Local 은 `Local Path` 다음부터 같다
 - **별칭**: 소스 추가, git 소스, 로컬 소스, 브랜치, root, map_to, 소스 수정, 숫자 키
-- **UI 문구**: `"Add Source"`, `"Git repository"`, `"Local directory"`, `"Git URL"`, `"Git Branch (optional)"`, `"Local Path"`, `"Subdirectory (optional)"`, `"Map To"`, `"Map all files to (optional):"`, `"output-styles"`, `"[Enter] Skip  [Esc] Cancel"`, `"[Enter] Confirm  [Esc] Cancel"`, `"Git URL must not contain credentials"`, `"Only HTTPS git URLs are allowed"`, `"Branch name must not start with '-': {}"`, `"Invalid branch name: {}"`, `"Path traversal (..) not allowed in root"`, `"Path traversal (..) not allowed in source path: {}"`, `"Source path resolves to inside ~/.claude/: {}"`, `"Local source directory does not exist or cannot be accessed: {}"`
+- **UI 문구**: `"Add Source"`, `"Git repository"`, `"Local directory"`, `"Git URL"`, `"Git Branch (optional)"`, `"Local Path"`, `"Subdirectory (optional)"`, `"Map To"`, `"[Enter] Standard layout"`, `"output-styles"`, `"[Backspace] Edit Root  [Esc] Cancel"`, `"[Enter] Confirm  [Esc] Cancel"`, `"Git URL must not contain credentials"`, `"Only HTTPS git URLs are allowed"`, `"Branch name must not start with '-': {}"`, `"Invalid branch name: {}"`, `"Use a relative Root without .."`, `"Path traversal (..) not allowed in source path: {}"`, `"Source path resolves to inside ~/.claude/: {}"`, `"Local source directory does not exist or cannot be accessed: {}"`
 - **컨트롤**: `"Git repository"` → `handle_source_type_key`, `"Local directory"` → `handle_source_type_key`, 입력 Enter → `source_input_submit`, Esc → `source_cancel`, Map To 의 숫자와 Enter → `finish_with_map_to`
 - **코드 경로**:
   - UI: `tools/installer/src/ui/source_wizard.rs` → `render_text_input`, `tools/installer/src/ui/source_wizard.rs` → `render_map_to_select`
   - 상태 / 핸들러: `tools/installer/src/app/sources.rs` → `handle_source_input_key`
   - 상태 / 핸들러: `tools/installer/src/app/source_wizard.rs` → `submit_url`, `tools/installer/src/app/source_wizard.rs` → `submit_root`, `tools/installer/src/app/source_wizard.rs` → `finish_with_map_to`
-  - 데이터: 검증 `tools/installer/src/source/config.rs` → `validate_git_url`, 저장 `tools/installer/src/source/config.rs` → `save_config`, 저장 뒤 `tools/installer/src/app/sources.rs` → `source_start_resolve`
+  - 데이터: 구조 검사 `tools/installer/src/source/mod.rs` → `validate_for_save`, 저장 `tools/installer/src/source/config.rs` → `save_config`, 저장 뒤 `tools/installer/src/app/sources.rs` → `source_start_resolve`
 - **테스트**: `tools/installer/src/app/source_wizard.rs`, `tools/installer/src/source/config.rs`, `tools/installer/src/cli/tests.rs`
 - **함정**: `git@github.com:...` 주소를 넣으면 credentials 오류 → `@` 가 들어간 URL 을 자격 증명으로 보고 거부하며 https 만 받는다, 근거: `tools/installer/src/source/config.rs` → `validate_git_url`
-- **함정**: 소스를 수정하면 기존 map_to 가 사라짐 → TUI Map To 단계의 Enter는 매핑 없음으로 저장한다, 근거: `tools/installer/src/app/source_wizard.rs` → `finish_with_map_to`
+- **표준 구조** 저장소에 `skills/demo/SKILL.md`가 있다면 `Root`를 비우고 `Map To`에서 Enter를 누른다. `src/skills/demo/SKILL.md`라면 `Root`에 `src`를 입력한다.
+- **특정 디렉터리 매핑** `Root`가 `skills`라면 `Map To`에서 `5`를 눌러 바로 아래 폴더를 스킬로 읽는다. Enter는 매핑 없이 표준 구조를 검사한다.
+- **저장 전 검사** 추가와 수정 모두 로컬 폴더나 기존 Git 캐시를 검사한다. 캐시가 없을 때만 해당 소스를 복제한다. 검사가 실패하면 오류 창을 닫고 매핑을 다시 선택하거나 Backspace로 `Root`를 수정한다. 검사 중 `q`로 취소하면 설정을 저장하지 않는다.
 - **함정**: 수동으로 작성한 매핑의 결과가 비어 보임 → 정의되지 않은 매핑 값은 건너뛴다, 근거: `tools/installer/src/fs/scanner/mod.rs` → `parse_map_to`
 - **함정**: 로컬 경로를 ~/.claude 안으로 주면 거부됨 → 설치 대상 안의 소스는 막는다, 근거: `tools/installer/src/source/config.rs` → `validate_local_path`
 - **공유 의존**: `tools/installer/src/source/config.rs`
@@ -47,7 +49,7 @@
 
 - **위치**: Sources 화면에서 `f`, 가운데 `Syncing source...` 스피너 뒤 하단에 선택한 소스의 결과
 - **별칭**: 동기화, sync, 업데이트 받기, stale, 캐시, 오프라인, clone 실패, 취소
-- **UI 문구**: `"Syncing source..."`, `"Resolved sources"`, `"Sync thread crashed"`, `"Cancelled"`, `"bundled: local"`, `": stale"`, `": updated"`, `"Git sync failed, using stale cache: {}"`, `"git is not installed or not in PATH"`, `"timed out after {}s"`
+- **UI 문구**: `"Syncing source..."`, `"Resolved sources"`, `"Sync thread crashed"`, `"Cancelled"`, `"bundled: local"`, `"Using previous cache (stale)"`, `": updated"`, `"Git sync failed"`, `"git is not installed or not in PATH"`, `"timed out after {}s"`
 - **컨트롤**: `"[f]Sync selected"` → `source_start_sync`, TUI의 q는 `tools/installer/src/cli/mod.rs` → `handle_source_syncing`에서 취소 신호를 보낸다. Sources 화면에서 동기화 결과가 표시되면 `i`로 전문을 열고 `j`와 `k`로 스크롤한다.
 - **코드 경로**:
   - UI: `tools/installer/src/ui/source_wizard.rs` → `render_syncing`, 결과 줄은 `tools/installer/src/ui/sources.rs` → `render_footer`
@@ -57,7 +59,7 @@
   - 데이터: `cache_path_for`는 Git URL과 브랜치 조합마다 `~/.hibi/cache/git/` 아래에 캐시를 만든다. `refresh_clone`은 복제 시각을 `.hibi_last_fetch`에 기록한다.
 - **테스트**: `tools/installer/src/source/mod.rs`, `tools/installer/src/source/git.rs`, `tools/installer/tests/cli_smoke.py`
 - **함정**: 대상을 고르기 전에는 동기화 뒤 컴포넌트가 보이지 않음 → 동기화는 대상 CLI를 선택한 상태에서만 해당 목록을 재스캔한다, 근거: `tools/installer/src/app/sources.rs` → `source_start_sync`
-- **함정**: 오프라인에서 동기화하면 `(stale)` 이 붙음 → clone 실패 때 이전 clone 이 있으면 그것을 stale 로 쓴다, 근거: `tools/installer/src/source/mod.rs` → `resolve_git`
+- **동기화 실패** 복제 오류와 구조 오류를 구분해 표시한다. 이전 캐시가 현재 설정의 구조 검사를 통과할 때만 `stale`로 표시하고 사용한다.
 - **업데이트 안내**: Hibi는 시작할 때 캐시를 읽고, `auto_update`가 켜져 있으면 백그라운드에서 공식 라이브러리와 Git 소스의 업데이트를 확인한다. 처음 내려받아야 하는 Git 소스는 자동 확인을 꺼도 동기화 안내가 표시된다. TUI에서 알림이 뜨면 `U`로 상세 내역을 열고 닫은 뒤 `R`로 소스를 골라 `Enter`로 갱신한다. 열린 상세 화면에도 검사 결과가 들어오는 대로 표시된다. 작업 공간에서 동기화 오류가 발생하면 `U`에서 오류 전문을 확인할 수 있다.
 - **수동 동기화**: `hibi --sync`는 번들만 갱신한다. TUI에서는 선택한 소스 하나만 갱신한다. 작업 공간은 소스 우선순위를 반영하려고 로컬 파일과 캐시를 다시 읽는다. 다른 소스에서 발견한 새 파일은 자동으로 선택하지 않는다. `auto_update: false`여도 수동 갱신은 가능하다.
 - **최초 Git 검사**: 자동 검사와 수동 복제는 같은 캐시 경로를 기준으로 경로별 Git 설정을 적용한다. 자동 검사는 원격 리비전을 확인한 뒤 검사에 사용한 저장소를 제거한다. 검사 중에도 미공개 캐시를 목록에서 제외하고 번들 작업 공간을 열 수 있다.

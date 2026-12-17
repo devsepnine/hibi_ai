@@ -163,6 +163,10 @@ pub(crate) fn handle_source_syncing(app: &mut App) -> Result<bool> {
         app.request_source_sync_cancel();
     }
     app.tick();
+    if app.source_validation_rx.is_some() {
+        app.check_source_validation()?;
+        return Ok(false);
+    }
     Ok(app.check_source_sync())
 }
 

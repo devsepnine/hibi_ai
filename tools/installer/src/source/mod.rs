@@ -184,22 +184,18 @@ pub(crate) fn sync_source(
                 Err(error) => warnings.push(format!("Official content: {error:#}")),
             },
             Some(entry) => match resolve_entry(entry, Some(&cancel), &mut warnings) {
-                Ok(Some(source)) => {
-                    match validate_resolved_source(&source.path, source.map_to.is_some()) {
-                        Ok(()) => resolved = Some(source),
-                        Err(error) => warnings.push(error.to_string()),
-                    }
-                }
+                Ok(Some(source)) => resolved = Some(source),
                 Ok(None) => (),
-                Err(error) => warnings.push(format!("Failed to resolve source: {error:#}")),
+                Err(error) => warnings.push(format!("{error:#}")),
             },
         }
     }
     if let Some(s) = &resolved {
-        if s.kind == SourceKind::Git {
+        if s.is_stale {
+            summaries.push("Using previous cache (stale)".into());
+        } else if s.kind == SourceKind::Git {
             let label = config::git_label(&s.label, s.branch.as_deref());
-            let status = if s.is_stale { "stale" } else { "updated" };
-            summaries.push(format!("  {label}: {status}"));
+            summaries.push(format!("  {label}: updated"));
         } else {
             summaries.push(format!("  {}: rescanned", s.path.display()));
         }
@@ -242,11 +238,9 @@ fn resolve_configured_sources(
     }
     for entry in &settings.entries {
         match resolve_entry(entry, None, &mut warnings) {
-            Ok(Some(resolved)) => retain_source(resolved, &mut sources, &mut warnings),
+            Ok(Some(resolved)) => sources.push(resolved),
             Ok(None) => needs_initial_sync = true,
-            Err(e) => {
-                warnings.push(format!("Failed to resolve source: {}", e));
-            }
+            Err(error) => warnings.push(format!("{error:#}")),
         }
     }
 
@@ -258,28 +252,36 @@ fn resolve_configured_sources(
     }
 }
 
-fn retain_source(
-    resolved: ResolvedSource,
-    sources: &mut Vec<ResolvedSource>,
-    warnings: &mut Vec<String>,
-) {
-    match validate_resolved_source(&resolved.path, resolved.map_to.is_some()) {
-        Ok(()) => sources.push(resolved),
-        Err(error) => warnings.push(error.to_string()),
+pub(crate) fn validate_for_save(entry: &SourceEntry, cancel_rx: &Receiver<()>) -> Result<()> {
+    let mut warnings = Vec::new();
+    if resolve_entry(entry, None, &mut warnings)?.is_some() {
+        return Ok(());
     }
+    let cancel = SyncCancellation {
+        receiver: cancel_rx,
+        requested: Cell::new(false),
+    };
+    let source = resolve_entry(entry, Some(&cancel), &mut warnings)?;
+    anyhow::ensure!(warnings.is_empty(), "{}", warnings.join("; "));
+    anyhow::ensure!(source.is_some(), "Source validation cancelled");
+    Ok(())
 }
 
-fn validate_resolved_source(path: &Path, mapped: bool) -> Result<()> {
-    anyhow::ensure!(
-        path.is_dir(),
-        "Source path is not an existing directory, skipping: {}",
-        path.display()
-    );
-    anyhow::ensure!(
-        mapped || validate_user_source_dir(path),
-        "Source dir lacks expected structure, skipping: {}",
-        path.display()
-    );
+fn validate_directory(path: &Path, mapped: bool, label: impl FnOnce() -> String) -> Result<()> {
+    if !path.is_dir() {
+        anyhow::bail!(
+            "{}: Source path is not an existing directory. Check Root.",
+            label()
+        );
+    }
+    if !mapped && !validate_user_source_dir(path) {
+        let hint = if path.ends_with("skills") {
+            "Use the parent as Root or choose Map to skills [5]."
+        } else {
+            "Check Root or choose Map to."
+        };
+        anyhow::bail!("{}: No standard layout. {hint}", label());
+    }
     Ok(())
 }
 
@@ -296,12 +298,15 @@ fn resolve_entry(
             map_to,
         } => resolve_git(url, branch, root.as_deref(), map_to, sync, warnings),
         SourceEntry::Local { path, root, map_to } => {
-            resolve_local(path, root.as_deref(), map_to).map(Some)
+            let source = resolve_local(path, root.as_deref(), map_to)?;
+            validate_directory(&source.path, map_to.is_some(), || {
+                source.path.display().to_string()
+            })?;
+            Ok(Some(source))
         }
     }
 }
 
-/// Resolve a Git source to its checkout when one is available.
 fn resolve_git(
     url: &str,
     branch: &Option<String>,
@@ -325,30 +330,45 @@ fn resolve_git(
         map_to: map_to.clone(),
     };
 
-    let fallback = || git::cached_checkout(&cache_dir, url, branch.as_deref());
+    let label = || {
+        let repo = url.trim_end_matches('/').rsplit('/').next().unwrap_or(url);
+        let name = config::git_label(repo.trim_end_matches(".git"), branch.as_deref());
+        match root {
+            Some(root) => format!("{name} / {root}"),
+            None => name,
+        }
+    };
+    let validate = |base: &Path| {
+        validate_directory(&apply_root(base.to_owned(), root), map_to.is_some(), label)
+    };
+    let cached = |stale| {
+        git::cached_checkout(&cache_dir, url, branch.as_deref())
+            .map(|dir| validate(&dir).map(|()| make_resolved(dir, stale)))
+            .transpose()
+    };
     let Some(cancel) = sync else {
-        return Ok(fallback().map(|dir| make_resolved(dir, false)));
+        return cached(false);
     };
 
-    let validate = |candidate: &Path| {
-        validate_resolved_source(&apply_root(candidate.to_owned(), root), map_to.is_some())
-    };
-    match git::refresh_clone(url, branch, &cache_dir, cancel, validate, warnings) {
+    let mut invalid_layout = false;
+    let check = |candidate: &Path| validate(candidate).inspect_err(|_| invalid_layout = true);
+    match git::refresh_clone(url, branch, &cache_dir, cancel, check, warnings) {
         Ok(Some(path)) => Ok(Some(make_resolved(path, false))),
         Ok(None) => Ok(None),
-        // A failed clone is survivable while a previous clone is still on disk:
-        // an offline user gets what they last synced, flagged stale, rather than
-        // an empty component list.
-        Err(e) => {
-            let label = config::git_label(url, branch.as_deref());
-            let Some(cached) = fallback() else {
-                warnings.push(format!("Failed to resolve source: {label}: {e:#}"));
-                return Ok(None);
+        Err(error) => {
+            let error = if invalid_layout {
+                error
+            } else {
+                let reason =
+                    format!("{error:#}").replace(cache_dir.to_string_lossy().as_ref(), "Git cache");
+                anyhow::anyhow!("{}: Git sync failed: {reason}", label())
             };
-            warnings.push(format!(
-                "Git sync failed, using stale cache: {label}: {e:#}"
-            ));
-            Ok(Some(make_resolved(cached, true)))
+            if let Ok(Some(source)) = cached(true) {
+                warnings.push(format!("{error:#}"));
+                Ok(Some(source))
+            } else {
+                Err(error)
+            }
         }
     }
 }
@@ -391,7 +411,7 @@ fn validate_source_dir(path: &Path) -> bool {
 
 /// Permissive check: user sources just need at least one known marker.
 fn validate_user_source_dir(path: &Path) -> bool {
-    let markers = [
+    let directories = [
         "agents",
         "commands",
         "contexts",
@@ -400,13 +420,16 @@ fn validate_user_source_dir(path: &Path) -> bool {
         "hooks",
         "output-styles",
         "statusline",
+    ];
+    let files = [
         "mcps/mcps.yaml",
         "plugins/plugins.yaml",
         "settings.json",
         "CLAUDE.md",
         "AGENTS.md",
     ];
-    markers.iter().any(|m| path.join(m).exists())
+    directories.iter().any(|m| path.join(m).is_dir())
+        || files.iter().any(|m| path.join(m).is_file())
 }
 
 #[cfg(test)]
@@ -492,6 +515,39 @@ mod tests {
         }
     }
     #[test]
+    fn skills_root_requires_explicit_mapping() {
+        let base = tempfile::tempdir().unwrap();
+        let skill = base.path().join("skills/demo");
+        std::fs::create_dir_all(&skill).unwrap();
+        std::fs::write(skill.join("SKILL.md"), "demo").unwrap();
+        let (_tx, rx) = std::sync::mpsc::channel();
+        let sync = |root: Option<&str>, map_to: Option<&str>| {
+            let entry = SourceEntry::Local {
+                path: base.path().to_owned(),
+                root: root.map(str::to_owned),
+                map_to: map_to.map(str::to_owned),
+            };
+            sync_source(base.path(), Some(&entry), &rx)
+        };
+        let invalid = sync(Some("skills"), None);
+        assert!(invalid.resolved.is_none());
+        assert_eq!(invalid.summaries.len(), 1);
+        assert!(invalid.summaries[0].contains("Map to skills [5]"));
+        assert!(!sync(None, None).had_error);
+        assert!(!sync(Some("skills"), Some("skills")).had_error);
+    }
+
+    #[test]
+    fn standard_layout_requires_the_right_marker_type() {
+        let base = tempfile::tempdir().unwrap();
+        std::fs::write(base.path().join("skills"), "file").unwrap();
+        std::fs::create_dir(base.path().join("settings.json")).unwrap();
+        assert!(!validate_user_source_dir(base.path()));
+        std::fs::write(base.path().join("AGENTS.md"), "agent").unwrap();
+        assert!(validate_user_source_dir(base.path()));
+    }
+
+    #[test]
     fn selected_local_sync_reports_missing_path_and_accepts_valid_mapping() {
         let dir = tempfile::tempdir().unwrap();
         let (tx, rx) = std::sync::mpsc::channel();
@@ -520,20 +576,17 @@ mod tests {
         std::fs::create_dir(&base).unwrap();
         std::fs::write(base.join("file-root"), b"not a directory").unwrap();
         for root in ["missing-root", "file-root"] {
-            let resolved = resolve_entry(
-                &SourceEntry::Local {
+            let settings = SourceSettings {
+                entries: vec![SourceEntry::Local {
                     path: base.clone(),
                     root: Some(root.into()),
                     map_to: Some("skills".into()),
-                },
-                None,
-                &mut Vec::new(),
-            )
-            .unwrap()
-            .unwrap();
-            let mut sources = vec![ResolvedSource::bundled(&base)];
-            let mut warnings = Vec::new();
-            retain_source(resolved, &mut sources, &mut warnings);
+                }],
+                auto_update: false,
+            };
+            let ResolveResult {
+                sources, warnings, ..
+            } = resolve_cached_inventory(&base, &settings);
             assert_eq!(sources.len(), 1);
             assert_eq!(sources[0].kind, SourceKind::Bundled);
             assert_eq!(warnings.len(), 1);
@@ -557,10 +610,6 @@ mod tests {
         )
         .unwrap()
         .unwrap();
-        let mut sources = Vec::new();
-        let mut warnings = Vec::new();
-        retain_source(resolved, &mut sources, &mut warnings);
-        assert_eq!(sources.len(), 1);
-        assert!(warnings.is_empty());
+        assert_eq!(resolved.path, base);
     }
 }

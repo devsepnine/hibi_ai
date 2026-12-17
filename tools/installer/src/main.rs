@@ -164,7 +164,14 @@ where
                 show_workspace_loading_error(terminal, app)?;
             }
             app::View::Preflighting => loading::handle_preflighting_view(app, &mut channels)?,
-            app::View::SourceSyncing => poll_terminal_source_sync(app, &mut updates)?,
+            app::View::SourceSyncing => {
+                if let Err(error) = poll_terminal_source_sync(app, &mut updates) {
+                    if app.current_view != app::View::SourceAddMapTo {
+                        return Err(error);
+                    }
+                    show_source_error(terminal, app, &error)?;
+                }
+            }
             _ => {
                 if updates.checking() && !event::poll(Duration::from_millis(100))? {
                     continue;

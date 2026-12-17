@@ -4,6 +4,68 @@ from git_fixtures import GitFixture, PausedGit
 from smoke_support import sync_git, ScreenText, terminal
 
 
+def source_layout_validation(binary, root):
+    fixture = GitFixture(binary, root, "layout-check")
+    skill = fixture.remote / "skills/demo"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("demo")
+    fixture.commit("standard layout")
+    fixture.sources.write_text("auto_update: false\nsources: []\n")
+
+    def run(*steps):
+        return terminal(binary, fixture.bundle, fixture.env, quit_at_picker=True,
+                        size=(40, 150), steps=steps)
+
+    before = fixture.sources.read_bytes()
+
+    def retry_mapping():
+        assert fixture.sources.read_bytes() == before
+        assert not fixture.cache.exists()
+        return b"\r5"
+
+    run((b"Select target", b"Ra1" + fixture.url.encode() + b"\r\rskills\r\r"),
+        (b"No standard layout", retry_mapping),
+        (b"Resolved sources", b"qq"))
+    saved = fixture.sources.read_text()
+    assert "map_to: skills" in saved and "root: skills" in saved
+    assert (fixture.cache / "skills/demo/SKILL.md").exists()
+
+    fixture.sources.write_text("".join(line for line in saved.splitlines(True)
+                                       if not line.strip().startswith("map_to:")))
+    failed = sync_git(binary, fixture.bundle, fixture.env, success=False)
+    assert failed.count(b"No standard layout") == 1
+    assert b"Git sync failed" not in failed and b"stale" not in failed
+    assert fixture.cache.name.encode() not in failed
+
+    run((b"Select target", b"Rje\r\r\r\r"),
+        (b"No standard layout", b"\r\x7f" + b"\x7f" * 6 + b"\r\r"),
+        (b"Resolved sources", b"qq"))
+    assert "root:" not in fixture.sources.read_text()
+    assert "map_to:" not in fixture.sources.read_text()
+    fixture.sync()
+    (fixture.remote / "skills").rename(fixture.remote / "custom")
+    fixture.commit("remove standard layout")
+    failed = sync_git(binary, fixture.bundle, fixture.env, success=False)
+    assert b"No standard layout" in failed and b"stale" in failed
+    assert b"Git sync failed" not in failed
+    assert (fixture.cache / "skills/demo/SKILL.md").exists()
+
+    fixture.remote.rename(fixture.root / "offline")
+    offline = sync_git(binary, fixture.bundle, fixture.env, success=False)
+    assert b"Git sync failed" in offline and b"stale" in offline
+    assert b"No standard layout" not in offline and fixture.cache.name.encode() not in offline
+
+    local = fixture.root / "local"
+    (local / "custom/demo").mkdir(parents=True)
+    (local / "custom/demo/SKILL.md").write_text("demo")
+    run((b"Select target", b"Ra2" + str(local).encode() + b"\rcustom\r\r"),
+        (b"No standard layout", b"\r5"),
+        (b"Resolved sources", b"qq"))
+    saved = fixture.sources.read_text()
+    assert saved.count("type: local") == 1
+    assert "root: custom" in saved and "map_to: skills" in saved
+
+
 def first_check_allows_workspace(binary, root):
     fixture = GitFixture(binary, root, "initial-background-check")
     (fixture.remote / "agents/fixture.md").write_text("fixture\n")

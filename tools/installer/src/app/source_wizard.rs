@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::mpsc;
 
 use anyhow::Result;
 
@@ -72,8 +73,15 @@ impl App {
 
     fn submit_root(&mut self) -> Result<()> {
         let root_str = self.source_input_buffer.trim().to_string();
-        if root_str.contains("..") {
-            self.source_input_error = Some("Path traversal (..) not allowed in root".to_string());
+        if root_str.contains("..")
+            || std::path::Path::new(&root_str).components().any(|c| {
+                matches!(
+                    c,
+                    std::path::Component::RootDir | std::path::Component::Prefix(_)
+                )
+            })
+        {
+            self.source_input_error = Some("Use a relative Root without ..".to_string());
             return Ok(());
         }
         if self.source_add_kind == Some(SourceKind::Local) {
@@ -103,14 +111,42 @@ impl App {
     }
 
     pub fn finish_with_map_to(&mut self, map_to: Option<&str>) -> Result<()> {
-        self.finish_with_map_to_using(map_to, config::save_config)
+        let entry = self.pending_source(map_to)?;
+        let (tx, rx) = mpsc::channel();
+        let (cancel_tx, cancel_rx) = mpsc::channel();
+        self.source_validation_rx = Some(rx);
+        self.source_sync_cancel_tx = Some(cancel_tx);
+        self.source_sync_status = None;
+        self.current_view = View::SourceSyncing;
+        std::thread::spawn(move || {
+            let result = crate::source::validate_for_save(&entry, &cancel_rx);
+            let _ = tx.send(result.map(|()| entry));
+        });
+        Ok(())
     }
 
-    fn finish_with_map_to_using(
-        &mut self,
-        map_to: Option<&str>,
-        save: impl FnOnce(&[SourceEntry], bool) -> Result<()>,
-    ) -> Result<()> {
+    pub(crate) fn check_source_validation(&mut self) -> Result<()> {
+        let Some(rx) = &self.source_validation_rx else {
+            return Ok(());
+        };
+        let result = match rx.try_recv() {
+            Err(mpsc::TryRecvError::Empty) => return Ok(()),
+            Err(mpsc::TryRecvError::Disconnected) => {
+                Err(anyhow::anyhow!("Source validation stopped unexpectedly"))
+            }
+            Ok(result) => result,
+        };
+        self.source_validation_rx = None;
+        self.source_sync_cancel_tx = None;
+        self.source_sync_status = None;
+        self.current_view = View::SourceAddMapTo;
+        if std::mem::take(&mut self.source_cancelling) {
+            return Ok(());
+        }
+        self.save_validated_entry(result?, config::save_config)
+    }
+
+    fn pending_source(&self, map_to: Option<&str>) -> Result<SourceEntry> {
         let map_to = map_to.map(str::to_string);
         let root = self.source_pending_root.clone();
 
@@ -126,12 +162,16 @@ impl App {
                 root,
                 map_to,
             },
-            _ => {
-                self.source_cancel();
-                return Ok(());
-            }
+            _ => anyhow::bail!("Choose a Git or Local source"),
         };
+        Ok(entry)
+    }
 
+    fn save_validated_entry(
+        &mut self,
+        entry: SourceEntry,
+        save: impl FnOnce(&[SourceEntry], bool) -> Result<()>,
+    ) -> Result<()> {
         let mut entries = self.source_entries.clone();
         if let Some(index) = self.source_edit_index {
             let Some(existing) = entries.get_mut(index) else {
@@ -209,28 +249,47 @@ mod tests {
     }
 
     #[test]
+    fn cancelled_validation_keeps_the_edit_open_even_if_the_worker_succeeded() {
+        let mut app = editing_app();
+        let (tx, rx) = mpsc::channel();
+        app.source_validation_rx = Some(rx);
+        app.current_view = View::SourceSyncing;
+        app.source_cancelling = true;
+        tx.send(Ok(app.pending_source(None).unwrap())).unwrap();
+        app.check_source_validation().unwrap();
+        assert_eq!(app.current_view, View::SourceAddMapTo);
+        assert!(app.source_entries.is_empty());
+        assert!(!app.source_cancelling);
+        assert!(app.source_validation_rx.is_none());
+        assert_eq!(app.source_pending_root.as_deref(), Some("config/설정"));
+    }
+
+    #[test]
     fn failed_add_preserves_pending_fields_and_retry_does_not_duplicate() {
         let mut app = editing_app();
         let path = missing_config_path();
         for _ in 0..2 {
-            let result = app.finish_with_map_to_using(Some("skills"), |entries, _| {
-                assert_eq!(entries.len(), 1);
-                let SourceEntry::Git {
-                    url,
-                    branch,
-                    root,
-                    map_to,
-                } = &entries[0]
-                else {
-                    panic!("expected Git source");
-                };
-                assert_eq!(url, "https://example.invalid/new.git");
-                assert_eq!(branch.as_deref(), Some("v2"));
-                assert_eq!(root.as_deref(), Some("config/설정"));
-                assert_eq!(map_to.as_deref(), Some("skills"));
-                std::fs::write(&path, "sources: []")?;
-                Ok(())
-            });
+            let result = app.save_validated_entry(
+                app.pending_source(Some("skills")).unwrap(),
+                |entries, _| {
+                    assert_eq!(entries.len(), 1);
+                    let SourceEntry::Git {
+                        url,
+                        branch,
+                        root,
+                        map_to,
+                    } = &entries[0]
+                    else {
+                        panic!("expected Git source");
+                    };
+                    assert_eq!(url, "https://example.invalid/new.git");
+                    assert_eq!(branch.as_deref(), Some("v2"));
+                    assert_eq!(root.as_deref(), Some("config/설정"));
+                    assert_eq!(map_to.as_deref(), Some("skills"));
+                    std::fs::write(&path, "sources: []")?;
+                    Ok(())
+                },
+            );
             assert!(result.is_err());
             assert!(app.source_entries.is_empty());
             assert_eq!(app.source_pending_url, "https://example.invalid/new.git");
@@ -254,7 +313,7 @@ mod tests {
         let before = serde_json::to_value(&app.source_entries).unwrap();
         let path = missing_config_path();
         assert!(
-            app.finish_with_map_to_using(None, |_, _| {
+            app.save_validated_entry(app.pending_source(None).unwrap(), |_, _| {
                 std::fs::write(&path, "sources: []")?;
                 Ok(())
             })
@@ -270,7 +329,7 @@ mod tests {
         let mut app = editing_app();
         app.source_edit_index = Some(usize::MAX);
         assert!(
-            app.finish_with_map_to_using(None, |_, _| {
+            app.save_validated_entry(app.pending_source(None).unwrap(), |_, _| {
                 panic!("stale edit must not write configuration");
             })
             .is_err()

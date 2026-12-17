@@ -120,6 +120,7 @@ pub struct App {
     pub source_pending_branch: Option<String>, // Branch saved between wizard steps
     pub source_pending_root: Option<String>, // Root saved between wizard steps
     pub source_sync_rx: Option<std::sync::mpsc::Receiver<sources::SyncPayload>>,
+    pub(crate) source_validation_rx: Option<std::sync::mpsc::Receiver<Result<SourceEntry>>>,
 }
 
 struct InitData {
@@ -257,6 +258,7 @@ impl App {
             source_pending_branch: None,
             source_pending_root: None,
             source_sync_rx: None,
+            source_validation_rx: None,
         })
     }
 

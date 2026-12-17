@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="2.6.0"
+VERSION="2.6.1"
 NAME="hibi-ai"
 
 echo "📦 Packaging ${NAME} v${VERSION}..."

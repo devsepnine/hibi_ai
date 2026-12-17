@@ -114,6 +114,12 @@ impl App {
             KeyCode::Char('6') => self.finish_with_map_to(Some("hooks")),
             KeyCode::Char('7') => self.finish_with_map_to(Some("output-styles")),
             KeyCode::Enter => self.finish_with_map_to(None),
+            KeyCode::Backspace => {
+                self.source_input_buffer = self.source_pending_root.clone().unwrap_or_default();
+                self.source_input_error = None;
+                self.current_view = View::SourceAddRoot;
+                Ok(())
+            }
             KeyCode::Esc => {
                 self.source_cancel();
                 Ok(())
