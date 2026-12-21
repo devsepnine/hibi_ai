@@ -147,6 +147,22 @@ Identify supported environments from the project's release configuration and doc
 - [ ] README updated if needed
 - [ ] Breaking changes noted
 
+## Review interacting conditions
+
+**Plan before probing.** For every tier A or B review and any change where inputs, timing or retained state interact, build a compact matrix in the existing review record or working notes before reading test assertions. For other isolated changes, check the outcome directly. Use one row per distinct decision or failure boundary.
+
+| Contract and entry point | Starting state and ordered events | Expected output and side effects | Observed result and evidence |
+|:---|:---|:---|:---|
+| Import a corrected row | Reject a value, normalize it, then save | Same stored value and status as a valid direct entry | Open until read back |
+
+**Compare histories.** Start with a normal control. Reach the same final input by editing, restoring, retrying or restarting where supported. Check whether earlier errors, permissions or writes should survive. Then hold the input fixed and vary a relevant context such as account, unit, configuration source or revision. Check both event orders when delayed work can overwrite newer state. Compare what the user sees, what the next consumer receives and what persists, including forbidden effects.
+
+**Choose combinations by risk.** Group equivalent cases only when they share a decision and evidence. Use pairwise coverage to sample large sets of compatible options. Explicitly exercise higher order combinations that can change a consequential outcome, including a failure between two transitions. Exclude impossible combinations with a reason. For larger sequences use state machine or property tests when practical. When a mock or weak assertion could hide the failure, challenge the check with a known bad result or a targeted mutation in isolation. Check whether mocks bypass the decision and exercise the real boundary when safe.
+
+**Divide the work and reconcile it.** In independent reviews, assign distinct questions under the perspectives below. Cover ownership and context changes, validation and recovery, and event order and observable effects. Have each reviewer identify an assumption the tests leave unchecked. After authorized repairs, use a fresh independent assessment for a requested final independent pass. Keep the original scope and disclose any limits on independence.
+
+**Close each row with evidence.** Record the observed outcome and its test or trace, a reproduced failure, or the missing evidence and reason. Distinguish execution from inference. Recheck affected rows after a repair and add a regression for each confirmed failure when implementing fixes. A passing suite or reviewer agreement cannot close an untested row. Report partial coverage and the remaining risk when consequential rows are open.
+
 ## Reviewer Actions
 
 **Review the full requested scope.** Use the same checklist and severity criteria on each pass. If the user explicitly asks to recheck only a particular fix, trace its affected paths and report the result for that scope. Otherwise review the full requested comparison, including the pass after the last fix. Record which earlier findings were resolved.

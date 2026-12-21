@@ -222,6 +222,8 @@ Name tests after the behavior they demonstrate. Use `tdd-workflow` for tests and
 
 ## Self-review after code changes
 
+[Review interacting conditions](references/review-checklist.md#review-interacting-conditions) before the first probe to select cases.
+
 Derive the expected outcome from the request and the caller’s contract before reading the test assertions. Check whether the selected paths and assertions cover that outcome. Follow [Reviewer Actions](references/review-checklist.md#reviewer-actions) to set the scope and report the result.
 
 When another consequential defect is confirmed at the same behavior boundary after a repair, follow **Widen the review when defects recur** in Reviewer Actions before the next repair or completion report. Use the shared review record across review sessions.

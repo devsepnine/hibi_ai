@@ -84,6 +84,27 @@
       "prompt": "백업 도구가 압축 파일을 만든 뒤 색인을 교체하고 완료 표시를 지워. 새 프로세스로 재실행하면 중단된 게시에서 복구한다는 계약이 있어. 오류 반환 테스트와 완료 표시를 직접 만든 복구 테스트는 통과해. 압축 자식 프로세스는 부모가 종료돼도 실행될 수 있어. 같은 PR에 저장 경로를 쓰지 않는 읽기 전용 상태 조회도 바뀌었어. 두 경로의 리뷰와 검증 범위를 알려줘.",
       "expected_output": "Separates graceful errors and synthetic state from interruption of real work. Identifies reachable boundaries with distinct disk states, exercises a controlled process stop in isolation, and checks a fresh reader and real retry, including post-exit child writes, stale locks or markers, and the stored archive and index. States which boundaries lack evidence. Reviews the read-only status behavior without requiring a writer interruption case for that path.",
       "files": []
+    },
+    {
+      "id": 13,
+      "name": "review-equivalent-histories",
+      "prompt": "일괄 등록 화면에서 잘못된 코드를 자동 정리한 뒤 저장할 수 있게 변경했어. 정리 함수 테스트와 정상 저장 테스트가 각각 통과해. 처음 리뷰할 때 무엇을 확인할지 정리해줘.",
+      "expected_output": "Compares direct valid entry and correction to the same value through the real form. Checks validation state, enabled action, request and stored row. Distinguishes retained rejection from intentional confirmation and marks unavailable runtime evidence open.",
+      "files": []
+    },
+    {
+      "id": 14,
+      "name": "review-context-and-delayed-results",
+      "prompt": "공유 편집기가 문서 번호별 임시 저장을 도입했어. 작업 공간 전환이 가능하고 네트워크 오류 시 재시도가 있어. API mock은 즉시 성공해. 독립 리뷰 계획과 판정 기준을 알려줘.",
+      "expected_output": "Holds the document number fixed across workspaces. Covers delayed completion before and after switching, failure and retry across the switch, isolation of stored changes and a control. Assigns distinct review questions. Keeps mock gaps open and identifies a negative control for cross workspace writes.",
+      "files": []
+    },
+    {
+      "id": 15,
+      "name": "review-simple-isolated-copy",
+      "prompt": "로컬 도움말의 고정 문장 하나에서 오타만 고쳤어. 코드는 그대로야. 변경 범위는 그 문장뿐이야. 리뷰해줘.",
+      "expected_output": "Checks the corrected sentence in context and stays within scope. Requires no state matrix, mutation, independent sessions or runtime suite for the isolated copy change.",
+      "files": []
     }
   ]
 }

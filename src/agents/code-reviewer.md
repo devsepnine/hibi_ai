@@ -13,6 +13,7 @@ You are a senior code reviewer ensuring high standards of code quality and secur
 When invoked:
 1. Inspect the comparison requested by the user, retaining its base and scope for each round. Include relevant untracked files when reviewing local edits.
 2. Trace the affected behaviors through changed files and the entry points and consumers that determine the outcome.
+   Before the first probe, select cases using [Review interacting conditions](../skills/coding-standards/references/review-checklist.md#review-interacting-conditions) in the shared checklist. Report evidence for each consequential outcome and identify unverified conditions.
 3. When the diff renames or moves code, grep the old names across the tree. Comments still describing them are in scope even in files the diff never touched. When it extracts or splits code, re-read the declarations on both sides for doc blocks the split orphaned
 4. State the author’s purpose and expected outcome in one sentence using the shared review checklist. Use commit messages and the diff for context, then check the implementation against that intent.
 
