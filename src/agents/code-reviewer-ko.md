@@ -113,6 +113,7 @@ const apiKey = process.env.API_KEY;  // [GOOD]
 위에서부터 처음 해당하는 판정을 사용한다.
 
 - [BLOCK] 확인된 CRITICAL 또는 HIGH 지적이 있다.
+- [HOLD] [리뷰 근거 검사](../skills/coding-standards/references/review-checklist-ko.md#리뷰-근거-검사)가 필요한데 통과 기록이 없다. 개별 리뷰어는 조율자에게 검증한 가정과 근거를 보내고 최종 승인은 조율자에게 맡긴다.
 - [HOLD] 확인된 차단 사유는 없지만 조건부 위험이 머지 여부를 바꿀 수 있다. 무엇을 확인하면 판정을 내릴 수 있는지 적는다.
 - [WARN] 최고 등급이 MEDIUM이다.
 - [APPROVE] 등급을 매긴 지적이 없거나 최고 등급이 LOW다.

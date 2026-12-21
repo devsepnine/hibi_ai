@@ -118,6 +118,8 @@ When auditing a collection, record which items were inventoried, which contracts
 
 On a repeated review, revisit paths within the requested scope that earlier passes missed. Report the review as complete with no findings only when every consequential outcome in scope has supporting evidence and no defect remains. Identify any outcome that still lacks evidence. When available, consult Reviewer Actions in `coding-standards` for the full procedure.
 
+For tier A or B or interacting conditions, `READY` requires a passing [review evidence check](../coding-standards/references/review-checklist.md#check-review-evidence) from `coding-standards`.
+
 For a limited run that excludes Phase 7, record `Artifact: N/A` and state the scope. If Phase 7 is required but cannot be run, record `Artifact: INCONCLUSIVE` and identify the missing evidence.
 
 Report the results for the requested scope. If a required check yields no result, record `INCONCLUSIVE` and the reason in that row. Use `N/A` for checks outside the scope or inapplicable to the project. Include counts only when measured.

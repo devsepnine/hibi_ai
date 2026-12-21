@@ -163,6 +163,36 @@ Identify supported environments from the project's release configuration and doc
 
 **Close each row with evidence.** Record the observed outcome and its test or trace, a reproduced failure, or the missing evidence and reason. Distinguish execution from inference. Recheck affected rows after a repair and add a regression for each confirmed failure when implementing fixes. A passing suite or reviewer agreement cannot close an untested row. Report partial coverage and the remaining risk when consequential rows are open.
 
+**Require evidence before sign-off.** For tier A or B or interacting conditions, the coordinating reviewer or solo reviewer must run the [evidence check](#check-review-evidence) before approval, readiness or a claim of complete coverage. If the check is missing or fails, continue available verification. Report unresolved findings and missing evidence with a partial verdict. A review request alone never authorizes repairs.
+
+### Check review evidence
+
+1. Before reading assertions, use a local JSON plan as the matrix above. Keep it beside the review record, outside the product tree. Record the requested base and a reproducible snapshot covering the full comparison, including relevant untracked files. Split paths by producer, entry point and independently failing outcome. Trace each response through adapters to the consumer. Cite the `producer`, `contract` or `observation` for a mock. Reserve `code` for purely local behavior. Use `file:line` or `record#case` for citations.
+2. List changes that can affect each result, including background updates while input is locked. Use `changes` for a single update on either side of the outcome. For interacting events, add each distinct order once in `sequences`, such as `{"retry-first": "Retry, reject, then refresh permissions"}`. Use `stable` with a reason only when there is no competing change. Choose `runtime` when a trace cannot establish the outcome. Name the assigned reviewers, or use `[]` for solo work. Reconcile the plan with the requirements, diff and affected callers before testing and again before sign-off.
+
+```json
+{
+  "base": "v1",
+  "snapshot": "tree2",
+  "reviewers": ["recovery"],
+  "paths": {
+    "file": {"basis": "producer", "ref": "export.py:20", "check": "runtime", "expected": "Show one rejection for a denied export", "changes": ["quota"]},
+    "queue": {"basis": "contract", "ref": "jobs.yaml:53", "check": "trace", "expected": "Expose job rejection", "stable": "Immutable job receipt"}
+  }
+}
+```
+
+Run from the skill directory with paths to fresh local files. Recompute the comparison independently for the final command. Preserve earlier rounds.
+
+```bash
+python3 scripts/check_review.py plan "$PLAN" > "$REPORT"
+# Fill the generated rows before running the check.
+python3 scripts/check_review.py check "$PLAN" "$REPORT" --base "$BASE" --snapshot "$SNAPSHOT"
+```
+
+3. Keep the plan ID and every row. Check the control, both orders of each change and each explicit sequence. Set `observed` to the actual result and `evidence` to its citation. Use status `observed` for a matching execution, `traced` for an allowed code trace, or `excluded` only for an impossible order with proof. For each reviewer record their distinct question, the assumption challenged and supporting evidence. A repeated conclusion needs an independent explanation. Use `defect` for an outstanding failure and `open` for missing evidence. A suite total or reviewer vote cannot establish a row.
+4. Regenerate on scope or revision changes. Carry forward only revalidated evidence. Never drop a failing row to pass. Record the check output and exclusions in the review record. Exit zero verifies structure only. Inspect the cited evidence, resolve shared assumptions and apply the project gates before approval. State the reviewed scope, evidence and remaining gaps. If Python or the checker is unavailable, keep the review partial.
+
 ## Reviewer Actions
 
 **Review the full requested scope.** Use the same checklist and severity criteria on each pass. If the user explicitly asks to recheck only a particular fix, trace its affected paths and report the result for that scope. Otherwise review the full requested comparison, including the pass after the last fix. Record which earlier findings were resolved.

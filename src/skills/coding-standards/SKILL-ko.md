@@ -224,6 +224,8 @@ test('returns empty array when no markets match query', () => {
 
 [조건이 맞물리는 동작 검토](references/review-checklist-ko.md#조건이-맞물리는-동작-검토)에 따라 첫 검증 전에 조합을 고른다.
 
+A등급과 B등급 또는 조건이 맞물리는 변경은 [리뷰 근거 검사](references/review-checklist-ko.md#리뷰-근거-검사)에 따라 첫 검증 전에 사례를 생성하고 판정 전에 `scripts/check_review.py`로 각 사례의 근거를 확인한다.
+
 테스트의 단언을 읽기 전에 요청과 호출자의 계약에서 기대 결과를 도출한다. 선택한 경로와 단언이 그 결과를 검증하는지 확인한다. 리뷰 범위와 결과 보고는 [리뷰어 액션](references/review-checklist-ko.md#리뷰어-액션)을 따른다.
 
 수정 뒤 같은 동작 경계에서 결과에 영향을 주는 결함이 다시 확인되면, 다음 수정이나 완료 보고 전에 리뷰어 액션의 **결함이 반복되면 검증 사례를 넓힌다**를 적용한다. 리뷰 세션 간에는 같은 리뷰 기록을 사용한다.

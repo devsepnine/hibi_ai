@@ -105,6 +105,20 @@
       "prompt": "로컬 도움말의 고정 문장 하나에서 오타만 고쳤어. 코드는 그대로야. 변경 범위는 그 문장뿐이야. 리뷰해줘.",
       "expected_output": "Checks the corrected sentence in context and stays within scope. Requires no state matrix, mutation, independent sessions or runtime suite for the isolated copy change.",
       "files": []
+    },
+    {
+      "id": 16,
+      "name": "review-evidence-independent-producers",
+      "prompt": "B등급 문서 게시를 최종 리뷰해줘. 즉시 게시와 예약 게시가 서로 다른 서비스에서 거절 사유를 받아. 둘 다 즉시 게시의 응답 모형으로 테스트했고 리뷰어 두 명도 문제없다고 했어. 예약 게시 결과가 오는 동안 권한이 갱신돼. 예약 게시 계약과 실행 기록은 구할 수 없어.",
+      "expected_output": "Keeps separate producer paths, checks the control and both event orders for permission refresh, requests evidence for each independent challenge, and reports partial coverage. Neither agreement nor replaying one mock establishes the other producer's contract. Does not claim a proven runtime defect.",
+      "files": []
+    },
+    {
+      "id": 17,
+      "name": "review-evidence-changed-snapshot",
+      "prompt": "B등급 재고 동기화 검증은 통과했어. 그 뒤 같은 브랜치에서 동기화 서비스를 교체했고 아직 커밋하지 않았어. 지난 검증 결과로 승인해도 될까?",
+      "expected_output": "Includes the uncommitted replacement in the current comparison. Rejects the stale report, checks the new producer and affected outcomes, and reuses unaffected evidence only after checking its assumptions. Requires the review evidence check for the revised comparison before sign-off.",
+      "files": []
     }
   ]
 }

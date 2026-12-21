@@ -113,6 +113,7 @@ const apiKey = process.env.API_KEY;  // [GOOD]
 Use the first applicable verdict.
 
 - [BLOCK] A confirmed CRITICAL or HIGH finding is open.
+- [HOLD] The required [review evidence check](../skills/coding-standards/references/review-checklist.md#check-review-evidence) lacks a passing record. Assigned reviewers send their challenged assumptions and evidence to the coordinator for the final verdict.
 - [HOLD] No blocker is confirmed, but a conditional risk could change the merge decision. State what evidence would settle it.
 - [WARN] The highest severity is MEDIUM.
 - [APPROVE] There are no rated findings or the highest severity is LOW.
